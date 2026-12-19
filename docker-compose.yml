@@ -34,6 +34,8 @@ services:
       JWT_SECRET: ${JWT_SECRET:?copy .env.example to .env}
       N8N_WEBHOOK_SECRET: ${N8N_WEBHOOK_SECRET:?copy .env.example to .env}
       N8N_SERVICE_API_KEY: ${N8N_SERVICE_API_KEY:?copy .env.example to .env}
+      RAZORPAY_TEST_WEBHOOK_SECRET: ${RAZORPAY_TEST_WEBHOOK_SECRET:-}
+      CASHFREE_TEST_CLIENT_SECRET: ${CASHFREE_TEST_CLIENT_SECRET:-}
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:

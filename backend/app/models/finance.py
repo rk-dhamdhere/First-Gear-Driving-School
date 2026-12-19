@@ -70,6 +70,8 @@ class Payment(Base):
     # Card slip number or UPI transaction ID.
     reference: Mapped[str | None] = mapped_column(String(255))
     idempotency_key: Mapped[str] = mapped_column(String(255), unique=True)
+    # Set for gateway payments only; a repeated webhook cannot add it twice.
+    provider_txn_id: Mapped[str | None] = mapped_column(String(255), unique=True)
     # NULL when a payment webhook recorded it, not a person.
     received_by_user_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
     paid_at: Mapped[datetime] = mapped_column(server_default=func.now())
@@ -143,3 +145,26 @@ class InstructorTimeEntry(Base):
     hourly_rate: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     created_at: Mapped[CreatedAt]
     updated_at: Mapped[UpdatedAt]
+
+
+class PaymentProvider(StrEnum):
+    RAZORPAY = "RAZORPAY"
+    CASHFREE = "CASHFREE"
+
+
+class PaymentLink(Base):
+    """`id` is the reference_id (Razorpay) or link_id (Cashfree) of the link."""
+
+    __tablename__ = "payment_links"
+    __table_args__ = (CheckConstraint("amount > 0", name="money"),)
+
+    id: Mapped[UuidPk]
+    enrollment_id: Mapped[UUID] = mapped_column(
+        ForeignKey("enrollments.id"), index=True
+    )
+    provider: Mapped[PaymentProvider] = mapped_column(
+        Enum(PaymentProvider, name="payment_provider")
+    )
+    amount: Mapped[Decimal] = mapped_column(Numeric(10, 2))
+    created_by_user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[CreatedAt]

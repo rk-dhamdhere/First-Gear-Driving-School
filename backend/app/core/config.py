@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     # Sent by n8n to FastAPI.
     n8n_service_api_key: str = Field(min_length=32)
     n8n_webhook_url: str = "http://n8n:5678/webhook/firstgear-events"
+    # Test-mode secrets only; a webhook is refused while its secret is unset.
+    razorpay_test_webhook_secret: str | None = None
+    cashfree_test_client_secret: str | None = None
 
     model_config = SettingsConfigDict(
         env_file=".env",
