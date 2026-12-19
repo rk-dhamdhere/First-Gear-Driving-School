@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
-from app.dependencies.auth import require_role, require_staff
+from app.dependencies.auth import require_roles, require_staff
 from app.models import User
 from app.models.identity import UserRole
 from app.models.training import ProofPhase
@@ -23,7 +23,7 @@ router = APIRouter(prefix="/lessons/{lesson_id}/proofs/{phase}", tags=["lesson p
 def issue_code(
     lesson_id: UUID,
     phase: ProofPhase,
-    user: User = Depends(require_role(UserRole.LEARNER)),
+    user: User = Depends(require_roles(UserRole.LEARNER)),
     db: Session = Depends(get_db),
 ) -> ProofCode:
     code, expires_at = lesson_proofs.issue_code(db, user, lesson_id, phase)
@@ -40,7 +40,7 @@ def verify_code(
     lesson_id: UUID,
     phase: ProofPhase,
     body: ProofVerify,
-    user: User = Depends(require_role(UserRole.INSTRUCTOR)),
+    user: User = Depends(require_roles(UserRole.INSTRUCTOR)),
     db: Session = Depends(get_db),
 ) -> ProofResult:
     lesson = lesson_proofs.verify_code(db, user, lesson_id, phase, **body.model_dump())

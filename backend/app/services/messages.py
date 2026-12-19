@@ -63,4 +63,41 @@ MESSAGES = {
         " {vehicle} at {time}, during the booking of {learner}."
         " Please call the school for details."
     ),
+    # An "authentication" template in Meta, which fixes its text and adds a copy button.
+    "login_code": "{code} is your verification code.",
+    "booking_confirmed": (
+        "Hi {name}, your {what} on {start} is confirmed."
+        " Contact us if you cannot make it."
+    ),
+    "booking_moved": (
+        "Hi {name}, your {what} has moved from {previous} to {start}."
+        " Contact us if you cannot make it."
+    ),
+    "booking_cancelled": (
+        "Hi {name}, your {what} on {start} is cancelled. {note}"
+        " Contact us with any questions."
+    ),
+    "enrolled": (
+        "Hi {name}, welcome to FirstGear! You are enrolled in {package}."
+        " Contact us to book your first lesson."
+    ),
+    "payment_received": (
+        "Hi {name}, we have received your payment of Rs {amount}. Thank you!"
+        " Sign in to see your receipt."
+    ),
+    "payment_refunded": (
+        "Hi {name}, we have recorded a refund of Rs {amount} for you."
+        " Contact us with any questions."
+    ),
+    "document_rejected": (
+        "Hi {name}, we could not accept your {document}. Please upload it again."
+    ),
+    "parent_access_requested": (
+        "Hi {name}, {parent} would like to see your lessons and progress at FirstGear."
+        " Sign in to allow it."
+    ),
+    "parent_access_granted": (
+        "Hi {name}, {learner} now lets you see their progress at FirstGear."
+        " Sign in with this phone number."
+    ),
 }

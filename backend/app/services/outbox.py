@@ -22,12 +22,15 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.exceptions import AppException
 from app.core.logging import get_logger
+from app.core.security import otp_code
+from app.db.session import SessionLocal
 from app.models import (
     AuditEvent,
     FollowUpLog,
     Learner,
     Lesson,
     Notification,
+    OtpSession,
     OutboxEvent,
     Reservation,
     User,
@@ -181,6 +184,12 @@ def dispatch_due(db: Session, now: datetime | None = None) -> int:
     return accepted
 
 
+def dispatch_now() -> None:
+    """For a background task: a login code should not wait for the next minute."""
+    with SessionLocal() as db:
+        dispatch_due(db)
+
+
 def _reason_not_to_send(
     db: Session, payload: dict[str, Any], now: datetime
 ) -> str | None:
@@ -192,6 +201,10 @@ def _reason_not_to_send(
             log.stop_reason = reason
             log.stopped_at = now
             return f"Not sent: follow-ups stopped ({reason})."
+    if otp_session_id := payload.get("otp_session_id"):
+        otp = db.get_one(OtpSession, UUID(otp_session_id), populate_existing=True)
+        if otp.consumed_at is not None or otp.expires_at <= now:
+            return "Not sent: the login code was used or has expired."
     if lesson_id := payload.get("lesson_id"):
         still_on = db.scalar(
             select(Lesson.id)
@@ -220,11 +233,15 @@ def claim(db: Session, event_id: UUID, now: datetime | None = None) -> ClaimResp
 
     event.claimed_at = now
     event.next_retry_at = now + CLAIM_LEASE
+    params = event.payload["params"]
+    if otp_session_id := event.payload.get("otp_session_id"):
+        # Worked out only now, so a usable code is never stored.
+        params = {"code": otp_code(UUID(otp_session_id))}
     return ClaimResponse(
         send=True,
         destination=_notification(db, event).destination,
         template=event.payload["template"],
-        params=event.payload["params"],
+        params=params,
     )
 
 

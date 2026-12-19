@@ -1,3 +1,4 @@
+from decimal import Decimal
 from functools import lru_cache
 
 from pydantic import Field, field_validator
@@ -27,6 +28,16 @@ class Settings(BaseSettings):
     # Test-mode secrets only; a webhook is refused while its secret is unset.
     razorpay_test_webhook_secret: str | None = None
     cashfree_test_client_secret: str | None = None
+    # One working shift. Deactivating a user still takes effect on the next request.
+    jwt_expires_minutes: int = Field(default=480, gt=0)
+    # Browsers open the signed URLs, so this must be reachable from them. Unset for AWS S3.
+    s3_endpoint_url: str | None = None
+    s3_region: str = "us-east-1"
+    s3_access_key: str = Field(min_length=1)
+    s3_secret_key: str = Field(min_length=1)
+    s3_bucket: str = "firstgear-documents"
+    # Added to school fees, never to government fees. Confirm with the accountant.
+    gst_rate_percent: Decimal = Field(default=Decimal(18), ge=0, le=100)
 
     model_config = SettingsConfigDict(
         env_file=".env",

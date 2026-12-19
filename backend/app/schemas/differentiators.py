@@ -4,18 +4,15 @@ from enum import StrEnum
 from typing import Annotated, Any, Literal, Self
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, Field, model_validator
 
 from app.models.finance import PaymentProvider
 from app.models.fleet import ImpactOutcome
 from app.models.training import ProofPhase, ReadinessFlag, SessionStatus
 from app.schemas.automation import RequiredText
+from app.schemas.common import OrmModel
 
 Odometer = Annotated[int, Field(ge=0, le=2_000_000)]
-
-
-class OrmModel(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
 
 
 # --- Proof of lesson ---
