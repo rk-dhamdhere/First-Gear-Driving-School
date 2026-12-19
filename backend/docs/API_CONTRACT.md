@@ -80,7 +80,7 @@ Roles: OWNER, OFFICER, LEARNER.
 
 Request: `{"learner_id": "<existing learner UUID>", "package_id": "<active package UUID>"}`. A learner may omit `learner_id`; the service resolves the authenticated user's existing learner profile. Staff must provide it. This endpoint never creates a learner identity.
 
-The service locks the learner row before checking for another active enrollment. It copies agreed price, lesson quota, duration, simulator quota, extra lesson rate, and late-cancellation policy from the selected package. It changes the learner to `ENROLLED`, stops unqueued enquiry follow-ups, records an audit event, and creates an outbox event before committing. These writes are in the same database transaction. A later package edit does not alter those copied columns.
+The service locks the learner row before checking for another active enrollment. It copies agreed price, lesson quota, duration, simulator quota, extra lesson rate, late-cancellation policy, and the four feature flags currently supported by the enrollment schema. It changes the learner to `ENROLLED`, stops unqueued enquiry follow-ups, records an audit event, and creates an outbox event before committing. These writes are in the same database transaction. A later package edit does not alter those copied columns.
 
 Returns HTTP 201 and `EnrollmentOut`. Errors include 404 `LEARNER_NOT_FOUND` / `PACKAGE_NOT_FOUND`, 409 `PACKAGE_INACTIVE` / `DUPLICATE_ACTIVE_ENROLLMENT`, and 503 `REFRESHER_ELIGIBILITY_UNAVAILABLE` for Refresher packages until licence eligibility is represented in the database.
 

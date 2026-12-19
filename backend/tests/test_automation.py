@@ -1,4 +1,4 @@
-"""Run against a migrated PostgreSQL; skipped when none is reachable."""
+"""Follow-ups, alerts and message delivery, against a real PostgreSQL."""
 
 import json
 from collections.abc import Iterator
@@ -16,11 +16,10 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.db.seed import seed_packages, seed_sample_fleet
-from app.db.session import get_db
+from app.db.session import engine, get_db
 from app.main import app
 from app.models import (
     AuditEvent,
-    Enrollment,
     FollowUpLog,
     Instructor,
     Learner,
@@ -46,10 +45,26 @@ from app.models.scheduling import ReservationType
 from app.models.training import LessonType, RtoStatus, SessionStatus
 from app.schemas.automation import DeliveryOutcome
 from app.services import automation, outbox
+from app.services.learners import new_enrollment
 
 SERVICE = {"X-Service-Key": settings.n8n_service_api_key}
 PHONE = "+919800000123"
 NOW = datetime.now(UTC)
+
+
+@pytest.fixture
+def db(database: None) -> Iterator[Session]:
+    """Undoes everything at the end, even what the code under test commits."""
+    with engine.connect() as connection:
+        transaction = connection.begin()
+        with Session(
+            connection,
+            join_transaction_mode="create_savepoint",
+            autoflush=False,
+            expire_on_commit=False,
+        ) as session:
+            yield session
+        transaction.rollback()
 
 
 @pytest.fixture
@@ -392,15 +407,7 @@ def add_licence(db: Session, status: RtoStatus = RtoStatus.WAITING) -> RtoCase:
     learner = Learner(full_name="Ravi", phone=PHONE, status=LearnerStatus.ENROLLED)
     db.add(learner)
     db.flush()
-    enrollment = Enrollment(
-        learner_id=learner.id,
-        package_id=package.id,
-        lesson_quota=package.lesson_quota,
-        lesson_duration_min=package.lesson_duration_min,
-        simulator_quota=package.simulator_quota,
-        agreed_price=package.price,
-        allow_late_cancel_deduction=package.allow_late_cancel_deduction,
-    )
+    enrollment = new_enrollment(learner.id, package)
     db.add(enrollment)
     db.flush()
     case = RtoCase(

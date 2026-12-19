@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.core.exceptions import AppException
 from app.db.session import get_db
-from app.dependencies.auth import require_role
+from app.dependencies.auth import require_roles
 from app.models import User
 from app.models.identity import UserRole
 from app.models.onboarding import VehicleType
@@ -35,7 +35,7 @@ def list_packages(
     limit: int = Query(default=50, ge=1, le=100),
     sort_by: PackageSort = "name",
     order: PackageOrder = "asc",
-    user: User = Depends(require_role(*_PACKAGE_READERS)),
+    user: User = Depends(require_roles(*_PACKAGE_READERS)),
     db: Session = Depends(get_db),
 ) -> PackagePage:
     if user.role is not UserRole.OWNER:
@@ -60,7 +60,7 @@ def list_packages(
 @router.get("/{package_id}", response_model=PackageOut)
 def get_package(
     package_id: UUID,
-    user: User = Depends(require_role(*_PACKAGE_READERS)),
+    user: User = Depends(require_roles(*_PACKAGE_READERS)),
     db: Session = Depends(get_db),
 ) -> PackageOut:
     package = package_service.get_package(db, package_id)
@@ -73,7 +73,7 @@ def get_package(
 def update_package(
     package_id: UUID,
     body: PackagePatch,
-    user: User = Depends(require_role(UserRole.OWNER)),
+    user: User = Depends(require_roles(UserRole.OWNER)),
     db: Session = Depends(get_db),
 ) -> PackageOut:
     package = package_service.update_package(db, package_id, user, body)

@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 from typing import Any, AsyncIterator
 
 from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -59,7 +60,12 @@ async def app_exception_handler(_: Request, exc: AppException) -> JSONResponse:
         }
     return JSONResponse(
         status_code=exc.status_code,
-        content=content,
+        content=jsonable_encoder(
+            {
+                **content,
+                **exc.extra,
+            }
+        ),
         headers=exc.headers,
     )
 

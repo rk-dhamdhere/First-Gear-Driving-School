@@ -149,7 +149,7 @@
         "nodeCredentialType": "whatsAppApi",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ messaging_product: 'whatsapp', to: $json.destination, type: 'template', template: { name: $json.template, language: { code: 'en' }, components: [{ type: 'body', parameters: Object.entries($json.params).map(([name, text]) => ({ type: 'text', parameter_name: name, text })) }] } }) }}",
+        "jsonBody": "={{ JSON.stringify({ messaging_product: 'whatsapp', to: $json.destination, type: 'template', template: { name: $json.template, language: { code: 'en' }, components: $json.template === 'login_code' ? [{ type: 'body', parameters: [{ type: 'text', text: $json.params.code }] }, { type: 'button', sub_type: 'url', index: '0', parameters: [{ type: 'text', text: $json.params.code }] }] : [{ type: 'body', parameters: Object.entries($json.params).map(([name, text]) => ({ type: 'text', parameter_name: name, text })) }] } }) }}",
         "options": {
           "timeout": 30000,
           "response": {
@@ -281,6 +281,9 @@
   "active": false,
   "settings": {
     "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false,
     "timezone": "Asia/Kolkata"
   }
 }

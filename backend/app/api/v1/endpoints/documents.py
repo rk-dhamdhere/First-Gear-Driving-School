@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.core.exceptions import AppException
 from app.db.session import get_db
-from app.dependencies.auth import require_role
+from app.dependencies.auth import require_roles
 from app.integrations.storage import (
     DocumentStorage,
     StorageError,
@@ -52,7 +52,7 @@ async def upload_document(
     learner_id: Annotated[UUID, Form()],
     document_type: Annotated[str, Form()],
     file: Annotated[UploadFile, File()],
-    user: User = Depends(require_role(*_DOCUMENT_UPLOADERS)),
+    user: User = Depends(require_roles(*_DOCUMENT_UPLOADERS)),
     db: Session = Depends(get_db),
     storage: DocumentStorage = Depends(document_storage),
 ) -> DocumentOut:
@@ -102,11 +102,11 @@ async def upload_document(
 @router.get(
     "/learners/{learner_id}/documents",
     response_model=list[DocumentOut],
-    summary="List documents visible to the authenticated learner or staff member",
+    summary="List a learner's documents visible to the authenticated user",
 )
 def list_documents(
     learner_id: UUID,
-    user: User = Depends(require_role(*_DOCUMENT_READERS)),
+    user: User = Depends(require_roles(*_DOCUMENT_READERS)),
     db: Session = Depends(get_db),
     storage: DocumentStorage = Depends(document_storage),
 ) -> list[DocumentOut]:
@@ -120,7 +120,7 @@ def list_documents(
 )
 def verify_document(
     document_id: UUID,
-    user: User = Depends(require_role(UserRole.OWNER, UserRole.OFFICER)),
+    user: User = Depends(require_roles(UserRole.OWNER, UserRole.OFFICER)),
     db: Session = Depends(get_db),
     storage: DocumentStorage = Depends(document_storage),
 ) -> DocumentOut:
@@ -138,7 +138,7 @@ def verify_document(
 def reject_document(
     document_id: UUID,
     body: DocumentReject,
-    user: User = Depends(require_role(UserRole.OWNER, UserRole.OFFICER)),
+    user: User = Depends(require_roles(UserRole.OWNER, UserRole.OFFICER)),
     db: Session = Depends(get_db),
     storage: DocumentStorage = Depends(document_storage),
 ) -> DocumentOut:
@@ -156,7 +156,7 @@ def reject_document(
 def download_document(
     document_id: UUID,
     request: Request,
-    user: User = Depends(require_role(*_DOCUMENT_READERS)),
+    user: User = Depends(require_roles(*_DOCUMENT_READERS)),
     db: Session = Depends(get_db),
     storage: DocumentStorage = Depends(document_storage),
 ) -> DownloadLink:
@@ -192,8 +192,7 @@ def download_document_content(
         media_type=metadata.content_type,
         headers={
             "Content-Disposition": (
-                f"attachment; filename*=UTF-8''"
-                f"{quote(filename, safe='')}"
+                f"attachment; filename*=UTF-8''{quote(filename, safe='')}"
             ),
             "Cache-Control": "private, no-store",
             "X-Content-Type-Options": "nosniff",
@@ -209,7 +208,7 @@ def capture_signature_consent(
     learner_id: UUID,
     body: SignatureConsent,
     user: User = Depends(
-        require_role(UserRole.OWNER, UserRole.OFFICER, UserRole.LEARNER)
+        require_roles(UserRole.OWNER, UserRole.OFFICER, UserRole.LEARNER)
     ),
     db: Session = Depends(get_db),
 ) -> None:

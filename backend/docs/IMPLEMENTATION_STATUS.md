@@ -2,7 +2,7 @@
 
 **Status: PARTIALLY IMPLEMENTED — Phase 4 acceptance criteria are not all met.**
 
-Implementation follows the supplied Phase 4 task and the revised architecture blueprint. Database models and Alembic migrations were not changed.
+Implementation follows the supplied Phase 4 task and the revised architecture blueprint. This implementation did not alter database-owned models or migrations. The GitHub commits integrated while pushing already include the enrollment feature-flag snapshot migration.
 
 ## Implemented
 
@@ -18,7 +18,7 @@ Implementation follows the supplied Phase 4 task and the revised architecture bl
 
 ## Blocked by database-owned schema
 
-- Enrollment package name, feature flags, and full cancellation-policy snapshot.
+- Enrollment package name and full cancellation-policy snapshot (feature flags are now snapshotted).
 - Refresher eligibility, because no verified driving-licence type/indicator exists.
 - Document expiry, rejection-reason column, original filename/MIME/size in PostgreSQL, updated timestamp, enrollment link, and the additional requested document types.
 - Persistent e-signature consent model and fields. `POST /learners/{id}/signature` deliberately returns 503 `CONSENT_SCHEMA_UNAVAILABLE`; an image upload is not treated as consent.

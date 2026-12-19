@@ -21,17 +21,24 @@ def get_document_storage() -> DocumentStorage:
             settings.jwt_secret,
         )
 
-    bucket = settings.document_storage_bucket
-    region = settings.document_storage_region
-    access_key = settings.document_storage_access_key_id
-    secret_key = settings.document_storage_secret_access_key
+    bucket = settings.document_storage_bucket or settings.s3_bucket
+    region = settings.document_storage_region or settings.s3_region
+    endpoint_url = (
+        settings.document_storage_endpoint_url or settings.s3_endpoint_url
+    )
+    access_key = (
+        settings.document_storage_access_key_id or settings.s3_access_key
+    )
+    secret_key = (
+        settings.document_storage_secret_access_key or settings.s3_secret_key
+    )
     if not all((bucket, region, access_key, secret_key)):
         raise StorageError("S3 document storage is not fully configured.")
     try:
         client = boto3.client(
             "s3",
             region_name=region,
-            endpoint_url=settings.document_storage_endpoint_url,
+            endpoint_url=endpoint_url,
             aws_access_key_id=access_key,
             aws_secret_access_key=secret_key,
         )

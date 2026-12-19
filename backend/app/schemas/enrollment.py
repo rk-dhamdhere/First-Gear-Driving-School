@@ -26,6 +26,10 @@ class EnrollmentOut(BaseModel):
     agreed_price: Decimal
     extra_lesson_rate: Decimal | None
     allow_late_cancel_deduction: bool
+    includes_road_signs: bool
+    includes_theory_classes: bool
+    includes_home_pickup: bool
+    includes_licence_help: bool
     created_at: datetime
     updated_at: datetime
 

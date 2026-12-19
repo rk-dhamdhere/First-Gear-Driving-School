@@ -8,7 +8,7 @@ The existing models are in `app/models/onboarding.py`, `app/models/training.py`,
 
 - `packages` already stores code, name, vehicle type, price, lesson quota, duration, simulator quota, extra lesson rate, late-cancellation permission, package-feature flags, active status, and timestamps.
 - `learners` is the unified learner identity and may be linked to a login.
-- `enrollments` stores learner/package IDs, status, agreed price, lesson quota, duration, simulator quota, extra lesson rate, and late-cancellation permission.
+- `enrollments` stores learner/package IDs, status, agreed price, lesson quota, duration, simulator quota, extra lesson rate, late-cancellation permission, and four package feature flags copied at enrollment.
 - `lessons` stores status, lesson type, quota deduction, cancellation time/reason, learner, and enrollment.
 - `simulator_sessions` stores enrollment and session status.
 - `learner_documents` stores learner, document type, object key, verification status, reviewer, review time, and creation time.
@@ -19,9 +19,9 @@ Default package definitions exist in `app/db/seed.py`. The application does not 
 
 ## Required additions before full acceptance
 
-### Entitlement snapshots
+### Remaining entitlement snapshots
 
-The `enrollments` row currently snapshots numeric entitlements and the late-cancellation boolean only. Add snapshot columns for package name and feature entitlements (`includes_road_signs`, `includes_theory_classes`, `includes_home_pickup`, `includes_licence_help`) plus the agreed cancellation-policy values. Define which snapshot is authoritative for historic enrollments. A later package edit must not change any enrollment entitlement presented to the learner.
+The database branch now adds `includes_road_signs`, `includes_theory_classes`, `includes_home_pickup`, and `includes_licence_help` to `enrollments`, and this implementation snapshots those values. The package name and the exact cancellation-policy values/rules are still not snapshotted. Add those fields and define the authoritative historical values. A later package edit must not change any enrollment entitlement presented to the learner.
 
 ### Refresher eligibility
 
@@ -50,4 +50,4 @@ There is no enrollment-consent model or fields on `learner_documents`. Add a con
 - Keep document review state constraints consistent: pending rows have no reviewer timestamp/actor; reviewed rows have both. Define re-verification semantics before changing the status check.
 - Consider unique or partial constraints that prevent two active enrollments per learner.
 
-No schema changes or Alembic migrations were made as part of this Phase 4 implementation.
+This Phase 4 implementation did not create or modify database-owned models or migrations. The upstream commits integrated from GitHub already include migrations `0004_enrollment_extras.py` and `0006_merge_enrollment_extras_and_phase_4.py`; the former adds the four feature-flag snapshot columns described above.

@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Response
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
-from app.dependencies.auth import require_role
+from app.dependencies.auth import require_roles
 from app.models import User
 from app.models.identity import UserRole
 from app.schemas.differentiators import (
@@ -26,7 +26,7 @@ router = APIRouter(tags=["driving passport"])
 def sign_off(
     enrollment_id: UUID,
     body: SignOffIn,
-    user: User = Depends(require_role(UserRole.INSTRUCTOR)),
+    user: User = Depends(require_roles(UserRole.INSTRUCTOR)),
     db: Session = Depends(get_db),
 ) -> dict[str, UUID]:
     row = passports.sign_off(db, user, enrollment_id, body.public_note)
@@ -42,7 +42,7 @@ def sign_off(
 def create_passport(
     enrollment_id: UUID,
     body: PassportCreate,
-    user: User = Depends(require_role(UserRole.LEARNER)),
+    user: User = Depends(require_roles(UserRole.LEARNER)),
     db: Session = Depends(get_db),
 ) -> PassportCreated:
     passport, token = passports.create_passport(
@@ -60,7 +60,7 @@ def create_passport(
 def revoke_passport(
     passport_id: UUID,
     user: User = Depends(
-        require_role(UserRole.LEARNER, UserRole.OWNER, UserRole.OFFICER)
+        require_roles(UserRole.LEARNER, UserRole.OWNER, UserRole.OFFICER)
     ),
     db: Session = Depends(get_db),
 ) -> None:

@@ -326,6 +326,10 @@ erDiagram
         numeric agreed_price "snapshot"
         numeric extra_lesson_rate "snapshot"
         bool allow_late_cancel_deduction "snapshot"
+        bool includes_road_signs "snapshot"
+        bool includes_theory_classes "snapshot"
+        bool includes_home_pickup "snapshot"
+        bool includes_licence_help "snapshot"
         enum status "ACTIVE COMPLETED CANCELLED"
     }
     RESERVATIONS {
@@ -457,7 +461,7 @@ First-Gear-Driving-School/
 ## ⚡ Getting Started
 
 > [!NOTE]
-> The local stack currently runs PostgreSQL, n8n and the FastAPI backend. The frontend and MinIO will be added as they land.
+> The local stack currently runs PostgreSQL, MinIO, n8n and the FastAPI backend. The frontend will be added as it lands.
 
 ```bash
 git clone https://github.com/rk-dhamdhere/First-Gear-Driving-School.git
@@ -474,6 +478,7 @@ docker compose exec backend python -m app.db.seed
 | API + database health | http://localhost:8000/api/v1/health/db |
 | n8n | http://localhost:5678 |
 | PostgreSQL | `localhost:5433` |
+| MinIO (documents) | `localhost:9000` |
 
 ---
 

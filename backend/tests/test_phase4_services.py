@@ -76,6 +76,10 @@ def test_enrollment_snapshots_current_package_entitlements() -> None:
         price=Decimal("7500.00"),
         extra_lesson_rate=Decimal("450.00"),
         allow_late_cancel_deduction=True,
+        includes_road_signs=True,
+        includes_theory_classes=True,
+        includes_home_pickup=True,
+        includes_licence_help=False,
     )
     added: list[object] = []
     db = SimpleNamespace(

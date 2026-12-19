@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
-from app.dependencies.auth import require_role, require_staff
+from app.dependencies.auth import require_roles, require_staff
 from app.models import User
 from app.models.identity import UserRole
 from app.schemas.automation import BreakdownConfirm, BreakdownCreate
@@ -17,7 +17,7 @@ router = APIRouter(prefix="/breakdowns", tags=["breakdowns"])
 def report_breakdown(
     body: BreakdownCreate,
     reporter: User = Depends(
-        require_role(UserRole.OWNER, UserRole.OFFICER, UserRole.INSTRUCTOR)
+        require_roles(UserRole.OWNER, UserRole.OFFICER, UserRole.INSTRUCTOR)
     ),
     db: Session = Depends(get_db),
 ) -> dict[str, UUID]:

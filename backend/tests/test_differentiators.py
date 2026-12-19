@@ -1,4 +1,4 @@
-"""Phase 4. Run against a migrated PostgreSQL; skipped when none is reachable."""
+"""Phase 4 differentiators, against a real PostgreSQL."""
 
 import base64
 import hashlib
@@ -45,7 +45,7 @@ from app.models.identity import UserRole
 from app.models.training import LessonType, ProofPhase, RtoStatus, SessionStatus
 from app.services import lesson_proofs, readiness, telemetry
 from app.services.fleet_health import fleet_health
-from tests.test_automation import add_user, client, token  # noqa: F401  (fixture)
+from tests.test_automation import add_user, client, db, token  # noqa: F401  (fixtures)
 from tests.test_schema import enroll, reserve
 
 API = "/api/v1"

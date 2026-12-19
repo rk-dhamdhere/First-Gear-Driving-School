@@ -159,5 +159,9 @@ class Enrollment(Base):
     agreed_price: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     extra_lesson_rate: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
     allow_late_cancel_deduction: Mapped[bool]
+    includes_road_signs: Mapped[bool]
+    includes_theory_classes: Mapped[bool]
+    includes_home_pickup: Mapped[bool]
+    includes_licence_help: Mapped[bool]
     created_at: Mapped[CreatedAt]
     updated_at: Mapped[UpdatedAt]

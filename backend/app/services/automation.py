@@ -59,7 +59,7 @@ def _day(value: date) -> str:
     return value.strftime("%d %b %Y")
 
 
-def _slot(value: datetime) -> str:
+def slot_text(value: datetime) -> str:
     return value.astimezone(SCHOOL_TIMEZONE).strftime("%a %d %b, %I:%M %p")
 
 
@@ -196,8 +196,38 @@ def _close_cold_enquiries(db: Session, now: datetime) -> None:
     db.flush()
 
 
+def _update_licence_statuses(db: Session, today: date) -> None:
+    """A booked test is left alone: it is never after the expiry date."""
+    cases = db.scalars(
+        select(RtoCase)
+        .where(
+            or_(
+                (RtoCase.status == RtoStatus.WAITING)
+                & (RtoCase.ll_eligibility_date <= today),
+                RtoCase.status.in_(
+                    [RtoStatus.WAITING, RtoStatus.ELIGIBLE, RtoStatus.FAILED]
+                )
+                & (RtoCase.ll_expiry_date < today),
+            )
+        )
+        .with_for_update()
+    ).all()
+    for case in cases:
+        expired = case.ll_expiry_date < today
+        case.status = RtoStatus.EXPIRED if expired else RtoStatus.ELIGIBLE
+        db.add(
+            AuditEvent(
+                action=f"rto_case.{case.status.lower()}",
+                entity_type="rto_cases",
+                entity_id=case.id,
+            )
+        )
+    db.flush()
+
+
 def run_licence_alerts(db: Session, now: datetime) -> int:
     today = now.astimezone(SCHOOL_TIMEZONE).date()
+    _update_licence_statuses(db, today)
     cases = db.execute(
         select(RtoCase, Learner)
         .join(Enrollment, Enrollment.id == RtoCase.enrollment_id)
@@ -261,7 +291,7 @@ def run_lesson_reminders(db: Session, now: datetime) -> int:
                 "lesson_reminder",
                 {
                     "name": _param(learner.full_name),
-                    "start": _slot(start_at),
+                    "start": slot_text(start_at),
                     "vehicle": vehicle,
                 },
                 # The time is in the key, so a moved lesson gets a new reminder.
@@ -296,7 +326,7 @@ def run_lesson_summaries(db: Session, now: datetime) -> int:
                 "lesson_summary",
                 {
                     "name": _param(learner.full_name),
-                    "start": _slot(start_at),
+                    "start": slot_text(start_at),
                     "note": _param(public_note),
                 },
                 f"lesson-summary:{lesson_id}",
@@ -391,7 +421,7 @@ def confirm_breakdown(
         start_utc = reservation.start_at.astimezone(UTC).isoformat()
         params = {
             "name": _param(learner.full_name),
-            "start": _slot(reservation.start_at),
+            "start": slot_text(reservation.start_at),
         }
         template = "breakdown_delay"
         if reservation.vehicle_id != incident.vehicle_id:

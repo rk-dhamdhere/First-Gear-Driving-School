@@ -3,8 +3,9 @@ from uuid import UUID
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
+from app.core.exceptions import AppException
 from app.db.session import get_db
-from app.dependencies.auth import require_role
+from app.dependencies.auth import require_roles
 from app.models import User
 from app.models.identity import UserRole
 from app.models.onboarding import EnrollmentStatus
@@ -34,7 +35,7 @@ _ENROLLMENT_READERS = (
 def create_enrollment(
     body: EnrollmentCreate,
     user: User = Depends(
-        require_role(UserRole.OWNER, UserRole.OFFICER, UserRole.LEARNER)
+        require_roles(UserRole.OWNER, UserRole.OFFICER, UserRole.LEARNER)
     ),
     db: Session = Depends(get_db),
 ) -> EnrollmentOut:
@@ -48,6 +49,29 @@ def create_enrollment(
     return EnrollmentOut.model_validate(enrollment)
 
 
+@router.post(
+    "/learners/{learner_id}/enrollments",
+    status_code=201,
+    response_model=EnrollmentOut,
+    summary="Enroll a learner from the existing learner-specific route",
+)
+def create_learner_enrollment(
+    learner_id: UUID,
+    body: EnrollmentCreate,
+    user: User = Depends(require_roles(UserRole.OWNER, UserRole.OFFICER)),
+    db: Session = Depends(get_db),
+) -> EnrollmentOut:
+    if body.learner_id is not None and body.learner_id != learner_id:
+        raise AppException(
+            422, "Learner IDs do not match.", code="LEARNER_ID_MISMATCH"
+        )
+    enrollment = enrollment_service.create_enrollment(
+        db, user, learner_id=learner_id, package_id=body.package_id
+    )
+    db.commit()
+    return EnrollmentOut.model_validate(enrollment)
+
+
 @router.get(
     "/enrollments/{enrollment_id}",
     response_model=EnrollmentOut,
@@ -55,7 +79,7 @@ def create_enrollment(
 )
 def get_enrollment(
     enrollment_id: UUID,
-    user: User = Depends(require_role(*_ENROLLMENT_READERS)),
+    user: User = Depends(require_roles(*_ENROLLMENT_READERS)),
     db: Session = Depends(get_db),
 ) -> EnrollmentOut:
     enrollment = enrollment_service.get_enrollment(db, user, enrollment_id)
@@ -69,7 +93,7 @@ def get_enrollment(
 )
 def get_learner_enrollments(
     learner_id: UUID,
-    user: User = Depends(require_role(*_ENROLLMENT_READERS)),
+    user: User = Depends(require_roles(*_ENROLLMENT_READERS)),
     db: Session = Depends(get_db),
 ) -> list[EnrollmentOut]:
     enrollments = enrollment_service.get_learner_enrollments(db, user, learner_id)
@@ -84,7 +108,7 @@ def get_learner_enrollments(
 def update_enrollment_status(
     enrollment_id: UUID,
     body: EnrollmentStatusUpdate,
-    user: User = Depends(require_role(UserRole.OWNER, UserRole.OFFICER)),
+    user: User = Depends(require_roles(UserRole.OWNER, UserRole.OFFICER)),
     db: Session = Depends(get_db),
 ) -> EnrollmentOut:
     enrollment = enrollment_service.update_enrollment_status(
@@ -105,7 +129,7 @@ def update_enrollment_status(
 )
 def get_enrollment_quota(
     enrollment_id: UUID,
-    user: User = Depends(require_role(*_ENROLLMENT_READERS)),
+    user: User = Depends(require_roles(*_ENROLLMENT_READERS)),
     db: Session = Depends(get_db),
 ) -> EnrollmentQuota:
     enrollment_service.get_enrollment(db, user, enrollment_id)

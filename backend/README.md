@@ -1,6 +1,6 @@
 # FirstGear API
 
-Backend API for the FirstGear driving school management system. It provides JWT-backed role checks, PostgreSQL persistence, enquiry automation, package and enrollment workflows, lesson quota reporting, private learner document storage, and the Phase 4 differentiators.
+Backend API for the FirstGear driving school management system. It provides phone + OTP login with role-based access, learner onboarding, lesson and simulator bookings, RTO operations, billing, enquiry automation, package and enrollment workflows, quota reporting, private learner document storage, and Phase 4 differentiators.
 
 ## Technology stack
 
@@ -71,6 +71,9 @@ JWT_SECRET=change-me
 N8N_WEBHOOK_SECRET=change-me
 N8N_SERVICE_API_KEY=change-me
 N8N_WEBHOOK_URL=http://localhost:5678/webhook/firstgear-events
+S3_ENDPOINT_URL=http://localhost:9000
+S3_ACCESS_KEY=firstgear
+S3_SECRET_KEY=change-me
 ```
 
 The three secrets are required and need at least 32 characters. Copy them from the root `.env`.
@@ -158,11 +161,25 @@ Run the test suite from `backend`:
 python -m pytest
 ```
 
-`tests/test_schema.py`, `tests/test_automation.py` and `tests/test_differentiators.py` need a migrated PostgreSQL and are skipped when none is reachable. They roll back everything they write. The other tests do not need a database.
+The database tests create a `firstgear_test` database on the server in `DATABASE_URL`, build it with the migrations and drop it afterwards; your own database is never touched. They are skipped when no PostgreSQL is reachable or the variable is not set in the shell. With Docker, nothing needs setting:
+
+```powershell
+docker compose exec backend python -m pytest
+```
+
+## Logging in locally
+
+Without WhatsApp, print the code instead. The seed adds an owner (`+910000000101`) and an officer (`+910000000102`) in development. Request a code with `POST /api/v1/auth/otp/request`, print it, then send it to `POST /api/v1/auth/otp/verify`:
+
+```powershell
+docker compose exec backend python -m app.services.auth +910000000101
+```
+
+Codes are never stored or logged: the queued message holds `******`, and the real code is worked out only when n8n claims it.
 
 ## Alembic and seed data
 
-Alembic reads `DATABASE_URL` from application settings and compares against the models in `app/models`. Create the tables and add the four packages. When `ENVIRONMENT` is `development`, the seed also adds a made-up fleet: 12 cars, 6 scooters, 2 simulators and 10 instructors. It is safe to repeat; existing rows are left as they are:
+Alembic reads `DATABASE_URL` from application settings and compares against the models in `app/models`. Create the tables and add the four packages. When `ENVIRONMENT` is `development`, the seed also adds a made-up fleet: 12 cars, 6 scooters, 2 simulators, 10 instructors, an owner and an officer. In production, add the first owner with one SQL `INSERT INTO users`. It is safe to repeat; existing rows are left as they are:
 
 ```powershell
 alembic upgrade head
@@ -179,7 +196,7 @@ Review every generated migration before applying it. Autogenerate does not emit 
 
 ## Troubleshooting
 
-- **`DATABASE_URL` is missing:** Confirm `.env` exists in `backend` and contains a non-empty `DATABASE_URL`.
+- **A setting is missing:** Confirm `.env` exists in `backend` and has every variable from `.env.example`.
 - **Driver or module not found:** Activate the project environment and run `pip install -r requirements.txt`.
 - **Database health returns 503:** Check that PostgreSQL is running, the database exists, credentials are valid, and the URL uses `postgresql+psycopg`.
 - **CORS blocks a local frontend:** Add its exact origin to `CORS_ORIGINS` as a JSON list, then restart Uvicorn. Wildcard origins are not used with credentials.

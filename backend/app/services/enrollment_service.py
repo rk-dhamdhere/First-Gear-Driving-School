@@ -68,6 +68,10 @@ def create_enrollment(
         agreed_price=package.price,
         extra_lesson_rate=package.extra_lesson_rate,
         allow_late_cancel_deduction=package.allow_late_cancel_deduction,
+        includes_road_signs=package.includes_road_signs,
+        includes_theory_classes=package.includes_theory_classes,
+        includes_home_pickup=package.includes_home_pickup,
+        includes_licence_help=package.includes_licence_help,
     )
     db.add(enrollment)
     previous_learner_status = learner.status.value
@@ -102,6 +106,10 @@ def create_enrollment(
                     "lesson_quota": package.lesson_quota,
                     "lesson_duration_min": package.lesson_duration_min,
                     "simulator_quota": package.simulator_quota,
+                    "includes_road_signs": package.includes_road_signs,
+                    "includes_theory_classes": package.includes_theory_classes,
+                    "includes_home_pickup": package.includes_home_pickup,
+                    "includes_licence_help": package.includes_licence_help,
                 },
             },
         )

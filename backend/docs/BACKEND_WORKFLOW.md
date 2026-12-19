@@ -10,7 +10,7 @@ The stable `code` is not mutable. Money is represented by `Decimal` and stored i
 
 `POST /enrollments` resolves an existing learner, locks that learner, locks the package, checks package activity and active-enrollment duplication, then copies the available entitlement columns. It also converts the unified learner profile, stops pending unqueued follow-ups, records audit data, and queues `enrollment.created` with an idempotency key before one commit.
 
-The row lock serializes concurrent service requests for a learner, but a database partial unique index is still needed for a database-wide guarantee. The current schema does not hold a complete entitlement snapshot. Refresher enrollment is refused until the database can prove existing licence eligibility.
+The row lock serializes concurrent service requests for a learner, but a database partial unique index is still needed for a database-wide guarantee. Numeric entitlements, the late-cancellation flag, and four package feature flags are snapshotted. Package name and full cancellation-policy details are not yet snapshotted. Refresher enrollment is refused until the database can prove existing licence eligibility.
 
 Quota service calculations are read-only and use lesson/session statuses and the existing per-lesson `quota_deducted` flag. Cancelled lessons are counted separately; no cancellation is automatically deducted. Extra charges are calculated with `Decimal`. `require_quota_available()` is available for future scheduling integration.
 
