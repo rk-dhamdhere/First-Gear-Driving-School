@@ -3,7 +3,15 @@ from decimal import Decimal
 from enum import StrEnum
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, Enum, ForeignKey, Numeric, String, text
+from sqlalchemy import (
+    CheckConstraint,
+    Enum,
+    ForeignKey,
+    Numeric,
+    String,
+    UniqueConstraint,
+    text,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, CreatedAt, UpdatedAt, UuidPk
@@ -127,6 +135,8 @@ class Enrollment(Base):
     __tablename__ = "enrollments"
     __table_args__ = (
         CheckConstraint("agreed_price >= 0 AND extra_lesson_rate >= 0", name="money"),
+        # Target of the two-column foreign key on lessons.
+        UniqueConstraint("id", "learner_id"),
         CheckConstraint(
             "lesson_quota > 0 AND lesson_duration_min > 0 AND simulator_quota >= 0",
             name="quotas",

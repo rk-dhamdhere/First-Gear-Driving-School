@@ -1,6 +1,6 @@
 # FirstGear API
 
-Backend foundation for the FirstGear driving school management system. This phase provides a versioned FastAPI application, PostgreSQL connectivity infrastructure, centralized errors and logging, health checks, and the Phase 1 foundation tables. It does not define authentication or business workflows.
+Backend foundation for the FirstGear driving school management system. This phase provides a versioned FastAPI application, PostgreSQL connectivity infrastructure, centralized errors and logging, health checks, and the Phase 1 and 2 database tables. It does not define authentication or business workflows.
 
 ## Technology stack
 
@@ -100,7 +100,7 @@ python -m pytest
 
 ## Alembic and seed data
 
-Alembic reads `DATABASE_URL` from application settings and compares against the models in `app/models`. Create the tables and add the four packages (safe to repeat; existing packages are left as they are):
+Alembic reads `DATABASE_URL` from application settings and compares against the models in `app/models`. Create the tables and add the four packages. When `ENVIRONMENT` is `development`, the seed also adds a made-up fleet: 12 cars, 6 scooters, 2 simulators and 10 instructors. It is safe to repeat; existing rows are left as they are:
 
 ```powershell
 alembic upgrade head
