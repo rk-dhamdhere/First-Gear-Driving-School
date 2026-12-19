@@ -1,0 +1,21 @@
+.lesson-status-badge {
+  display: inline-flex;
+  width: fit-content;
+  min-height: 21px;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 8px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 8px;
+  font-weight: 720;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.lesson-status-badge--booked { border-color: #d7e3ed; color: #4a6f8c; background: #f0f6fa; }
+.lesson-status-badge--in_progress { border-color: #d8e8d6; color: #3d7848; background: #eff8ed; }
+.lesson-status-badge--completed { border-color: #d4e8d9; color: #36734a; background: #eff8f1; }
+.lesson-status-badge--cancelled { border-color: #e4dfe0; color: #75656a; background: #f5f2f3; }
+.lesson-status-badge--no_show { border-color: #efd7d2; color: #a04e44; background: #fff2ef; }
+.lesson-status-badge--compact { min-height: 16px; padding: 2px 5px; font-size: 6px; }
