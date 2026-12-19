@@ -1,26 +1,52 @@
 """What can be booked. Any signed-in user may ask, so no pay, phone or paper details."""
 
-from datetime import date, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
-from sqlalchemy import select
-from sqlalchemy.exc import DBAPIError
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy import or_, select
+from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
 from app.dependencies.auth import get_current_user
 from app.core.exceptions import AppException
-from app.models import Instructor, Simulator, User, Vehicle
+from app.models import (
+    FuelLog,
+    Instructor,
+    Reservation,
+    Simulator,
+    User,
+    Vehicle,
+    VehicleMaintenanceLog,
+)
 from app.models.identity import UserRole
+from app.models.onboarding import VehicleType
 from app.models.scheduling import ShiftType, VehicleStatus
-from app.schemas.fleet import InstructorOut, SimulatorOut, VehicleOut
+from app.schemas.fleet import (
+    FuelRecordCreate,
+    FuelRecordOut,
+    InstructorOut,
+    MaintenanceCreate,
+    MaintenanceOut,
+    OdometerUpdate,
+    SimulatorOut,
+    VehicleCreate,
+    VehicleOut,
+    VehicleStatusUpdate,
+    VehicleUpdate,
+)
 from app.schemas.reservations import InstructorAvailabilityCreate, InstructorShiftUpdate
 from app.dependencies.auth import require_roles
 from app.services.events import record
 from app.services.automation import SCHOOL_TIMEZONE
-from app.models import Reservation
 from app.models.scheduling import ReservationType
+from app.services.fleet_management import (
+    normalize_registration,
+    status_transition,
+    vehicle_availability,
+    vehicle_history,
+)
 
 router = APIRouter(tags=["fleet"], dependencies=[Depends(get_current_user)])
 
@@ -31,6 +57,353 @@ def list_vehicles(db: Session = Depends(get_db)) -> list[VehicleOut]:
         select(Vehicle)
         .where(Vehicle.status == VehicleStatus.ACTIVE)
         .order_by(Vehicle.name)
+    ).all()
+
+
+@router.get("/fleet/vehicles", summary="Search and list fleet vehicles")
+def search_vehicles(
+    category: VehicleType | None = None,
+    status: VehicleStatus | None = None,
+    branch: str | None = None,
+    search: str | None = None,
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=50, ge=1, le=200),
+    sort: str = Query(default="name"),
+    db: Session = Depends(get_db),
+) -> list[VehicleOut]:
+    statement = select(Vehicle)
+    if category is not None:
+        statement = statement.where(Vehicle.vehicle_type == category)
+    if status is not None:
+        statement = statement.where(Vehicle.status == status)
+    if search:
+        needle = f"%{search.strip().lower()}%"
+        statement = statement.where(
+            or_(
+                Vehicle.name.ilike(needle),
+                Vehicle.registration_number.ilike(needle),
+                Vehicle.model.ilike(needle),
+            )
+        )
+    # Branch is not a database-owned vehicle field in the current schema.
+    if branch:
+        raise AppException(422, "Vehicle branch filtering is unavailable in the current schema.")
+    sort_field = {
+        "name": Vehicle.name,
+        "registration_number": Vehicle.registration_number,
+        "odometer_km": Vehicle.odometer_km,
+        "created_at": Vehicle.created_at,
+        "updated_at": Vehicle.updated_at,
+    }.get(sort, Vehicle.name)
+    statement = statement.order_by(sort_field).offset((page - 1) * page_size).limit(page_size)
+    return db.scalars(statement).all()
+
+
+@router.get("/fleet/vehicles/availability", summary="Find available fleet vehicles")
+def search_vehicle_availability(
+    start_at: datetime,
+    end_at: datetime,
+    category: VehicleType | None = None,
+    branch: str | None = None,
+    db: Session = Depends(get_db),
+) -> list[dict]:
+    if start_at >= end_at:
+        raise AppException(422, "Start time must be before end time.")
+    if branch:
+        raise AppException(422, "Vehicle branch filtering is unavailable in the current schema.")
+    statement = select(Vehicle)
+    if category is not None:
+        statement = statement.where(Vehicle.vehicle_type == category)
+    statement = statement.order_by(Vehicle.name)
+    return [
+        vehicle_availability(db, vehicle, start_at, end_at)
+        for vehicle in db.scalars(statement).all()
+    ]
+
+
+@router.post("/fleet/vehicles", status_code=201, summary="Register a vehicle")
+def register_vehicle(
+    body: VehicleCreate,
+    user: User = Depends(require_roles(UserRole.OWNER, UserRole.OFFICER)),
+    db: Session = Depends(get_db),
+) -> VehicleOut:
+    registration_number = normalize_registration(body.registration_number)
+    vehicle = Vehicle(
+        name=body.name.strip(),
+        registration_number=registration_number,
+        vehicle_type=body.vehicle_type,
+        model=body.model.strip(),
+        is_dual_control=body.is_dual_control,
+        status=VehicleStatus.ACTIVE,
+        insurance_due_date=body.insurance_due_date,
+        puc_due_date=body.puc_due_date,
+        service_due_date=body.service_due_date,
+        odometer_km=body.odometer_km,
+    )
+    db.add(vehicle)
+    try:
+        db.flush()
+    except IntegrityError as exc:
+        db.rollback()
+        if "vehicles_registration_number_key" in str(exc.orig):
+            raise AppException(409, "A vehicle with this registration number already exists.")
+        raise AppException(409, "The vehicle could not be registered.")
+    record(db, user, "vehicle.registered", vehicle, body.model_dump(mode="json"))
+    db.commit()
+    db.refresh(vehicle)
+    return vehicle
+
+
+@router.get("/fleet/vehicles/{vehicle_id}", summary="Retrieve vehicle details")
+def get_vehicle(
+    vehicle_id: UUID,
+    db: Session = Depends(get_db),
+) -> VehicleOut:
+    vehicle = db.get(Vehicle, vehicle_id)
+    if vehicle is None:
+        raise AppException(404, "Vehicle not found.")
+    return vehicle
+
+
+@router.patch("/fleet/vehicles/{vehicle_id}", summary="Update vehicle information")
+def update_vehicle(
+    vehicle_id: UUID,
+    body: VehicleUpdate,
+    user: User = Depends(require_roles(UserRole.OWNER, UserRole.OFFICER)),
+    db: Session = Depends(get_db),
+) -> VehicleOut:
+    vehicle = db.get(Vehicle, vehicle_id)
+    if vehicle is None:
+        raise AppException(404, "Vehicle not found.")
+    before = {
+        field: getattr(vehicle, field)
+        for field in body.model_fields_set
+    }
+    for field in body.model_fields_set:
+        value = getattr(body, field)
+        if field == "registration_number" and value is not None:
+            value = normalize_registration(value)
+        if field in ("name", "model") and value is not None:
+            value = value.strip()
+        setattr(vehicle, field, value)
+    try:
+        db.flush()
+    except IntegrityError as exc:
+        db.rollback()
+        if "vehicles_registration_number_key" in str(exc.orig):
+            raise AppException(409, "A vehicle with this registration number already exists.")
+        raise AppException(409, "The vehicle could not be updated.")
+    record(db, user, "vehicle.updated", vehicle, {"from": before, "to": body.model_dump(mode="json", exclude_unset=True)})
+    db.commit()
+    db.refresh(vehicle)
+    return vehicle
+
+
+@router.post("/fleet/vehicles/{vehicle_id}/status", summary="Change vehicle operational status")
+def change_vehicle_status(
+    vehicle_id: UUID,
+    body: VehicleStatusUpdate,
+    user: User = Depends(require_roles(UserRole.OWNER, UserRole.OFFICER)),
+    db: Session = Depends(get_db),
+) -> VehicleOut:
+    vehicle = db.get(Vehicle, vehicle_id)
+    if vehicle is None:
+        raise AppException(404, "Vehicle not found.")
+    if not status_transition(vehicle.status, body.status):
+        raise AppException(409, f"Cannot change vehicle status from {vehicle.status.value} to {body.status.value}.")
+    if body.status == VehicleStatus.MAINTENANCE:
+        active = db.scalar(
+            select(Reservation.id).where(
+                Reservation.vehicle_id == vehicle.id,
+                Reservation.is_active,
+                Reservation.start_at <= datetime.now(UTC),
+                Reservation.end_at >= datetime.now(UTC),
+            ).limit(1)
+        )
+        if active:
+            raise AppException(409, "The vehicle has an active reservation.")
+    before = vehicle.status
+    vehicle.status = body.status
+    db.flush()
+    record(db, user, "vehicle.status_changed", vehicle, {"from": before.value, "to": body.status.value, "reason": body.reason})
+    db.commit()
+    db.refresh(vehicle)
+    return vehicle
+
+
+@router.get("/fleet/vehicles/{vehicle_id}/history", summary="Retrieve vehicle audit history")
+def get_vehicle_history(
+    vehicle_id: UUID,
+    user: User = Depends(require_roles(UserRole.OWNER, UserRole.OFFICER)),
+    db: Session = Depends(get_db),
+) -> list[dict]:
+    if db.get(Vehicle, vehicle_id) is None:
+        raise AppException(404, "Vehicle not found.")
+    return vehicle_history(db, vehicle_id)
+
+
+@router.get("/fleet/vehicles/{vehicle_id}/availability", summary="Check one vehicle availability")
+def get_vehicle_availability(
+    vehicle_id: UUID,
+    start_at: datetime,
+    end_at: datetime,
+    db: Session = Depends(get_db),
+) -> dict:
+    vehicle = db.get(Vehicle, vehicle_id)
+    if vehicle is None:
+        raise AppException(404, "Vehicle not found.")
+    return vehicle_availability(db, vehicle, start_at, end_at)
+
+
+@router.post("/fleet/vehicles/{vehicle_id}/odometer", summary="Update the vehicle odometer")
+def update_odometer(
+    vehicle_id: UUID,
+    body: OdometerUpdate,
+    user: User = Depends(require_roles(UserRole.OWNER, UserRole.OFFICER, UserRole.INSTRUCTOR)),
+    db: Session = Depends(get_db),
+) -> dict:
+    vehicle = db.get(Vehicle, vehicle_id)
+    if vehicle is None:
+        raise AppException(404, "Vehicle not found.")
+    if body.odometer_km < vehicle.odometer_km:
+        raise AppException(422, "Odometer readings cannot decrease.")
+    old = vehicle.odometer_km
+    vehicle.odometer_km = body.odometer_km
+    db.flush()
+    record(db, user, "vehicle.odometer_updated", vehicle, {"from": old, "to": body.odometer_km})
+    db.commit()
+    db.refresh(vehicle)
+    return {"vehicle_id": vehicle.id, "odometer_km": vehicle.odometer_km}
+
+
+@router.get("/fleet/vehicles/{vehicle_id}/odometer", summary="Retrieve latest odometer reading")
+def get_odometer(vehicle_id: UUID, db: Session = Depends(get_db)) -> dict:
+    vehicle = db.get(Vehicle, vehicle_id)
+    if vehicle is None:
+        raise AppException(404, "Vehicle not found.")
+    return {"vehicle_id": vehicle.id, "odometer_km": vehicle.odometer_km}
+
+
+@router.post("/fleet/maintenance", status_code=201, summary="Record or schedule vehicle maintenance")
+def create_maintenance(
+    body: MaintenanceCreate,
+    user: User = Depends(require_roles(UserRole.OWNER, UserRole.OFFICER)),
+    db: Session = Depends(get_db),
+) -> MaintenanceOut:
+    vehicle = db.get(Vehicle, body.vehicle_id)
+    if vehicle is None:
+        raise AppException(404, "Vehicle not found.")
+    if body.odometer_km < vehicle.odometer_km:
+        raise AppException(422, "Maintenance odometer reading cannot be below the current reading.")
+    reservation = None
+    if body.reservation_id is not None:
+        reservation = db.get(Reservation, body.reservation_id)
+        if reservation is None or reservation.reservation_type != ReservationType.MAINTENANCE:
+            raise AppException(404, "Maintenance reservation not found.")
+        if reservation.vehicle_id != vehicle.id:
+            raise AppException(409, "The maintenance reservation is for another vehicle.")
+
+    log = VehicleMaintenanceLog(
+        vehicle_id=vehicle.id,
+        reservation_id=reservation.id if reservation else None,
+        service_date=body.service_date,
+        description=body.description.strip(),
+        odometer_km=body.odometer_km,
+        cost=body.cost,
+    )
+    db.add(log)
+    vehicle.odometer_km = max(vehicle.odometer_km, body.odometer_km)
+    db.flush()
+    record(db, user, "vehicle.maintenance.recorded", log, body.model_dump(mode="json"))
+    db.commit()
+    db.refresh(log)
+    return log
+
+
+@router.get("/fleet/maintenance", summary="List fleet maintenance records")
+def list_maintenance(
+    vehicle_id: UUID | None = None,
+    db: Session = Depends(get_db),
+) -> list[MaintenanceOut]:
+    statement = select(VehicleMaintenanceLog).order_by(VehicleMaintenanceLog.service_date.desc())
+    if vehicle_id is not None:
+        statement = statement.where(VehicleMaintenanceLog.vehicle_id == vehicle_id)
+    return db.scalars(statement).all()
+
+
+@router.get("/fleet/maintenance/{maintenance_id}", summary="Retrieve maintenance details")
+def get_maintenance(maintenance_id: UUID, db: Session = Depends(get_db)) -> MaintenanceOut:
+    log = db.get(VehicleMaintenanceLog, maintenance_id)
+    if log is None:
+        raise AppException(404, "Maintenance record not found.")
+    return log
+
+
+@router.get("/fleet/vehicles/{vehicle_id}/maintenance", summary="Retrieve vehicle maintenance history")
+def vehicle_maintenance(vehicle_id: UUID, db: Session = Depends(get_db)) -> list[MaintenanceOut]:
+    if db.get(Vehicle, vehicle_id) is None:
+        raise AppException(404, "Vehicle not found.")
+    return db.scalars(
+        select(VehicleMaintenanceLog)
+        .where(VehicleMaintenanceLog.vehicle_id == vehicle_id)
+        .order_by(VehicleMaintenanceLog.service_date.desc())
+    ).all()
+
+
+@router.post("/fleet/fuel-records", status_code=201, summary="Record a fuel fill")
+def create_fuel(
+    body: FuelRecordCreate,
+    user: User = Depends(require_roles(UserRole.OWNER, UserRole.OFFICER, UserRole.INSTRUCTOR)),
+    db: Session = Depends(get_db),
+) -> FuelRecordOut:
+    vehicle = db.get(Vehicle, body.vehicle_id)
+    if vehicle is None:
+        raise AppException(404, "Vehicle not found.")
+    if body.odometer_km < vehicle.odometer_km:
+        raise AppException(422, "Fuel odometer reading cannot be below the current reading.")
+    record_row = FuelLog(
+        vehicle_id=vehicle.id,
+        filled_at=body.filled_at,
+        litres=body.litres,
+        cost=body.cost,
+        odometer_km=body.odometer_km,
+    )
+    db.add(record_row)
+    vehicle.odometer_km = body.odometer_km
+    db.flush()
+    record(db, user, "vehicle.fuel_recorded", record_row, body.model_dump(mode="json"))
+    db.commit()
+    db.refresh(record_row)
+    return record_row
+
+
+@router.get("/fleet/fuel-records", summary="List fuel records")
+def list_fuel(
+    vehicle_id: UUID | None = None,
+    db: Session = Depends(get_db),
+) -> list[FuelRecordOut]:
+    statement = select(FuelLog).order_by(FuelLog.filled_at.desc())
+    if vehicle_id is not None:
+        statement = statement.where(FuelLog.vehicle_id == vehicle_id)
+    return db.scalars(statement).all()
+
+
+@router.get("/fleet/fuel-records/{record_id}", summary="Retrieve a fuel record")
+def get_fuel(record_id: UUID, db: Session = Depends(get_db)) -> FuelRecordOut:
+    row = db.get(FuelLog, record_id)
+    if row is None:
+        raise AppException(404, "Fuel record not found.")
+    return row
+
+
+@router.get("/fleet/vehicles/{vehicle_id}/fuel-history", summary="Retrieve vehicle fuel history")
+def vehicle_fuel(vehicle_id: UUID, db: Session = Depends(get_db)) -> list[FuelRecordOut]:
+    if db.get(Vehicle, vehicle_id) is None:
+        raise AppException(404, "Vehicle not found.")
+    return db.scalars(
+        select(FuelLog)
+        .where(FuelLog.vehicle_id == vehicle_id)
+        .order_by(FuelLog.filled_at.desc())
     ).all()
 
 
