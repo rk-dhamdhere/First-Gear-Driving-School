@@ -1,3 +1,18 @@
+# Phase 5 implementation status
+
+**Status: IMPLEMENTED WITH DOCUMENTED DATABASE GAPS.**
+
+The Phase 5 scheduling engine uses the existing reservation, vehicle, instructor,
+simulator, lesson, and RTO-duty models. It provides availability search, conflict-safe
+lesson and simulator booking, rescheduling, cancellation preview and cancellation,
+booking start/complete actions, schedule APIs, RTO-duty resource blocks, instructor
+profiles/schedules, weekly-off configuration, and temporary instructor unavailability
+blocks through existing reservation records.
+
+The implementation does not create or modify database-owned models or migrations.
+Missing exact shift windows, instructor eligibility, dedicated availability history,
+and persisted pickup approval are documented in `DATABASE_REQUIREMENTS.md`.
+
 # Phase 4 implementation status
 
 **Status: PARTIALLY IMPLEMENTED — Phase 4 acceptance criteria are not all met.**

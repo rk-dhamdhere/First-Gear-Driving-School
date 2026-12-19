@@ -14,6 +14,13 @@ class Settings(BaseSettings):
     environment: str = "development"
     debug: bool = True
     database_url: str = Field(min_length=1)
+    school_timezone: str = "Asia/Kolkata"
+    school_open_time: str = "06:00"
+    school_close_time: str = "20:00"
+    default_travel_buffer_minutes: int = Field(default=15, ge=0)
+    default_turnaround_buffer_minutes: int = Field(default=15, ge=15, le=30)
+    slot_step_minutes: int = Field(default=15, ge=5)
+    simulator_session_minutes: int = Field(default=30, gt=0)
     cors_origins: list[str] = Field(
         default_factory=lambda: [
             "http://localhost:3000",
