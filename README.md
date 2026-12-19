@@ -450,20 +450,24 @@ First-Gear-Driving-School/
 └── README.md
 ```
 
-## ⚡ Getting Started *(planned)*
+## ⚡ Getting Started
 
 > [!NOTE]
-> Setup commands will be finalised as each service lands. The intended local stack:
+> The local stack currently runs PostgreSQL, n8n and the FastAPI backend. The frontend, MinIO and migrations will be added as they land.
 
 ```bash
 git clone https://github.com/rk-dhamdhere/First-Gear-Driving-School.git
 cd First-Gear-Driving-School
-cp .env.example .env               # DB, MinIO, n8n and WhatsApp sandbox credentials
-docker compose up -d postgres minio n8n
-cd backend && alembic upgrade head && python -m app.seed
-uvicorn app.main:app --reload      # API at http://localhost:8000/docs
-cd ../frontend && npm install && npm run dev
+cp .env.example .env               # then replace every change-me value in .env
+docker compose up -d --build
 ```
+
+| Service | Address |
+| :--- | :--- |
+| API docs | http://localhost:8000/docs |
+| API + database health | http://localhost:8000/api/v1/health/db |
+| n8n | http://localhost:5678 |
+| PostgreSQL | `localhost:5433` |
 
 ---
 
