@@ -10,6 +10,7 @@ from sqlalchemy import (
     Index,
     String,
     Text,
+    UniqueConstraint,
     func,
     text,
 )
@@ -35,6 +36,20 @@ class NotificationStatus(StrEnum):
     SENT = "SENT"
     DELIVERED = "DELIVERED"
     FAILED = "FAILED"
+
+
+class FollowUpStep(StrEnum):
+    DAY_1 = "DAY_1"
+    WEEK_1 = "WEEK_1"
+    WEEK_2 = "WEEK_2"
+
+
+class FollowUpStopReason(StrEnum):
+    CONVERTED = "CONVERTED"
+    OPTED_OUT = "OPTED_OUT"
+    CLOSED = "CLOSED"
+    # A later step was already due, for example after an outage.
+    SUPERSEDED = "SUPERSEDED"
 
 
 class AuditEvent(Base):
@@ -76,6 +91,9 @@ class OutboxEvent(Base):
     )
     retry_count: Mapped[int] = mapped_column(server_default=text("0"))
     next_retry_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    # Set while n8n is sending. Only one claim wins, so a replay cannot send twice.
+    claimed_at: Mapped[datetime | None]
+    last_error: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[CreatedAt]
 
 
@@ -107,5 +125,39 @@ class Notification(Base):
     )
     last_error: Mapped[str | None] = mapped_column(Text)
     sent_at: Mapped[datetime | None]
+    created_at: Mapped[CreatedAt]
+    updated_at: Mapped[UpdatedAt]
+
+
+class FollowUpLog(Base):
+    """One enquiry follow-up step. Delivery status is on the linked notification."""
+
+    __tablename__ = "follow_up_logs"
+    __table_args__ = (
+        UniqueConstraint("learner_id", "step"),
+        CheckConstraint(
+            "(stop_reason IS NULL) = (stopped_at IS NULL)", name="stop_recorded"
+        ),
+        Index(
+            "ix_follow_up_logs_open",
+            "due_at",
+            postgresql_where=text("notification_id IS NULL AND stop_reason IS NULL"),
+        ),
+    )
+
+    id: Mapped[UuidPk]
+    learner_id: Mapped[UUID] = mapped_column(ForeignKey("learners.id"))
+    step: Mapped[FollowUpStep] = mapped_column(
+        Enum(FollowUpStep, name="follow_up_step")
+    )
+    due_at: Mapped[datetime]
+    # NULL until the step is queued for sending.
+    notification_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("notifications.id"), unique=True
+    )
+    stop_reason: Mapped[FollowUpStopReason | None] = mapped_column(
+        Enum(FollowUpStopReason, name="follow_up_stop_reason")
+    )
+    stopped_at: Mapped[datetime | None]
     created_at: Mapped[CreatedAt]
     updated_at: Mapped[UpdatedAt]

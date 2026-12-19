@@ -1,0 +1,81 @@
+{
+  "id": "fgEnquiryFollowUps",
+  "name": "FirstGear: Enquiry follow-ups",
+  "nodes": [
+    {
+      "id": "read-me",
+      "name": "Read me",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -300
+      ],
+      "parameters": {
+        "content": "## 3-step enquiry follow-up\nFastAPI schedules Day 1, Week 1 and Week 2 when the enquiry is created. This asks it to queue what is due, stop converted or opted-out learners, and close enquiries with no answer 7 days after the last message.\n\nRuns from 10:00 to 19:00, so nobody is messaged at night.",
+        "height": 220,
+        "width": 420
+      }
+    },
+    {
+      "id": "hourly-in-the-daytime",
+      "name": "Hourly in the daytime",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 10-19 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "queue-due-follow-ups",
+      "name": "Queue due follow-ups",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:8000/api/v1/automation/jobs/enquiry-follow-ups",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "connections": {
+    "Hourly in the daytime": {
+      "main": [
+        [
+          {
+            "node": "Queue due follow-ups",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata"
+  }
+}

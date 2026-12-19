@@ -1,6 +1,6 @@
 # FirstGear API
 
-Backend foundation for the FirstGear driving school management system. This phase provides a versioned FastAPI application, PostgreSQL connectivity infrastructure, centralized errors and logging, health checks, and the Phase 1 and 2 database tables. It does not define authentication or business workflows.
+Backend foundation for the FirstGear driving school management system. This phase provides a versioned FastAPI application, PostgreSQL connectivity infrastructure, centralized errors and logging, health checks, the Phase 1 and 2 database tables, the Phase 3 automation API for n8n, and the Phase 4 differentiators. There is no login yet: staff endpoints accept tokens, but nothing issues them.
 
 ## Technology stack
 
@@ -64,7 +64,13 @@ DEBUG=true
 DATABASE_URL=postgresql+psycopg://firstgear:change-me@localhost:5433/firstgear
 CORS_ORIGINS=["http://localhost:3000","http://localhost:5173"]
 LOG_LEVEL=INFO
+JWT_SECRET=change-me
+N8N_WEBHOOK_SECRET=change-me
+N8N_SERVICE_API_KEY=change-me
+N8N_WEBHOOK_URL=http://localhost:5678/webhook/firstgear-events
 ```
+
+The three secrets are required and need at least 32 characters. Copy them from the root `.env`.
 
 From the host, the Compose database is at `localhost:5433`; use the `POSTGRES_PASSWORD` from the root `.env`. Inside the Compose network it is `postgres:5432`, which the root `.env` already sets for the container. Do not put production credentials in source control. `DATABASE_URL` must use the `postgresql+psycopg` SQLAlchemy driver.
 
@@ -88,6 +94,49 @@ The server listens at `http://127.0.0.1:8000` by default.
 
 The database health endpoint runs `SELECT 1` and returns HTTP 503 with a safe message if PostgreSQL is unavailable.
 
+## Automation
+
+`app/services/automation.py` decides which messages are due, and `app/services/outbox.py` delivers them through n8n. The delivery contract and workflow setup are in [`automation/n8n/README.md`](../automation/n8n/README.md).
+
+| Endpoints | Who | Authentication |
+| :--- | :--- | :--- |
+| `/api/v1/automation/*` | n8n | `X-Service-Key` header |
+| `/api/v1/enquiries`, `/api/v1/outbox/*`, `/api/v1/breakdowns/{id}/confirm` | Officers and owners | `Authorization: Bearer` token |
+| `/api/v1/breakdowns` | Officers, owners and instructors | `Authorization: Bearer` token |
+
+The login endpoint must issue HS256 tokens signed with `JWT_SECRET`, with `sub` (the user ID) and `exp`.
+
+Create enquiries with `create_enquiry()`, not by adding a `Learner` directly, or they get no follow-ups. Converting a learner needs no extra step: changing `status` stops them.
+
+## Differentiators (Phase 4)
+
+All paths start with `/api/v1`. Field details are in the Swagger UI.
+
+| Feature | Endpoints | Who |
+| :--- | :--- | :--- |
+| Proof of lesson | `POST /lessons/{id}/proofs/{START or END}/code` | The learner |
+| | `.../verify` | The instructor of that lesson |
+| | `.../exception` | Officers and owners; audited with a reason |
+| Test readiness | `POST`, `GET /enrollments/{id}/readiness`, `GET /readiness/at-risk`, `GET /readiness/weights` | Officers and owners |
+| | `PUT /readiness/weights` | Owners |
+| Driving passport | `POST /enrollments/{id}/sign-off` | An instructor who taught the course |
+| | `POST /enrollments/{id}/passports` | The learner, with `"consent": true` |
+| | `POST /passports/{id}/revoke` | The learner, officers and owners |
+| | `GET /passports/{token}` | Anyone with the link |
+| Live map | WebSocket `/telemetry/live` | Owners |
+| Impact alerts | `POST /impact-alerts/simulate` | Officers and owners |
+| | `GET /impact-alerts` | Officers, owners, and instructors for their own |
+| | `POST /impact-alerts/{id}/review` | The instructor in the vehicle |
+| Fleet health | `GET /fleet/health?days=90` | Officers and owners |
+| Payment links | `POST /enrollments/{id}/payment-links` | Officers and owners |
+| | `POST /webhooks/payments/{RAZORPAY or CASHFREE}` | The gateway, by signature |
+
+- **Proof of lesson:** codes last 5 minutes, allow 5 tries and work once. They change the lesson's status, so use them instead of setting it directly. Optional odometer readings feed the passport's km and the cost per km.
+- **Readiness:** skill ratings in `lesson_scorecards.skill_ratings` must be numbers from 1 to 5; anything else is skipped. If an input has no data, `score` is null and `missing_inputs` lists it.
+- **Live map:** the first message must be `{"token": "<access token>"}`. Start the made-up GPS with `python -m app.simulate_gps`. It only tracks vehicles whose booking is running now.
+- **Not available:** `cost_per_km`, `km_logged` and `health_score` are null when the records behind them are missing. Show "N/A".
+- **Payment links:** sandbox only. The API does not call the gateway: create a UPI-only link in its test dashboard, with the returned `id` as `reference_id` (Razorpay) or `link_id` (Cashfree). A webhook stays off until `RAZORPAY_TEST_WEBHOOK_SECRET` or `CASHFREE_TEST_CLIENT_SECRET` is set, and always in production.
+
 ## Tests
 
 Run the test suite from `backend`:
@@ -96,7 +145,7 @@ Run the test suite from `backend`:
 python -m pytest
 ```
 
-`tests/test_schema.py` needs a migrated PostgreSQL and is skipped when none is reachable. It rolls back everything it writes. The other tests do not need a database.
+`tests/test_schema.py`, `tests/test_automation.py` and `tests/test_differentiators.py` need a migrated PostgreSQL and are skipped when none is reachable. They roll back everything they write. The other tests do not need a database.
 
 ## Alembic and seed data
 
