@@ -90,4 +90,14 @@ MESSAGES = {
         "Hi {name}, {learner} now lets you see their progress at FirstGear."
         " Sign in with this phone number."
     ),
+    "impact_staff": (
+        "SIMULATED DEMO: possible impact on {vehicle} at {time}, {force} g."
+        " Location: {location}. Please call the instructor now."
+        " The family has not been told."
+    ),
+    "impact_family": (
+        "SIMULATED DEMO: Hi {name}, the instructor has confirmed an impact on"
+        " {vehicle} at {time}, during the booking of {learner}."
+        " Please call the school for details."
+    ),
 }

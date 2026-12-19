@@ -20,15 +20,19 @@ from app.models import (
     BreakdownIncident,
     Enrollment,
     FollowUpLog,
+    ImpactAlert,
+    Instructor,
     Learner,
     Lesson,
     LessonScorecard,
     Notification,
+    ParentLearnerLink,
     Reservation,
     RtoCase,
     User,
     Vehicle,
 )
+from app.models.fleet import ImpactOutcome
 from app.models.identity import UserRole
 from app.models.onboarding import LearnerStatus
 from app.models.reliability import (
@@ -39,6 +43,7 @@ from app.models.reliability import (
 from app.models.training import RtoStatus, SessionStatus
 from app.services.outbox import notify
 from app.services.policies import add_calendar_months, follow_up_stop_reason
+from app.services.telemetry import last_ping, on_duty
 
 SCHOOL_TIMEZONE = ZoneInfo("Asia/Kolkata")
 FOLLOW_UP_DELAYS = {
@@ -436,3 +441,113 @@ def confirm_breakdown(
             )
         )
     return queued
+
+
+def _clock(value: datetime) -> str:
+    return value.astimezone(SCHOOL_TIMEZONE).strftime("%I:%M %p")
+
+
+def report_impact(
+    db: Session, vehicle_id: UUID, g_force: float, now: datetime | None = None
+) -> ImpactAlert:
+    """Stage 1: alert the office only. The family hears nothing until review_impact()."""
+    now = now or datetime.now(UTC)
+    vehicle = db.get(Vehicle, vehicle_id)
+    if vehicle is None:
+        raise AppException(404, "Vehicle not found.")
+    reservation = db.scalar(on_duty(now).where(Reservation.vehicle_id == vehicle_id))
+    if reservation is None:
+        raise AppException(409, "This vehicle is not on duty.")
+    ping = last_ping(db, reservation.id)
+    alert = ImpactAlert(
+        vehicle_id=vehicle.id,
+        reservation_id=reservation.id,
+        occurred_at=now,
+        g_force=g_force,
+        latitude=ping.latitude if ping else None,
+        longitude=ping.longitude if ping else None,
+        is_simulated=True,
+    )
+    db.add(alert)
+    db.flush()
+    for user in _active_staff(db):
+        notify(
+            db,
+            user,
+            "impact_staff",
+            {
+                "vehicle": vehicle.name,
+                "time": _clock(now),
+                "force": f"{g_force:g}",
+                "location": f"{ping.latitude}, {ping.longitude}" if ping else "unknown",
+            },
+            f"impact:{alert.id}:{user.id}",
+        )
+    return alert
+
+
+def review_impact(
+    db: Session, user: User, alert_id: UUID, outcome: ImpactOutcome
+) -> int:
+    """Stage 2: tell the family, if the instructor in the vehicle confirms it."""
+    alert = db.get(ImpactAlert, alert_id, with_for_update=True)
+    reservation = db.get_one(Reservation, alert.reservation_id) if alert else None
+    if (
+        reservation is None
+        or db.get_one(Instructor, reservation.instructor_id).user_id != user.id
+    ):
+        raise AppException(404, "Alert not found.")
+    if alert.outcome is not None:
+        raise AppException(409, f"This alert is already marked {alert.outcome}.")
+    alert.outcome = outcome
+    alert.reviewed_at = datetime.now(UTC)
+    alert.reviewed_by_user_id = user.id
+    db.add(
+        AuditEvent(
+            actor_user_id=user.id,
+            action="impact.reviewed",
+            entity_type="impact_alert",
+            entity_id=alert.id,
+            details={"outcome": outcome, "is_simulated": alert.is_simulated},
+        )
+    )
+    db.flush()
+    if outcome != ImpactOutcome.CONFIRMED:
+        return 0
+
+    # An RTO duty can carry several candidates.
+    aboard = (
+        select(Lesson.learner_id)
+        .where(Lesson.reservation_id == reservation.id)
+        .union(
+            select(Enrollment.learner_id)
+            .join(RtoCase, RtoCase.enrollment_id == Enrollment.id)
+            .where(RtoCase.rto_duty_reservation_id == reservation.id)
+        )
+    )
+    family = db.execute(
+        select(User, Learner)
+        .join(ParentLearnerLink, ParentLearnerLink.parent_user_id == User.id)
+        .join(Learner, Learner.id == ParentLearnerLink.learner_id)
+        .where(
+            Learner.id.in_(aboard),
+            ParentLearnerLink.consent_granted_by_learner,
+            ParentLearnerLink.revoked_at.is_(None),
+            User.is_active,
+        )
+    ).all()
+    vehicle = db.get_one(Vehicle, alert.vehicle_id)
+    for parent, learner in family:
+        notify(
+            db,
+            parent,
+            "impact_family",
+            {
+                "name": _param(parent.full_name),
+                "vehicle": vehicle.name,
+                "time": _clock(alert.occurred_at),
+                "learner": _param(learner.full_name),
+            },
+            f"impact:{alert.id}:{learner.id}:{parent.id}",
+        )
+    return len(family)

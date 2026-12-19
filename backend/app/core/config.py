@@ -35,6 +35,9 @@ class Settings(BaseSettings):
     s3_bucket: str = "firstgear-documents"
     # Added to school fees, never to government fees. Confirm with the accountant.
     gst_rate_percent: Decimal = Field(default=Decimal(18), ge=0, le=100)
+    # Test-mode secrets only; a webhook is refused while its secret is unset.
+    razorpay_test_webhook_secret: str | None = None
+    cashfree_test_client_secret: str | None = None
 
     model_config = SettingsConfigDict(
         env_file=".env",

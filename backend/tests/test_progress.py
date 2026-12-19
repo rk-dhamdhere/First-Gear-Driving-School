@@ -12,6 +12,7 @@ from app.models import (
     AuditEvent,
     Lesson,
     LessonScorecard,
+    Notification,
     ParentLearnerLink,
     Reservation,
     RtoCase,
@@ -20,7 +21,7 @@ from app.models import (
 from app.models.identity import UserRole
 from app.models.onboarding import VehicleType
 from app.models.training import RtoStatus, SessionStatus
-from app.services.automation import SCHOOL_TIMEZONE, run_licence_alerts
+from app.services.automation import SCHOOL_TIMEZONE, run_lesson_summaries, run_licence_alerts
 from app.services.policies import add_calendar_months
 from tests.conftest import add_user, auth
 from tests.test_reservations import (
@@ -254,3 +255,28 @@ def test_ratings_are_from_1_to_5(desk: Desk, db: Session, ratings: dict) -> None
     lesson, instructor = taught(desk, db, SessionStatus.COMPLETED)
     answer = rate(desk, lesson, instructor, skill_ratings=ratings)
     assert answer.status_code == 422
+
+
+def test_lesson_goes_from_code_to_scorecard_to_summary(
+    desk: Desk, db: Session  # noqa: F811
+) -> None:
+    booked = desk.direct(datetime.now(UTC) - timedelta(minutes=5))
+    lesson = db.scalars(select(Lesson).where(Lesson.reservation_id == booked)).one()
+    instructor = auth(db.get_one(User, desk.instructor.user_id))
+    assert rate(desk, lesson, instructor).status_code == 409
+
+    for phase in ("START", "END"):
+        url = f"{API}/lessons/{lesson.id}/proofs/{phase}"
+        code = desk.api.post(f"{url}/code", headers=auth(desk.user)).json()["code"]
+        done = desk.api.post(f"{url}/verify", json={"code": code}, headers=instructor)
+        assert done.status_code == 200
+        assert rate(desk, lesson, instructor).status_code == 200
+
+    run_lesson_summaries(db, datetime.now(UTC))
+    db.commit()
+    (body,) = db.scalars(
+        select(Notification.body).where(Notification.learner_id == desk.learner.id)
+    )
+    assert "Good clutch control" in body and "nervous" not in body
+    # A finished lesson cannot be cancelled.
+    assert desk.act(booked, "cancel", reason="x").status_code == 409

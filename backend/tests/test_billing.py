@@ -9,9 +9,11 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.v1.endpoints.billing import _invoice_number
+from app.core.config import settings
 from app.models import Invoice, Notification, OutboxEvent, Payment
 from app.models.identity import UserRole
 from tests.conftest import add_user, auth
+from tests.test_differentiators import deliver_razorpay, razorpay
 from tests.test_reservations import API, Desk, desk  # noqa: F401
 
 
@@ -172,3 +174,25 @@ def test_money_stays_with_its_own_learner(till: Till, db: Session) -> None:
     assert other.invoice(100, 0, enrollment_id=mine).status_code == 404
     rows = select(func.count()).where(Payment.enrollment_id == desk.enrollment.id)
     assert db.scalar(rows) == 1
+
+
+def test_gateway_payment_is_on_the_bill_and_can_be_refunded(
+    till: Till, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    secret = "test-gateway-secret"
+    monkeypatch.setattr(settings, "razorpay_test_webhook_secret", secret)
+    api = till.desk.api
+    link = api.post(
+        f"{API}/enrollments/{till.desk.enrollment.id}/payment-links",
+        json={"provider": "RAZORPAY", "amount": "500.50"},
+        headers=till.desk.headers,
+    ).json()
+    hook = razorpay(link["id"], f"pay_{uuid4().hex}")
+    for status in ("recorded", "duplicate"):
+        assert deliver_razorpay(api, secret, hook).json()["status"] == status
+
+    (payment,) = till.billing().json()["payments"]
+    assert payment["amount"] == "500.50"
+    assert till.adjust(payment, "-500.51").status_code == 409
+    assert till.adjust(payment, "-500.50").status_code == 201
+    assert till.billing().json()["received"] == "0.00"

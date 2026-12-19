@@ -198,6 +198,9 @@ PUBLIC = {
     "/api/v1/health/db",
     "/api/v1/auth/otp/request",
     "/api/v1/auth/otp/verify",
+    # Guarded by the secret in the link and by the gateway's signature.
+    "/api/v1/passports/{token}",
+    "/api/v1/webhooks/payments/{provider}",
 }
 ANY_ID = "00000000-0000-0000-0000-000000000000"
 OPERATIONS = [
