@@ -1,4 +1,6 @@
 from functools import lru_cache
+from pathlib import Path
+from typing import Literal
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -27,6 +29,13 @@ class Settings(BaseSettings):
     # Test-mode secrets only; a webhook is refused while its secret is unset.
     razorpay_test_webhook_secret: str | None = None
     cashfree_test_client_secret: str | None = None
+    document_storage_backend: Literal["s3", "local"] = "s3"
+    document_storage_bucket: str | None = None
+    document_storage_region: str | None = None
+    document_storage_endpoint_url: str | None = None
+    document_storage_access_key_id: str | None = None
+    document_storage_secret_access_key: str | None = None
+    document_storage_local_path: Path | None = None
 
     model_config = SettingsConfigDict(
         env_file=".env",

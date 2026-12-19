@@ -1,6 +1,6 @@
 # FirstGear API
 
-Backend foundation for the FirstGear driving school management system. This phase provides a versioned FastAPI application, PostgreSQL connectivity infrastructure, centralized errors and logging, health checks, the Phase 1 and 2 database tables, the Phase 3 automation API for n8n, and the Phase 4 differentiators. There is no login yet: staff endpoints accept tokens, but nothing issues them.
+Backend API for the FirstGear driving school management system. It provides JWT-backed role checks, PostgreSQL persistence, enquiry automation, package and enrollment workflows, lesson quota reporting, private learner document storage, and the Phase 4 differentiators.
 
 ## Technology stack
 
@@ -10,6 +10,8 @@ Backend foundation for the FirstGear driving school management system. This phas
 - SQLAlchemy 2.0 and Alembic
 - Pydantic v2 and Pydantic Settings
 - Pytest and HTTPX
+- Boto3 for S3-compatible private document storage
+- `python-multipart` for document uploads
 
 ## Folder structure
 
@@ -24,6 +26,7 @@ backend/
 │   ├── schemas/
 │   ├── services/
 │   └── main.py
+├── docs/                    # API contract, database dependencies, and implementation status
 ├── alembic/                 # Migrations
 ├── tests/
 ├── .env.example
@@ -107,6 +110,16 @@ The database health endpoint runs `SELECT 1` and returns HTTP 503 with a safe me
 The login endpoint must issue HS256 tokens signed with `JWT_SECRET`, with `sub` (the user ID) and `exp`.
 
 Create enquiries with `create_enquiry()`, not by adding a `Learner` directly, or they get no follow-ups. Converting a learner needs no extra step: changing `status` stops them.
+
+## Phase 4: packages, enrollments, quotas, and documents
+
+The package and enrollment endpoints use existing database tables. Package configuration is owner-only; package reads are available to owners, officers, learners, and instructors. Enrollment creation uses an existing learner profile, snapshots the fields currently supported by the schema, and writes the enrollment, audit event, learner conversion, follow-up stop, and outbox event in one database transaction.
+
+Documents are stored outside PostgreSQL. The development adapter is opt-in via `DOCUMENT_STORAGE_BACKEND=local` and only runs when `ENVIRONMENT=development`. Production must explicitly configure a private S3-compatible bucket. Uploads accept PDF, JPEG, and PNG files up to 10 MiB. Document access is limited to owners, officers, and the learner who owns the profile; parents and instructors are denied.
+
+Some Phase 4 requirements are blocked by database-owned schema gaps: the full entitlement snapshot, verified licence document types and expiry metadata, rejection reason columns, and explicit e-signature consent persistence. The service reports refresher eligibility and consent persistence as unavailable instead of treating them as successful. See the [API contract](docs/API_CONTRACT.md), [database requirements](docs/DATABASE_REQUIREMENTS.md), [backend workflow](docs/BACKEND_WORKFLOW.md), and [implementation status](docs/IMPLEMENTATION_STATUS.md).
+
+Default packages are seeded only by the explicit seed command; application startup does not create production package rows. Coordinate seed execution and database changes with the database owner.
 
 ## Differentiators (Phase 4)
 
