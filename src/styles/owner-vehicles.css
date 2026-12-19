@@ -1,0 +1,819 @@
+.owner-vehicles-page {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  padding: 27px clamp(18px, 3vw, 42px) 40px;
+  color: #202c26;
+  background: #f7f8f6;
+}
+
+.owner-vehicles-heading,
+.owner-vehicles-data-note,
+.owner-vehicles-summary,
+.owner-vehicles-summary article,
+.owner-vehicles-summary-icon,
+.owner-vehicles-table-heading,
+.owner-vehicle-name,
+.owner-breakdown-count,
+.owner-health-badge,
+.owner-vehicle-drawer-header,
+.owner-repeat-alert,
+.owner-missing-data-warning h3,
+.owner-vehicle-detail-section > header,
+.owner-cost-legend > div,
+.owner-history-empty,
+.owner-score-grid label > span,
+.owner-score-formula,
+.owner-vehicle-drawer-footer {
+  display: flex;
+  align-items: center;
+}
+
+.owner-vehicles-heading {
+  max-width: 1560px;
+  justify-content: space-between;
+  gap: 18px;
+  margin: 0 auto 20px;
+}
+
+.owner-vehicles-heading h1 {
+  margin: 3px 0 5px;
+  color: #1e3026;
+  font-size: clamp(26px, 3vw, 34px);
+  font-weight: 720;
+  letter-spacing: -0.045em;
+}
+
+.owner-vehicles-heading > div:first-child > p:last-child {
+  margin: 0;
+  color: #68766f;
+  font-size: 12px;
+}
+
+.owner-vehicles-eyebrow {
+  margin: 0;
+  color: #718078;
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.13em;
+}
+
+.owner-vehicles-data-note {
+  gap: 6px;
+  padding: 7px 9px;
+  border: 1px solid #e6e1d4;
+  border-radius: 20px;
+  color: #897449;
+  background: #fffaf0;
+  font-size: 8px;
+  font-weight: 620;
+  white-space: nowrap;
+}
+
+.owner-vehicles-phase-label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.owner-vehicles-summary {
+  max-width: 1560px;
+  gap: 12px;
+  margin: 0 auto 16px;
+}
+
+.owner-vehicles-summary article {
+  min-width: 0;
+  flex: 1;
+  gap: 11px;
+  padding: 14px;
+  border: 1px solid #e2e9e4;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 2px 6px #1c302408;
+}
+
+.owner-vehicles-summary article.has-repeat-breakdowns {
+  border-color: #efdbd5;
+  background: #fffdfc;
+}
+
+.owner-vehicles-summary-icon {
+  width: 37px;
+  height: 37px;
+  flex: 0 0 auto;
+  justify-content: center;
+  border-radius: 9px;
+  color: #3e8058;
+  background: #eaf5ed;
+}
+
+.owner-vehicles-summary-icon--blue {
+  color: #4a7892;
+  background: #eaf3f8;
+}
+
+.owner-vehicles-summary-icon--red {
+  color: #ad5146;
+  background: #fcecea;
+}
+
+.owner-vehicles-summary article div {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.owner-vehicles-summary article small {
+  color: #7d8981;
+  font-size: 9px;
+}
+
+.owner-vehicles-summary article strong {
+  color: #283c31;
+  font-size: 18px;
+  font-weight: 720;
+}
+
+.owner-vehicles-summary article div > span {
+  color: #919b95;
+  font-size: 8px;
+}
+
+.owner-vehicles-table-card {
+  max-width: 1560px;
+  margin: 0 auto;
+  overflow: hidden;
+  border: 1px solid #e1e8e3;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 2px 6px #1c302408;
+}
+
+.owner-vehicles-table-heading {
+  min-height: 72px;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 15px;
+  border-bottom: 1px solid #e9eeeb;
+}
+
+.owner-vehicles-table-heading h2 {
+  margin: 0;
+  color: #2b3c32;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.owner-vehicles-table-heading p {
+  margin: 4px 0 0;
+  color: #849088;
+  font-size: 9px;
+}
+
+.owner-vehicles-range-chip {
+  padding: 5px 8px;
+  border: 1px solid #e4eae6;
+  border-radius: 20px;
+  color: #7c8981;
+  font-size: 7px;
+  font-weight: 730;
+  letter-spacing: 0.09em;
+  white-space: nowrap;
+}
+
+.owner-vehicles-table-scroll {
+  overflow: auto;
+}
+
+.owner-vehicles-table {
+  width: 100%;
+  min-width: 1050px;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.owner-vehicles-table th {
+  padding: 11px 12px;
+  border-bottom: 1px solid #e8edea;
+  color: #78857d;
+  background: #f8faf8;
+  font-size: 8px;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.owner-vehicles-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #eff2f0;
+  color: #536159;
+  font-size: 9px;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.owner-vehicles-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.owner-vehicles-table tbody tr {
+  cursor: pointer;
+  transition: background 120ms ease;
+}
+
+.owner-vehicles-table tbody tr:hover {
+  background: #f6faf7;
+}
+
+.owner-vehicles-table tbody tr.owner-vehicle-row--repeat {
+  background: #fffaf7;
+}
+
+.owner-vehicles-table tbody tr.owner-vehicle-row--repeat:hover {
+  background: #fff2ec;
+}
+
+.owner-vehicle-name {
+  gap: 8px;
+}
+
+.owner-vehicle-type-icon {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 8px;
+  color: #477894;
+  background: #eaf3f8;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.owner-vehicle-type-icon--scooter {
+  color: #7d5e92;
+  background: #f2ebf7;
+}
+
+.owner-vehicle-name div {
+  display: grid;
+  gap: 3px;
+}
+
+.owner-vehicle-name strong,
+.owner-cost-value {
+  color: #34463c;
+  font-size: 9px;
+  font-weight: 680;
+}
+
+.owner-vehicle-name small,
+.owner-cost-subtext {
+  color: #87938c;
+  font-size: 7px;
+}
+
+.owner-cost-subtext {
+  display: block;
+  max-width: 220px;
+  margin-top: 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.owner-per-km-value {
+  color: #397853;
+  font-size: 9px;
+}
+
+.owner-na-value {
+  color: #9a6d36;
+  font-size: 9px;
+  font-weight: 670;
+}
+
+.owner-na-value small {
+  display: block;
+  margin-top: 2px;
+  color: #a28b66;
+  font-size: 7px;
+  font-weight: 450;
+}
+
+.owner-breakdown-count {
+  width: fit-content;
+  min-width: 28px;
+  gap: 4px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  color: #62736a;
+  background: #eef2ef;
+  font-size: 8px;
+  font-weight: 700;
+}
+
+.owner-breakdown-count.is-repeat {
+  color: #a14c40;
+  background: #fcebe7;
+}
+
+.owner-breakdown-count small {
+  color: #a14c40;
+  font-size: 7px;
+  font-weight: 730;
+}
+
+.owner-health-badge {
+  width: fit-content;
+  min-width: 86px;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 7px;
+  border: 1px solid #d5e9db;
+  border-radius: 6px;
+  color: #2c704b;
+  background: #eff8f1;
+}
+
+.owner-health-badge strong {
+  font-size: 10px;
+  font-weight: 760;
+}
+
+.owner-health-badge small {
+  font-size: 7px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.owner-health-badge--watch,
+.owner-health-badge--provisional {
+  border-color: #efdfb9;
+  color: #8e682c;
+  background: #fff8e9;
+}
+
+.owner-health-badge--action {
+  border-color: #efcfca;
+  color: #9b463d;
+  background: #fff1ee;
+}
+
+.owner-health-badge--pending {
+  border-color: #e0e6e2;
+  color: #7b8780;
+  background: #f2f4f3;
+}
+
+.owner-vehicle-open {
+  display: grid;
+  width: 27px;
+  height: 27px;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  color: #829087;
+  background: transparent;
+  cursor: pointer;
+}
+
+.owner-vehicle-open:hover {
+  color: #286c49;
+  background: #eaf5ed;
+}
+
+.owner-vehicles-state {
+  max-width: 700px;
+  margin: 90px auto;
+  padding: 28px;
+  border: 1px solid #e2e8e4;
+  border-radius: 11px;
+  color: #5d6e65;
+  background: #fff;
+  text-align: center;
+}
+
+.owner-vehicles-state--error {
+  border-color: #f0cbc7;
+  color: #9a342d;
+  background: #fff8f7;
+}
+
+.owner-vehicle-drawer-backdrop {
+  position: fixed;
+  z-index: 1250;
+  inset: 0;
+  display: flex;
+  justify-content: flex-end;
+  background: #10251c5c;
+  backdrop-filter: blur(2px);
+}
+
+.owner-vehicle-drawer {
+  width: min(100%, 495px);
+  height: 100%;
+  overflow: auto;
+  padding: 20px;
+  border-left: 1px solid #e0e8e2;
+  background: #f8faf8;
+  box-shadow: -16px 0 50px #10251c24;
+  animation: owner-vehicle-drawer-in 170ms ease-out;
+}
+
+@keyframes owner-vehicle-drawer-in {
+  from {
+    transform: translateX(18px);
+    opacity: 0.8;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.owner-vehicle-drawer-header {
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 13px;
+  padding-bottom: 13px;
+  border-bottom: 1px solid #e4eae6;
+}
+
+.owner-vehicle-drawer-header h2 {
+  margin: 4px 0;
+  color: #21362b;
+  font-size: 20px;
+  font-weight: 730;
+  letter-spacing: -0.035em;
+}
+
+.owner-vehicle-drawer-header > div > p:last-child {
+  margin: 0;
+  color: #78857d;
+  font-size: 9px;
+}
+
+.owner-vehicle-drawer-header > button {
+  display: grid;
+  width: 31px;
+  height: 31px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 0;
+  border-radius: 7px;
+  color: #5e6d64;
+  background: transparent;
+  cursor: pointer;
+}
+
+.owner-vehicle-drawer-header > button:hover {
+  background: #edf2ee;
+}
+
+.owner-repeat-alert,
+.owner-missing-data-warning {
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 9px 10px;
+  border: 1px solid #efdbd5;
+  border-radius: 7px;
+  color: #99493f;
+  background: #fff4f1;
+  font-size: 8px;
+}
+
+.owner-repeat-alert strong {
+  font-weight: 730;
+}
+
+.owner-missing-data-warning {
+  display: block;
+  border-color: #efdfb9;
+  color: #86652f;
+  background: #fffaf0;
+}
+
+.owner-missing-data-warning h3 {
+  gap: 6px;
+  margin: 0 0 5px;
+  color: #85642f;
+  font-size: 9px;
+  font-weight: 730;
+}
+
+.owner-missing-data-warning ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 19px;
+  color: #8c7650;
+  font-size: 8px;
+  line-height: 1.4;
+}
+
+.owner-vehicle-detail-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin-bottom: 10px;
+}
+
+.owner-vehicle-detail-stats > div {
+  display: grid;
+  gap: 5px;
+  padding: 9px;
+  border: 1px solid #e2e9e4;
+  border-radius: 7px;
+  background: #fff;
+}
+
+.owner-vehicle-detail-stats span {
+  color: #7c8981;
+  font-size: 7px;
+}
+
+.owner-vehicle-detail-stats strong {
+  color: #30463a;
+  font-size: 11px;
+  font-weight: 730;
+}
+
+.owner-vehicle-detail-section {
+  margin-bottom: 10px;
+  padding: 11px;
+  border: 1px solid #e1e8e3;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.owner-vehicle-detail-section > header {
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.owner-vehicle-detail-section > header h3 {
+  margin: 0;
+  color: #304238;
+  font-size: 10px;
+  font-weight: 710;
+}
+
+.owner-vehicle-detail-section > header p {
+  margin: 3px 0 0;
+  color: #87938c;
+  font-size: 7px;
+}
+
+.owner-cost-breakdown > header > span {
+  color: #2c6e49;
+  font-size: 10px;
+  font-weight: 730;
+}
+
+.owner-cost-chart {
+  position: relative;
+  height: 146px;
+  margin-top: 3px;
+}
+
+.owner-cost-chart-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.owner-cost-chart-center strong {
+  color: #30463a;
+  font-size: 11px;
+  font-weight: 720;
+}
+
+.owner-cost-chart-center span {
+  margin-top: 2px;
+  color: #87938c;
+  font-size: 7px;
+}
+
+.owner-cost-legend {
+  display: grid;
+  gap: 6px;
+}
+
+.owner-cost-legend > div {
+  display: grid;
+  grid-template-columns: 7px minmax(0, 1fr) auto;
+  gap: 7px;
+  color: #68766e;
+  font-size: 8px;
+}
+
+.owner-cost-legend i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.owner-cost-legend strong {
+  color: #405449;
+  font-size: 8px;
+}
+
+.owner-history-count {
+  display: grid;
+  min-width: 22px;
+  height: 22px;
+  place-items: center;
+  padding: 0 5px;
+  border-radius: 11px;
+  color: #65756a;
+  background: #eef2ef;
+  font-size: 8px;
+  font-weight: 720;
+}
+
+.owner-history-count.is-repeat {
+  color: #98483e;
+  background: #fcebe7;
+}
+
+.owner-breakdown-history ol {
+  display: grid;
+  gap: 0;
+  margin: 11px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.owner-breakdown-history li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr);
+  gap: 8px;
+  min-height: 58px;
+}
+
+.owner-breakdown-history li:not(:last-child)::after {
+  position: absolute;
+  top: 12px;
+  bottom: -1px;
+  left: 5px;
+  width: 1px;
+  background: #e2e8e4;
+  content: '';
+}
+
+.owner-history-dot {
+  position: relative;
+  z-index: 1;
+  width: 11px;
+  height: 11px;
+  margin-top: 2px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #60a578;
+  box-shadow: 0 0 0 1px #bcd8c4;
+}
+
+.owner-history-dot--open {
+  background: #cc6256;
+  box-shadow: 0 0 0 1px #e8bcb6;
+}
+
+.owner-breakdown-history li strong {
+  color: #3e5046;
+  font-size: 8px;
+  font-weight: 680;
+}
+
+.owner-breakdown-history li p {
+  margin: 3px 0;
+  color: #7f8b83;
+  font-size: 7px;
+}
+
+.owner-breakdown-history li small {
+  color: #568166;
+  font-size: 7px;
+}
+
+.owner-history-empty {
+  gap: 7px;
+  margin-top: 12px;
+  padding: 10px;
+  border-radius: 6px;
+  color: #4e7d5f;
+  background: #f1f8f3;
+  font-size: 8px;
+}
+
+.owner-score-inputs > header {
+  margin-bottom: 9px;
+}
+
+.owner-score-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.owner-score-grid label {
+  display: grid;
+  gap: 5px;
+  color: #64736a;
+  font-size: 7px;
+  font-weight: 650;
+}
+
+.owner-score-grid label > span {
+  height: 32px;
+  justify-content: space-between;
+  padding: 0 7px;
+  border: 1px solid #e0e8e2;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.owner-score-grid input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  color: #354a3e;
+  background: transparent;
+  font-family: inherit;
+  font-size: 9px;
+  font-weight: 650;
+}
+
+.owner-score-grid input::placeholder {
+  color: #a1aaa4;
+}
+
+.owner-score-grid label > span:focus-within {
+  border-color: #7aac8e;
+  box-shadow: 0 0 0 2px #25835e1c;
+}
+
+.owner-score-grid small {
+  color: #929d95;
+  font-size: 7px;
+  white-space: nowrap;
+}
+
+.owner-score-formula {
+  gap: 5px;
+  margin-top: 9px;
+  color: #7c8981;
+  font-size: 7px;
+}
+
+.owner-score-formula svg {
+  color: #528469;
+  flex: 0 0 auto;
+}
+
+.owner-vehicle-drawer-footer {
+  gap: 6px;
+  padding: 3px 2px 0;
+  color: #929c95;
+  font-size: 7px;
+}
+
+.owner-vehicle-drawer-footer svg {
+  color: #779181;
+}
+
+@media (max-width: 760px) {
+  .owner-vehicles-page {
+    padding-right: 14px;
+    padding-left: 14px;
+  }
+
+  .owner-vehicles-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .owner-vehicles-summary {
+    flex-direction: column;
+  }
+
+  .owner-vehicles-summary article {
+    flex: auto;
+  }
+
+  .owner-vehicles-table-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .owner-vehicle-drawer {
+    padding: 16px;
+  }
+}

@@ -1,0 +1,570 @@
+.learner-progress-page {
+  display: grid;
+  width: min(100%, 38rem);
+  gap: 1rem;
+  margin: 0 auto;
+  padding: 1.15rem 1rem 2rem;
+  color: #29382f;
+}
+
+.learner-progress-state {
+  padding: 2rem 1rem;
+  color: #69766d;
+  font-size: 0.8rem;
+}
+
+.learner-progress-state--error {
+  color: #a23830;
+}
+
+.learner-progress-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.learner-progress-heading > div > p,
+.learner-progress-quota-copy > p,
+.learner-progress-ll-card header > div > p,
+.learner-progress-readiness header > div > p {
+  margin: 0 0 0.35rem;
+  color: #568064;
+  font-size: 0.57rem;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+}
+
+.learner-progress-heading h1 {
+  margin: 0;
+  font-size: clamp(1.7rem, 6vw, 2.15rem);
+  font-weight: 820;
+  letter-spacing: -0.06em;
+}
+
+.learner-progress-heading > div > span {
+  display: block;
+  margin-top: 0.3rem;
+  color: #7a867f;
+  font-size: 0.67rem;
+}
+
+.learner-progress-learner-name {
+  max-width: 8rem;
+  overflow: hidden;
+  padding-bottom: 0.15rem;
+  color: #607066;
+  font-size: 0.61rem;
+  font-weight: 750;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.learner-progress-quota-card,
+.learner-progress-ll-card,
+.learner-progress-readiness,
+.learner-progress-feed,
+.learner-progress-parent-note {
+  border: 1px solid #e2e9e4;
+  border-radius: 0.9rem;
+  background: #fff;
+  box-shadow: 0 4px 14px #1c302408;
+}
+
+.learner-progress-quota-card {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.9rem;
+}
+
+.learner-progress-ring {
+  display: grid;
+  width: 4.65rem;
+  height: 4.65rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: conic-gradient(#4f9a62 var(--learner-progress-angle), #eaf0eb 0deg);
+}
+
+.learner-progress-ring > div {
+  display: grid;
+  width: 3.7rem;
+  height: 3.7rem;
+  align-content: center;
+  justify-items: center;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.learner-progress-ring strong {
+  color: #315d43;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.learner-progress-ring span {
+  margin-top: 0.18rem;
+  color: #7d8981;
+  font-size: 0.53rem;
+  font-weight: 700;
+}
+
+.learner-progress-quota-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.learner-progress-quota-copy h2 {
+  margin: 0;
+  color: #2e4033;
+  font-size: 0.82rem;
+  letter-spacing: -0.025em;
+}
+
+.learner-progress-quota-copy > span {
+  display: block;
+  margin-top: 0.25rem;
+  color: #7c8880;
+  font-size: 0.59rem;
+}
+
+.learner-progress-track {
+  height: 0.3rem;
+  overflow: hidden;
+  margin-top: 0.55rem;
+  border-radius: 999px;
+  background: #edf1ed;
+}
+
+.learner-progress-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #4f9a62;
+  transition: width 180ms ease;
+}
+
+.learner-progress-quota-icon {
+  flex: 0 0 auto;
+  color: #74a27d;
+}
+
+.learner-progress-ll-card,
+.learner-progress-readiness,
+.learner-progress-feed {
+  padding: 0.9rem;
+}
+
+.learner-progress-ll-card > header,
+.learner-progress-readiness > header {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.learner-progress-ll-icon,
+.learner-progress-readiness-icon {
+  display: grid;
+  width: 2.2rem;
+  height: 2.2rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 0.65rem;
+  color: #4b7f59;
+  background: #edf6ef;
+}
+
+.learner-progress-ll-card header > div,
+.learner-progress-readiness header > div {
+  min-width: 0;
+  flex: 1;
+}
+
+.learner-progress-ll-card header > div > p,
+.learner-progress-readiness header > div > p {
+  margin-bottom: 0.15rem;
+  font-size: 0.51rem;
+}
+
+.learner-progress-ll-card header h2,
+.learner-progress-readiness header h2 {
+  margin: 0;
+  font-size: 0.83rem;
+  letter-spacing: -0.025em;
+}
+
+.learner-progress-state-chip,
+.learner-progress-readiness-badge {
+  flex: 0 0 auto;
+  padding: 0.32rem 0.5rem;
+  border-radius: 999px;
+  color: #426d4c;
+  background: #edf6ef;
+  font-size: 0.53rem;
+  font-weight: 800;
+}
+
+.learner-progress-readiness-badge {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.1rem;
+}
+
+.learner-progress-readiness-badge strong {
+  font-size: 0.68rem;
+}
+
+.learner-progress-readiness-badge small {
+  font-size: 0.48rem;
+  font-weight: 750;
+}
+
+.learner-progress-state-chip--waiting {
+  color: #896f32;
+  background: #fbf5e5;
+}
+
+.learner-progress-state-chip--expiring-soon,
+.learner-progress-state-chip--expired,
+.learner-progress-readiness-badge.is-incomplete {
+  color: #9a5d28;
+  background: #fff3e8;
+}
+
+.learner-progress-ll-countdown {
+  display: block;
+  margin: 0.75rem 0 0;
+  color: #405846;
+  font-size: 0.85rem;
+}
+
+.learner-progress-ll-dates {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin-top: 0.65rem;
+}
+
+.learner-progress-ll-dates > div {
+  display: grid;
+  min-width: 0;
+  gap: 0.2rem;
+  padding: 0.5rem 0.45rem;
+  border: 1px solid #e9eee9;
+  border-radius: 0.6rem;
+  background: #fbfcfb;
+}
+
+.learner-progress-ll-dates span {
+  color: #849087;
+  font-size: 0.51rem;
+}
+
+.learner-progress-ll-dates strong {
+  overflow-wrap: anywhere;
+  color: #3e5043;
+  font-size: 0.57rem;
+}
+
+.learner-progress-readiness-inputs {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: 0.75rem;
+}
+
+.learner-progress-readiness-inputs > div {
+  display: grid;
+  grid-template-columns: auto minmax(6rem, 0.85fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 0.42rem;
+  padding: 0.52rem 0.6rem;
+  border-radius: 0.58rem;
+  color: #78847b;
+  background: #f7f9f7;
+  font-size: 0.58rem;
+}
+
+.learner-progress-readiness-inputs > div > svg {
+  color: #598866;
+}
+
+.learner-progress-readiness-inputs > div > strong {
+  color: #46564a;
+  font-size: 0.56rem;
+  font-weight: 700;
+  text-align: right;
+}
+
+.learner-progress-missing {
+  margin-top: 0.75rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid #edf0ed;
+}
+
+.learner-progress-missing > strong {
+  color: #59695d;
+  font-size: 0.59rem;
+}
+
+.learner-progress-missing ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.45rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.learner-progress-missing li {
+  padding: 0.33rem 0.45rem;
+  border: 1px solid #eee1c5;
+  border-radius: 999px;
+  color: #80621d;
+  background: #fffaf0;
+  font-size: 0.53rem;
+}
+
+.learner-progress-missing p {
+  margin: 0.35rem 0 0;
+  color: #708076;
+  font-size: 0.57rem;
+}
+
+.learner-progress-advisory-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  margin: 0.7rem 0 0;
+  color: #887341;
+  font-size: 0.53rem;
+  line-height: 1.45;
+}
+
+.learner-progress-advisory-note svg {
+  flex: 0 0 auto;
+}
+
+.learner-progress-feed > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-bottom: 0.75rem;
+}
+
+.learner-progress-feed > header h2 {
+  margin: 0;
+  font-size: 0.88rem;
+}
+
+.learner-progress-feed > header p {
+  margin: 0.2rem 0 0;
+  color: #7e8981;
+  font-size: 0.6rem;
+}
+
+.learner-progress-feed > header > span {
+  display: grid;
+  width: 1.75rem;
+  height: 1.75rem;
+  place-items: center;
+  border-radius: 50%;
+  color: #3f714c;
+  background: #edf6ef;
+  font-size: 0.62rem;
+  font-weight: 800;
+}
+
+.learner-progress-feed-list {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.learner-progress-lesson-card {
+  padding: 0.75rem;
+  border: 1px solid #e6ece7;
+  border-radius: 0.75rem;
+  background: #fcfdfc;
+}
+
+.learner-progress-lesson-card > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid #edf0ed;
+}
+
+.learner-progress-lesson-card > header > div {
+  display: grid;
+  min-width: 0;
+  gap: 0.25rem;
+}
+
+.learner-progress-lesson-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: #426f4d;
+  font-size: 0.62rem;
+  font-weight: 750;
+}
+
+.learner-progress-lesson-card > header strong {
+  color: #77847a;
+  font-size: 0.57rem;
+  font-weight: 650;
+}
+
+.learner-progress-skills,
+.learner-progress-public-note {
+  margin-top: 0.65rem;
+}
+
+.learner-progress-skills > strong,
+.learner-progress-public-note > strong {
+  color: #5a685e;
+  font-size: 0.58rem;
+}
+
+.learner-progress-skills ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.learner-progress-skills li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.45rem;
+  border: 1px solid #e5ece5;
+  border-radius: 999px;
+  color: #536258;
+  background: #fff;
+  font-size: 0.54rem;
+}
+
+.learner-progress-skill-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  color: #a27426;
+  font-size: 0.52rem;
+  font-weight: 800;
+}
+
+.learner-progress-skills > p,
+.learner-progress-public-note > p {
+  margin: 0.3rem 0 0;
+  color: #6d7a70;
+  font-size: 0.6rem;
+  line-height: 1.5;
+}
+
+.learner-progress-public-note {
+  padding: 0.6rem;
+  border-radius: 0.6rem;
+  background: #f1f7f2;
+}
+
+.learner-progress-public-note > p {
+  color: #43594a;
+}
+
+.learner-progress-empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.45rem;
+  padding: 1.2rem 0.8rem;
+  border: 1px dashed #dce5dd;
+  border-radius: 0.75rem;
+  color: #65816c;
+  text-align: center;
+  background: #fafcfb;
+}
+
+.learner-progress-empty strong {
+  color: #425748;
+  font-size: 0.67rem;
+}
+
+.learner-progress-empty p {
+  margin: 0;
+  color: #7f8a82;
+  font-size: 0.58rem;
+}
+
+.learner-progress-privacy {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  margin: 0.65rem 0 0;
+  color: #7b887e;
+  font-size: 0.54rem;
+  line-height: 1.4;
+}
+
+.learner-progress-privacy svg {
+  flex: 0 0 auto;
+  color: #64866b;
+}
+
+.learner-progress-parent-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding: 1rem;
+  color: #467452;
+}
+
+.learner-progress-parent-note h1 {
+  margin: 0;
+  color: #29382f;
+  font-size: 0.95rem;
+}
+
+.learner-progress-parent-note p {
+  margin: 0.35rem 0 0;
+  color: #758179;
+  font-size: 0.67rem;
+}
+
+@media (max-width: 390px) {
+  .learner-progress-quota-card {
+    gap: 0.55rem;
+    padding: 0.7rem;
+  }
+
+  .learner-progress-ring {
+    width: 4.1rem;
+    height: 4.1rem;
+  }
+
+  .learner-progress-ring > div {
+    width: 3.25rem;
+    height: 3.25rem;
+  }
+
+  .learner-progress-quota-icon {
+    display: none;
+  }
+
+  .learner-progress-readiness-inputs > div {
+    grid-template-columns: auto minmax(5rem, 0.85fr) minmax(0, 1fr);
+  }
+
+  .learner-progress-readiness > header {
+    gap: 0.4rem;
+  }
+
+  .learner-progress-readiness-badge {
+    padding-inline: 0.38rem;
+  }
+}

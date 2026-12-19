@@ -1,0 +1,19 @@
+{
+  "id": "/instructor/today",
+  "name": "FirstGear Instructor",
+  "short_name": "FirstGear",
+  "description": "Your FirstGear instructor schedule and learner progress.",
+  "start_url": "/instructor/today",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f5f8f6",
+  "theme_color": "#16784c",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

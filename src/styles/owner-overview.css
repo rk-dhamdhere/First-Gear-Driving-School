@@ -1,0 +1,961 @@
+.owner-overview-page {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  padding: 28px clamp(18px, 3vw, 42px) 42px;
+  color: #202c26;
+  background: #f7f8f6;
+}
+
+.owner-overview-heading,
+.owner-overview-actions,
+.owner-filter-bar,
+.owner-period-control,
+.owner-date-range,
+.owner-revenue-cards,
+.owner-revenue-card,
+.owner-card-heading,
+.owner-metric-top,
+.owner-mini-indicator,
+.owner-overview-notice,
+.owner-export-button,
+.owner-export-menu button,
+.owner-export-dialog header,
+.owner-export-range,
+.owner-export-summary,
+.owner-export-audit,
+.owner-export-dialog footer {
+  display: flex;
+  align-items: center;
+}
+
+.owner-overview-heading {
+  max-width: 1560px;
+  justify-content: space-between;
+  gap: 20px;
+  margin: 0 auto 22px;
+}
+
+.owner-overview-heading h1 {
+  margin: 3px 0 5px;
+  color: #1e3026;
+  font-size: clamp(26px, 3vw, 34px);
+  font-weight: 720;
+  letter-spacing: -0.045em;
+}
+
+.owner-overview-heading > div:first-child > p:last-child {
+  margin: 0;
+  color: #68766f;
+  font-size: 13px;
+}
+
+.owner-overview-eyebrow {
+  margin: 0;
+  color: #718078;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.13em;
+}
+
+.owner-export-wrap {
+  position: relative;
+}
+
+.owner-export-button {
+  min-height: 37px;
+  gap: 8px;
+  padding: 0 12px;
+  border: 1px solid #dfe7e2;
+  border-radius: 7px;
+  color: #43584a;
+  background: #fff;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 660;
+  cursor: pointer;
+}
+
+.owner-export-button:hover,
+.owner-export-button[aria-expanded='true'] {
+  border-color: #b7cfc0;
+  background: #f7faf8;
+}
+
+.owner-export-menu {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 208px;
+  padding: 5px;
+  border: 1px solid #e0e8e2;
+  border-radius: 9px;
+  background: #fff;
+  box-shadow: 0 10px 28px #1c30241a;
+}
+
+.owner-export-menu button {
+  width: 100%;
+  gap: 9px;
+  padding: 9px;
+  border: 0;
+  border-radius: 6px;
+  color: #4c6154;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.owner-export-menu button:hover {
+  background: #f2f7f3;
+}
+
+.owner-export-menu button > svg {
+  color: #428260;
+}
+
+.owner-export-menu button span {
+  display: grid;
+  gap: 3px;
+  color: #36493e;
+  font-size: 9px;
+  font-weight: 680;
+}
+
+.owner-export-menu button small {
+  color: #87938c;
+  font-size: 8px;
+  font-weight: 450;
+}
+
+.owner-export-menu > p {
+  margin: 4px 5px 2px;
+  padding: 7px 4px 3px;
+  border-top: 1px solid #edf0ee;
+  color: #87938c;
+  font-size: 8px;
+}
+
+.owner-filter-bar {
+  max-width: 1560px;
+  min-height: 62px;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 auto 14px;
+  padding: 9px 10px;
+  border: 1px solid #e2e9e4;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.owner-period-control {
+  gap: 3px;
+  padding: 3px;
+  border-radius: 7px;
+  background: #f1f4f2;
+}
+
+.owner-period-control button {
+  min-height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 5px;
+  color: #728078;
+  background: transparent;
+  font-family: inherit;
+  font-size: 9px;
+  font-weight: 620;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.owner-period-control button.is-active {
+  color: #236645;
+  background: #fff;
+  box-shadow: 0 1px 3px #162b2018;
+}
+
+.owner-date-range {
+  gap: 8px;
+  color: #7a887f;
+}
+
+.owner-date-range > svg {
+  color: #518269;
+}
+
+.owner-date-range > span {
+  color: #a0aaa3;
+  font-size: 9px;
+}
+
+.owner-date-range label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #78857d;
+  font-size: 8px;
+  font-weight: 650;
+}
+
+.owner-date-range input {
+  width: 130px;
+  height: 31px;
+  padding: 0 7px;
+  border: 1px solid #e1e8e3;
+  border-radius: 6px;
+  outline: none;
+  color: #405349;
+  background: #fff;
+  font-family: inherit;
+  font-size: 9px;
+}
+
+.owner-date-range input:focus {
+  border-color: #74a88b;
+  box-shadow: 0 0 0 3px #25835e1c;
+}
+
+.owner-overview-notice {
+  max-width: 1560px;
+  min-height: 42px;
+  gap: 8px;
+  margin: 0 auto 13px;
+  padding: 7px 10px;
+  border: 1px solid #cfe4d5;
+  border-radius: 8px;
+  color: #286545;
+  background: #f2faf4;
+  font-size: 9px;
+}
+
+.owner-overview-notice > span:nth-child(2) {
+  flex: 1;
+}
+
+.owner-notice-check {
+  color: #328457;
+}
+
+.owner-overview-notice button {
+  display: grid;
+  width: 25px;
+  height: 25px;
+  place-items: center;
+  border: 0;
+  border-radius: 5px;
+  color: #5c7e68;
+  background: transparent;
+  cursor: pointer;
+}
+
+.owner-revenue-cards {
+  max-width: 1560px;
+  gap: 12px;
+  margin: 0 auto 14px;
+}
+
+.owner-revenue-card {
+  min-width: 0;
+  min-height: 100px;
+  flex: 1;
+  gap: 11px;
+  padding: 15px;
+  border: 1px solid #e2e9e4;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 2px 6px #1c302408;
+}
+
+.owner-revenue-icon {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 9px;
+}
+
+.owner-revenue-icon--positive {
+  color: #27794f;
+  background: #e7f5ec;
+}
+
+.owner-revenue-icon--neutral {
+  color: #4c7891;
+  background: #eaf3f8;
+}
+
+.owner-revenue-card > div {
+  min-width: 0;
+  flex: 1;
+}
+
+.owner-revenue-card p {
+  margin: 0 0 3px;
+  color: #78857d;
+  font-size: 9px;
+  font-weight: 620;
+}
+
+.owner-revenue-card strong {
+  display: block;
+  overflow: hidden;
+  color: #25392e;
+  font-size: 20px;
+  font-weight: 720;
+  letter-spacing: -0.035em;
+  text-overflow: ellipsis;
+}
+
+.owner-revenue-card small {
+  display: block;
+  margin-top: 4px;
+  overflow: hidden;
+  color: #8a968e;
+  font-size: 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.owner-revenue-trend {
+  align-self: flex-start;
+  padding: 4px 6px;
+  border-radius: 20px;
+  color: #36734e;
+  background: #edf7f0;
+  font-size: 7px;
+  font-weight: 680;
+  white-space: nowrap;
+}
+
+.owner-revenue-trend--neutral {
+  color: #50768e;
+  background: #eff5f8;
+}
+
+.owner-chart-grid {
+  display: grid;
+  max-width: 1560px;
+  grid-template-columns: minmax(0, 1.65fr) minmax(300px, 0.85fr);
+  gap: 12px;
+  align-items: stretch;
+  margin: 0 auto 14px;
+}
+
+.owner-chart-card,
+.owner-dues-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #e1e8e3;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 2px 6px #1c302408;
+}
+
+.owner-card-heading {
+  min-height: 63px;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 15px;
+}
+
+.owner-card-heading h2 {
+  margin: 0;
+  color: #2b3c32;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.owner-card-heading p {
+  margin: 4px 0 0;
+  color: #859189;
+  font-size: 8px;
+}
+
+.owner-chart-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #77847c;
+  font-size: 8px;
+}
+
+.owner-chart-legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #18815b;
+}
+
+.owner-line-chart {
+  height: 249px;
+  padding: 0 8px 8px 1px;
+}
+
+.owner-course-chart {
+  position: relative;
+}
+
+.owner-donut-wrap {
+  position: relative;
+  width: 100%;
+  height: 187px;
+}
+
+.owner-donut-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.owner-donut-center strong {
+  color: #2e4437;
+  font-size: 14px;
+  font-weight: 720;
+}
+
+.owner-donut-center span {
+  margin-top: 2px;
+  color: #87938c;
+  font-size: 8px;
+}
+
+.owner-course-legend {
+  display: grid;
+  gap: 7px;
+  padding: 0 15px 14px;
+}
+
+.owner-course-legend > div {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+  color: #65736b;
+  font-size: 8px;
+}
+
+.owner-course-legend i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.owner-course-legend span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.owner-course-legend strong {
+  color: #42584a;
+  font-size: 8px;
+}
+
+.owner-course-bar-card {
+  grid-column: 1 / -1;
+}
+
+.owner-bar-chart {
+  height: 248px;
+  padding: 0 8px 9px 1px;
+}
+
+.owner-chart-empty {
+  position: relative;
+  margin: -30px 0 15px;
+  color: #8b9790;
+  font-size: 9px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.owner-kpi-grid {
+  display: grid;
+  max-width: 1560px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 auto 14px;
+}
+
+.owner-metric-card {
+  min-width: 0;
+  min-height: 141px;
+  padding: 13px;
+  border: 1px solid #e2e9e4;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 2px 6px #1c302408;
+}
+
+.owner-metric-top {
+  gap: 7px;
+  color: #67766d;
+}
+
+.owner-metric-top > span {
+  display: grid;
+  width: 27px;
+  height: 27px;
+  place-items: center;
+  border-radius: 7px;
+  color: #437654;
+  background: #eef7f0;
+}
+
+.owner-metric-top strong {
+  font-size: 9px;
+  font-weight: 680;
+}
+
+.owner-metric-card--amber .owner-metric-top > span {
+  color: #9c722e;
+  background: #fff4dc;
+}
+
+.owner-metric-card--blue .owner-metric-top > span {
+  color: #4a7892;
+  background: #eaf3f8;
+}
+
+.owner-metric-card--violet .owner-metric-top > span {
+  color: #80649a;
+  background: #f2edf7;
+}
+
+.owner-metric-value {
+  margin-top: 10px;
+  color: #263a2f;
+  font-size: 22px;
+  font-weight: 730;
+  letter-spacing: -0.04em;
+}
+
+.owner-metric-card > p {
+  min-height: 24px;
+  margin: 3px 0 8px;
+  color: #849088;
+  font-size: 8px;
+}
+
+.owner-mini-indicator {
+  justify-content: space-between;
+  color: #a47532;
+  font-size: 8px;
+}
+
+.owner-ratio-track {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: #edf2ee;
+}
+
+.owner-ratio-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #4f9a69;
+}
+
+.owner-ratio-track--blue i {
+  background: #5285a3;
+}
+
+.owner-cost-detail {
+  color: #826a98;
+  font-size: 8px;
+}
+
+.owner-dues-card {
+  max-width: 1560px;
+  margin: 0 auto;
+}
+
+.owner-dues-card .owner-card-heading a {
+  color: #2f7651;
+  font-size: 8px;
+  font-weight: 680;
+  text-decoration: none;
+}
+
+.owner-dues-card .owner-card-heading a:hover {
+  text-decoration: underline;
+}
+
+.owner-dues-table-scroll {
+  overflow: auto;
+}
+
+.owner-dues-table {
+  width: 100%;
+  min-width: 620px;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.owner-dues-table th {
+  padding: 10px 13px;
+  border-bottom: 1px solid #e8edea;
+  color: #78857d;
+  background: #f8faf8;
+  font-size: 8px;
+  font-weight: 700;
+  text-align: left;
+}
+
+.owner-dues-table td {
+  padding: 10px 13px;
+  border-bottom: 1px solid #eff2f0;
+  color: #536159;
+  font-size: 9px;
+}
+
+.owner-dues-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.owner-dues-table td strong {
+  color: #35473d;
+  font-size: 9px;
+  font-weight: 650;
+}
+
+.owner-due-status {
+  display: inline-flex;
+  padding: 4px 7px;
+  border-radius: 18px;
+  color: #906a2c;
+  background: #fff4dc;
+  font-size: 7px;
+  font-weight: 700;
+}
+
+.owner-due-status--overdue {
+  color: #98483e;
+  background: #fbe9e6;
+}
+
+.owner-table-empty {
+  height: 75px;
+  color: #849088 !important;
+  text-align: center;
+}
+
+.owner-overview-state {
+  max-width: 700px;
+  margin: 90px auto;
+  padding: 28px;
+  border: 1px solid #e2e8e4;
+  border-radius: 11px;
+  color: #5d6e65;
+  background: #fff;
+  text-align: center;
+}
+
+.owner-overview-state--error {
+  border-color: #f0cbc7;
+  color: #9a342d;
+  background: #fff8f7;
+}
+
+.owner-export-backdrop {
+  position: fixed;
+  z-index: 1250;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: #10251c70;
+  backdrop-filter: blur(2px);
+}
+
+.owner-export-dialog {
+  width: min(100%, 470px);
+  padding: 22px;
+  border: 1px solid #e0e8e2;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 24px 80px #10251c40;
+}
+
+.owner-export-dialog header {
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 17px;
+}
+
+.owner-export-dialog header h2 {
+  margin: 4px 0;
+  color: #21362b;
+  font-size: 20px;
+  font-weight: 720;
+}
+
+.owner-export-dialog header p:last-child {
+  margin: 0;
+  color: #748179;
+  font-size: 9px;
+}
+
+.owner-export-dialog header > button {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  color: #5e6d64;
+  background: transparent;
+  cursor: pointer;
+}
+
+.owner-export-dialog header > button:hover {
+  background: #eff4f0;
+}
+
+.owner-export-range {
+  gap: 10px;
+}
+
+.owner-export-range label {
+  display: grid;
+  flex: 1;
+  gap: 6px;
+  color: #3e5046;
+  font-size: 9px;
+  font-weight: 650;
+}
+
+.owner-export-range input {
+  width: 100%;
+  height: 38px;
+  padding: 0 8px;
+  border: 1px solid #dfe7e2;
+  border-radius: 7px;
+  outline: none;
+  color: #34473d;
+  background: #fff;
+  font-family: inherit;
+  font-size: 9px;
+}
+
+.owner-export-range input:focus {
+  border-color: #4a9671;
+  box-shadow: 0 0 0 3px #25835e1c;
+}
+
+.owner-export-summary {
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 13px;
+  padding: 11px;
+  border: 1px solid #e3ebe5;
+  border-radius: 7px;
+  color: #66746b;
+  background: #f7faf8;
+  font-size: 9px;
+}
+
+.owner-export-summary strong {
+  color: #2c6947;
+  font-size: 12px;
+}
+
+.owner-export-audit {
+  gap: 7px;
+  color: #78867d;
+  font-size: 8px;
+}
+
+.owner-export-audit span {
+  display: grid;
+  width: 16px;
+  height: 16px;
+  place-items: center;
+  border-radius: 50%;
+  color: #567d64;
+  background: #edf5ef;
+  font-size: 8px;
+  font-weight: 750;
+}
+
+.owner-export-error {
+  margin: 0 0 10px;
+  color: #a3453b;
+  font-size: 9px;
+}
+
+.owner-export-dialog footer {
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 13px;
+  border-top: 1px solid #edf0ee;
+}
+
+.owner-export-cancel,
+.owner-export-confirm {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 1px solid #dce5df;
+  border-radius: 7px;
+  color: #506057;
+  background: #fff;
+  font-family: inherit;
+  font-size: 9px;
+  font-weight: 660;
+  cursor: pointer;
+}
+
+.owner-export-cancel:hover {
+  background: #f4f7f5;
+}
+
+.owner-export-confirm {
+  border-color: transparent;
+  color: #fff;
+  background: #177a58;
+}
+
+.owner-export-confirm:hover {
+  background: #116849;
+}
+
+@media (max-width: 960px) {
+  .owner-chart-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .owner-course-bar-card {
+    grid-column: auto;
+  }
+
+  .owner-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .owner-overview-page {
+    padding-right: 14px;
+    padding-left: 14px;
+  }
+
+  .owner-overview-heading {
+    align-items: flex-start;
+  }
+
+  .owner-filter-bar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .owner-period-control {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .owner-period-control button {
+    flex: 1;
+    padding: 0 5px;
+  }
+
+  .owner-date-range {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .owner-date-range label {
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .owner-date-range input {
+    width: 100%;
+  }
+
+  .owner-revenue-cards {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .owner-revenue-card {
+    flex: auto;
+  }
+
+  .owner-kpi-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .owner-metric-card {
+    min-height: 120px;
+  }
+}
+
+@page {
+  margin: 12mm;
+}
+
+@media print {
+  .dev-role-switcher,
+  .role-sidebar,
+  .role-topbar,
+  .owner-overview-actions,
+  .owner-filter-bar,
+  .owner-export-backdrop {
+    display: none !important;
+  }
+
+  .role-shell--desktop {
+    display: block;
+    background: #fff;
+  }
+
+  .role-workspace {
+    display: block;
+    min-height: 0;
+  }
+
+  .owner-overview-page {
+    padding: 0;
+    background: #fff;
+  }
+
+  .owner-overview-heading {
+    margin-bottom: 10px;
+  }
+
+  .owner-overview-notice {
+    display: flex;
+  }
+
+  .owner-revenue-card,
+  .owner-chart-card,
+  .owner-metric-card,
+  .owner-dues-card {
+    box-shadow: none;
+    break-inside: avoid;
+  }
+
+  .owner-chart-grid,
+  .owner-kpi-grid {
+    break-inside: avoid;
+  }
+
+  .owner-dues-card .owner-card-heading a {
+    display: none;
+  }
+}
