@@ -1,4 +1,5 @@
 from datetime import date, datetime
+from decimal import Decimal
 from enum import StrEnum
 from typing import Any
 from uuid import UUID
@@ -8,7 +9,12 @@ from sqlalchemy import (
     Enum,
     ForeignKey,
     ForeignKeyConstraint,
+    Identity,
+    Index,
+    Numeric,
+    String,
     Text,
+    UniqueConstraint,
     func,
     text,
 )
@@ -182,3 +188,133 @@ class RtoCase(Base):
     )
     created_at: Mapped[CreatedAt]
     updated_at: Mapped[UpdatedAt]
+
+
+class ProofPhase(StrEnum):
+    START = "START"
+    END = "END"
+
+
+class LessonProof(Base):
+    """One row per phase. A new code replaces the last; a verified row never changes."""
+
+    __tablename__ = "lesson_proofs"
+    __table_args__ = (
+        UniqueConstraint("lesson_id", "phase"),
+        CheckConstraint(
+            "(verified_at IS NULL) = (verified_by_user_id IS NULL)",
+            name="verification_recorded",
+        ),
+        CheckConstraint(
+            "num_nonnulls(code_hash, expires_at) = 2"
+            " OR (exception_reason IS NOT NULL AND verified_at IS NOT NULL)",
+            name="code_or_exception",
+        ),
+        CheckConstraint("attempts >= 0 AND odometer_km >= 0", name="non_negative"),
+    )
+
+    id: Mapped[UuidPk]
+    lesson_id: Mapped[UUID] = mapped_column(ForeignKey("lessons.id"))
+    phase: Mapped[ProofPhase] = mapped_column(Enum(ProofPhase, name="proof_phase"))
+    code_hash: Mapped[str | None] = mapped_column(String(64))
+    expires_at: Mapped[datetime | None]
+    attempts: Mapped[int] = mapped_column(server_default=text("0"))
+    verified_at: Mapped[datetime | None]
+    # The instructor who entered the code, or the officer who made the exception.
+    verified_by_user_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
+    exception_reason: Mapped[str | None] = mapped_column(Text)
+    odometer_km: Mapped[int | None]
+    created_at: Mapped[CreatedAt]
+    updated_at: Mapped[UpdatedAt]
+
+
+class ReadinessWeights(Base):
+    """Never edited: a change adds a version, so old scores stay explainable."""
+
+    __tablename__ = "readiness_weights"
+    __table_args__ = (
+        CheckConstraint(
+            "mock_tests >= 0 AND simulator >= 0 AND attendance >= 0 AND skills >= 0"
+            " AND mock_tests + simulator + attendance + skills = 100",
+            name="sum_to_100",
+        ),
+        # Packages without simulator sessions need another input to score.
+        CheckConstraint("simulator < 100", name="not_simulator_only"),
+    )
+
+    version: Mapped[int] = mapped_column(Identity(), primary_key=True)
+    mock_tests: Mapped[int]
+    simulator: Mapped[int]
+    attendance: Mapped[int]
+    skills: Mapped[int]
+    # NULL for the first version, which the migration adds.
+    created_by_user_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[CreatedAt]
+
+
+class ReadinessFlag(StrEnum):
+    BELOW_THRESHOLD = "BELOW_THRESHOLD"
+    MISSING_INPUTS = "MISSING_INPUTS"
+
+
+class ReadinessScore(Base):
+    """Advisory only. One row per calculation."""
+
+    __tablename__ = "readiness_scores"
+    __table_args__ = (
+        CheckConstraint("score BETWEEN 0 AND 100", name="score_in_range"),
+        CheckConstraint(
+            "(score IS NULL) = (jsonb_array_length(missing_inputs) > 0)",
+            name="no_score_when_inputs_missing",
+        ),
+        Index(None, "enrollment_id", "computed_at"),
+    )
+
+    id: Mapped[UuidPk]
+    enrollment_id: Mapped[UUID] = mapped_column(ForeignKey("enrollments.id"))
+    score: Mapped[Decimal | None] = mapped_column(Numeric(4, 1))
+    weights_version: Mapped[int] = mapped_column(
+        ForeignKey("readiness_weights.version")
+    )
+    # Version of the formula in services/readiness.py.
+    score_version: Mapped[int]
+    # {input: {value, as_of, count}}; as_of is how fresh the input is.
+    inputs: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    missing_inputs: Mapped[list[str]] = mapped_column(JSONB)
+    test_at: Mapped[datetime | None]
+    flag: Mapped[ReadinessFlag | None] = mapped_column(
+        Enum(ReadinessFlag, name="readiness_flag")
+    )
+    computed_at: Mapped[datetime]
+
+
+class CourseSignOff(Base):
+    __tablename__ = "course_sign_offs"
+
+    id: Mapped[UuidPk]
+    enrollment_id: Mapped[UUID] = mapped_column(
+        ForeignKey("enrollments.id"), unique=True
+    )
+    instructor_id: Mapped[UUID] = mapped_column(ForeignKey("instructors.id"))
+    # Shown on the public passport.
+    public_note: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[CreatedAt]
+
+
+class DrivingPassport(Base):
+    """A public link. The token is only ever shown once, to the learner."""
+
+    __tablename__ = "driving_passports"
+    __table_args__ = (
+        CheckConstraint("expires_at > consented_at", name="expires_after_consent"),
+    )
+
+    id: Mapped[UuidPk]
+    enrollment_id: Mapped[UUID] = mapped_column(
+        ForeignKey("enrollments.id"), index=True
+    )
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    consented_at: Mapped[datetime]
+    expires_at: Mapped[datetime]
+    revoked_at: Mapped[datetime | None]
+    created_at: Mapped[CreatedAt]

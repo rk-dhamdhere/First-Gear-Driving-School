@@ -102,6 +102,8 @@ class Learner(Base):
     vehicle_pref: Mapped[VehicleType | None] = mapped_column(vehicle_type_enum)
     wants_woman_instructor: Mapped[bool] = mapped_column(server_default=text("false"))
     pickup_location: Mapped[str | None] = mapped_column(String(500))
+    # Stops enquiry follow-ups only; lesson and licence messages still go out.
+    follow_up_opted_out_at: Mapped[datetime | None]
     created_at: Mapped[CreatedAt]
     updated_at: Mapped[UpdatedAt]
 

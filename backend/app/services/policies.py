@@ -2,6 +2,9 @@ from calendar import monthrange
 from datetime import date, datetime, timedelta
 from enum import StrEnum
 
+from app.models.onboarding import Learner, LearnerStatus
+from app.models.reliability import FollowUpStopReason
+
 
 class LicenceValidityStatus(StrEnum):
     WAITING = "waiting"
@@ -65,3 +68,13 @@ def should_deduct_quota_for_cancellation(
 
     time_until_lesson = scheduled_start - cancelled_at
     return timedelta(0) <= time_until_lesson < cutoff
+
+
+def follow_up_stop_reason(learner: Learner) -> FollowUpStopReason | None:
+    if learner.status in (LearnerStatus.TRIAL, LearnerStatus.ENROLLED):
+        return FollowUpStopReason.CONVERTED
+    if learner.status == LearnerStatus.COLD_CLOSED:
+        return FollowUpStopReason.CLOSED
+    if learner.follow_up_opted_out_at is not None:
+        return FollowUpStopReason.OPTED_OUT
+    return None

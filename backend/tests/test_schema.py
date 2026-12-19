@@ -1,17 +1,15 @@
 """Run against a migrated PostgreSQL; skipped when none is reachable."""
 
-from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
 import pytest
 from sqlalchemy import func, select, text, update
-from sqlalchemy.exc import DBAPIError, IntegrityError, OperationalError
+from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db.seed import PACKAGES, seed_packages, seed_sample_fleet
-from app.db.session import engine
 from app.models import (
     Enrollment,
     Instructor,
@@ -24,17 +22,6 @@ from app.models import (
 )
 from app.models.scheduling import ReservationType
 from app.models.training import LessonType
-
-
-@pytest.fixture
-def db() -> Iterator[Session]:
-    try:
-        connection = engine.connect()
-    except OperationalError:
-        pytest.skip("PostgreSQL is not reachable")
-    with connection, Session(connection) as session:
-        yield session
-        session.rollback()
 
 
 def test_seed_is_idempotent_and_keeps_owner_edits(db: Session) -> None:
