@@ -1,7 +1,8 @@
 from contextlib import asynccontextmanager
 from typing import Any, AsyncIterator
+from uuid import uuid4
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -12,7 +13,9 @@ from app.api.router import api_router
 from app.core.config import settings
 from app.core.exceptions import AppException
 from app.core.logging import configure_logging, get_logger
-from app.db.session import engine
+from app.db.session import engine, SessionLocal
+from app.services.auth import read_access_token
+from app.models import User
 
 configure_logging(settings.log_level)
 logger = get_logger(__name__)
@@ -38,6 +41,14 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+@app.middleware("http")
+async def correlation_id_middleware(request: Request, call_next: Any) -> Any:
+    correlation_id = request.headers.get("X-Correlation-ID") or str(uuid4())
+    request.state.correlation_id = correlation_id
+    response = await call_next(request)
+    response.headers["X-Correlation-ID"] = correlation_id
+    return response
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
@@ -47,6 +58,29 @@ app.add_middleware(
 )
 
 app.include_router(api_router)
+
+
+@app.websocket("/ws/notifications")
+async def notifications_socket(websocket: WebSocket, token: str) -> None:
+    with SessionLocal() as db:
+        try:
+            user_id = read_access_token(token)
+            user = db.get(User, user_id)
+        except Exception:
+            user = None
+        if user is None or not user.is_active:
+            await websocket.close(code=4401)
+            return
+    await websocket.accept()
+    try:
+        await websocket.send_json({
+            "type": "connected",
+            "role": user.role,
+        })
+        while True:
+            await websocket.receive_text()
+    except WebSocketDisconnect:
+        return
 
 
 @app.exception_handler(AppException)

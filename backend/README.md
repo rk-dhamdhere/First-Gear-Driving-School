@@ -153,6 +153,20 @@ All paths start with `/api/v1`. Field details are in the Swagger UI.
 - **Not available:** `cost_per_km`, `km_logged` and `health_score` are null when the records behind them are missing. Show "N/A".
 - **Payment links:** sandbox only. The API does not call the gateway: create a UPI-only link in its test dashboard, with the returned `id` as `reference_id` (Razorpay) or `link_id` (Cashfree). A webhook stays off until `RAZORPAY_TEST_WEBHOOK_SECRET` or `CASHFREE_TEST_CLIENT_SECRET` is set, and always in production.
 
+## Phase 11 and 12: automation and advanced integration
+
+Notification reads, unread counts, read/all acknowledgement operations, notification
+template discovery, workflow execution visibility, n8n callback authentication,
+role-authorized dashboard/search views, explainable scheduling suggestions,
+operational alerts, and liveness/readiness/integration health are available through
+`/api/v1`.
+
+Notification preferences and persisted notification templates require database-owned
+tables and are reported as HTTP 503 rather than stored in memory or fabricated.
+Production WebSocket delivery requires a shared multi-instance event broker; the
+authenticated `/ws/notifications` connection currently supplies a session-aware
+connection endpoint without claiming broker-backed fan-out.
+
 ## Phase 9 and 10: finance, payroll, analytics
 
 The backend adds paginated payment and invoice reads, learner-authorized payment

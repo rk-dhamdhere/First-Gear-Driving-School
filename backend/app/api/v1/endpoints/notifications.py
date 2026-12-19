@@ -1,8 +1,9 @@
 from datetime import UTC, datetime
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, Query
+from typing import Literal
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import AppException
@@ -14,9 +15,42 @@ from app.schemas.reliability import InternalNotificationOut
 router = APIRouter(prefix="/notifications", tags=["notifications"])
 
 
+@router.get("/unread-count", summary="Count unread notifications")
+def unread_count(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, int]:
+    count = db.scalar(
+        select(func.count(InternalNotification.id)).where(
+            ((InternalNotification.audience_user_id == user.id)
+             | (InternalNotification.audience_role == user.role)),
+            InternalNotification.read_at.is_(None),
+        )
+    ) or 0
+    return {"unread_count": count}
+
+
+@router.get("/preferences", summary="Read notification preferences")
+def get_preferences(user: User = Depends(get_current_user)) -> dict[str, str]:
+    raise AppException(
+        503,
+        "Notification preferences are unavailable in the existing database schema.",
+    )
+
+
+@router.get("/templates", summary="List safe notification template names")
+def list_templates() -> list[str]:
+    from app.services.messages import MESSAGES
+    return sorted(MESSAGES)
+
+
 @router.get("", summary="List notifications visible to the current user")
 def list_notifications(
     unread_only: bool = False,
+    category: str | None = Query(default=None, max_length=50),
+    severity: str | None = Query(default=None, max_length=20),
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> list[InternalNotificationOut]:
@@ -26,7 +60,13 @@ def list_notifications(
     )
     if unread_only:
         query = query.where(InternalNotification.read_at.is_(None))
-    rows = db.scalars(query.order_by(InternalNotification.created_at.desc())).all()
+    if category:
+        query = query.where(InternalNotification.category == category)
+    if severity:
+        query = query.where(InternalNotification.severity == severity)
+    rows = db.scalars(
+        query.order_by(InternalNotification.created_at.desc()).limit(limit).offset(offset)
+    ).all()
     return [InternalNotificationOut.model_validate(row) for row in rows]
 
 
@@ -51,6 +91,43 @@ def mark_read(
     return InternalNotificationOut.model_validate(item)
 
 
+@router.patch("/read-all", summary="Mark all visible notifications as read")
+def mark_all_read(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, int]:
+    now = datetime.now(UTC)
+    rows = db.scalars(
+        select(InternalNotification).where(
+            ((InternalNotification.audience_user_id == user.id)
+             | (InternalNotification.audience_role == user.role)),
+            InternalNotification.read_at.is_(None),
+        )
+    ).all()
+    for item in rows:
+        item.read_at = now
+    db.commit()
+    return {"updated": len(rows)}
+
+
+@router.get("/{notification_id}", summary="Get an authorized notification")
+def get_notification(
+    notification_id: UUID,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> InternalNotificationOut:
+    item = db.scalar(
+        select(InternalNotification).where(
+            InternalNotification.id == notification_id,
+            (InternalNotification.audience_user_id == user.id)
+            | (InternalNotification.audience_role == user.role),
+        )
+    )
+    if item is None:
+        raise AppException(404, "Notification not found.")
+    return InternalNotificationOut.model_validate(item)
+
+
 @router.post("/{notification_id}/acknowledge", summary="Acknowledge a notification")
 def acknowledge(
     notification_id: UUID,
@@ -72,3 +149,13 @@ def acknowledge(
         item.acknowledged_at = datetime.now(UTC)
     db.commit()
     return InternalNotificationOut.model_validate(item)
+
+
+@router.put("/preferences", summary="Update notification preferences")
+def update_preferences(
+    user: User = Depends(get_current_user),
+) -> dict[str, str]:
+    raise AppException(
+        503,
+        "Notification preferences are unavailable in the existing database schema.",
+    )
