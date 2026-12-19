@@ -1,0 +1,6 @@
+import os
+
+os.environ.setdefault(
+    "DATABASE_URL",
+    "postgresql+psycopg://postgres:password@localhost:5432/firstgear",
+)
