@@ -78,8 +78,8 @@ database-blocked.**
 ## Implemented
 
 - Enforced `Decimal` payment amounts against the remaining enrollment balance.
-  Existing invoices determine the payable total; before the first invoice, the
-  enrollment's agreed-price snapshot is used.
+  The payable total is the larger of the agreed price and the invoiced school fees
+  with GST, plus the invoiced government fees.
 - Serialized desk payments, invoice writes, refunds, payment-link registration,
   and gateway webhook collections on the learner row to prevent concurrent
   over-collection.
@@ -90,9 +90,9 @@ database-blocked.**
   enrollment; invoice detail returns an explicit 503 in that case.
 - Exposed existing signed sandbox provider reconciliation, duplicate protection,
   amount discrepancy reports, and audit records for gateway collections that
-  exceed the current balance.
-- Updated learner billing due to use the invoice totals or, before invoicing,
-  the agreed-price snapshot.
+  exceed the current balance. Those are recorded in full and notify OFFICER and
+  OWNER, so the excess can be refunded.
+- Updated learner billing due to use the same payable total.
 - Owner-only financial reporting with timezone-aware date ranges, capped to
   366 days; reports separate issued GST/government fees from collections and
   adjustments.

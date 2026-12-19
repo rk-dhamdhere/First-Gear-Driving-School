@@ -19,8 +19,18 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.exceptions import AppException
 from app.core.logging import get_logger
-from app.models import AuditEvent, Enrollment, Learner, Payment, PaymentLink, User
+from app.models import (
+    AuditEvent,
+    Enrollment,
+    InternalNotification,
+    Learner,
+    Payment,
+    PaymentLink,
+    User,
+)
 from app.models.finance import PaymentMethod, PaymentProvider
+from app.models.identity import UserRole
+from app.models.reliability import NotificationSeverity
 from app.schemas.differentiators import WebhookResult
 from app.services.finance import current_enrollment_balance
 
@@ -157,6 +167,7 @@ def reconcile(
             )
         )
     )
+    # Older overpayments have only this audit row, and staff may have settled them by hand.
     if db.scalar(
         select(AuditEvent.id).where(
             AuditEvent.action == "payment.reconciliation_exception",
@@ -184,31 +195,6 @@ def reconcile(
         return WebhookResult.DUPLICATE
 
     balance = current_enrollment_balance(db, enrollment)
-    if received.amount > balance:
-        db.add(
-            AuditEvent(
-                action="payment.reconciliation_exception",
-                entity_type="payment_link",
-                entity_id=link.id,
-                details={
-                    "provider": provider.value,
-                    "payment_link_id": str(link.id),
-                    "provider_txn_id": received.txn_id,
-                    "requested": str(link.amount),
-                    "received": str(received.amount),
-                    "available_balance": str(balance),
-                    "reason": "PAYMENT_EXCEEDS_BALANCE",
-                },
-            )
-        )
-        db.flush()
-        logger.error(
-            "%s payment %s exceeds the outstanding balance; recorded for reconciliation",
-            provider,
-            received.txn_id,
-        )
-        return WebhookResult.IGNORED
-
     # The unique provider_txn_id decides, so even simultaneous replays add one payment.
     # No conflict target: in a race, either of the two unique keys can be hit first.
     payment_id = db.scalar(
@@ -226,20 +212,50 @@ def reconcile(
     )
     if payment_id is None:
         return WebhookResult.DUPLICATE
+    excess = received.amount - max(balance, Decimal("0.00"))
+    details = {
+        "provider": provider,
+        "sandbox": True,
+        "payment_link_id": str(link.id),
+        "provider_txn_id": received.txn_id,
+        # The payment holds what arrived, even if it is not what we asked for.
+        "requested": str(link.amount),
+        "received": str(received.amount),
+    }
+    if excess > 0:
+        details |= {
+            "available_balance": str(balance),
+            "excess": str(excess),
+            "reason": "PAYMENT_EXCEEDS_BALANCE",
+        }
+        # One row per role, because the read mark is on the row.
+        for role in (UserRole.OFFICER, UserRole.OWNER):
+            db.add(
+                InternalNotification(
+                    audience_role=role,
+                    learner_id=learner.id,
+                    category="payment",
+                    severity=NotificationSeverity.CRITICAL,
+                    title="Online payment above the balance",
+                    body=(
+                        f"{provider} payment {received.txn_id} of Rs {received.amount:,.2f}"
+                        f" is Rs {excess:,.2f} above what was due."
+                        " Review it, and refund the excess with a payment adjustment."
+                    ),
+                    entity_type="payment",
+                    entity_id=payment_id,
+                )
+            )
     db.add(
         AuditEvent(
-            action="payment.reconciled",
+            action=(
+                "payment.reconciliation_exception"
+                if excess > 0
+                else "payment.reconciled"
+            ),
             entity_type="payment",
             entity_id=payment_id,
-            details={
-                "provider": provider,
-                "sandbox": True,
-                "payment_link_id": str(link.id),
-                "provider_txn_id": received.txn_id,
-                # The payment holds what arrived, even if it is not what we asked for.
-                "requested": str(link.amount),
-                "received": str(received.amount),
-            },
+            details=details,
         )
     )
     db.flush()

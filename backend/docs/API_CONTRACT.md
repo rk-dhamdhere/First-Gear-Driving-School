@@ -198,15 +198,18 @@ not represented.
 `POST /learners/{learner_id}/payments` and
 `POST /learners/{learner_id}/invoices` remain the write endpoints described in
 the current billing contract. Each payment is idempotent and cannot exceed the
-outstanding amount: the total invoice amount when invoices exist, otherwise the
-enrollment's agreed-price snapshot. Gateway webhook recordings are serialized on
-the learner row and cannot book a payment above the current balance. A received
-gateway payment above that balance is logged as a reconciliation exception and
-is not recorded as a collection.
+outstanding amount. The payable total is the larger of the agreed price and the
+invoiced school fees with GST, plus the invoiced government fees. An invoice for
+part of the course therefore never blocks the remaining payments. Gateway webhook
+recordings are serialized on the learner row. A verified gateway payment above the
+balance is recorded in full, because the money has arrived: `due` turns negative,
+a `payment.reconciliation_exception` audit event is written, and OFFICER and OWNER
+each get a CRITICAL `payment` notification whose `entity_id` is the payment to
+refund through the adjustment route.
 
 The existing learner `GET /billing` response keeps `invoiced` as issued invoice
-totals. Its `due` amount uses each enrollment's issued invoice total, or the
-agreed-price snapshot when no invoice exists, less net payments and adjustments.
+totals. Its `due` amount is each enrollment's payable total, as defined above, less
+net payments and adjustments.
 
 `POST /learners/{learner_id}/payments/{payment_id}/adjustments` remains the
 append-only, idempotent adjustment route. Refund adjustments are limited to the

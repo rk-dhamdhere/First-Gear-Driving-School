@@ -251,26 +251,15 @@ def get_billing(
         ).all(),
     )
     invoiced = sum((i.total_amount for i in invoices), Decimal("0.00"))
-    invoiced_by_enrollment: dict[UUID, Decimal] = {}
-    for invoice in invoices:
-        invoiced_by_enrollment[invoice.enrollment_id] = (
-            invoiced_by_enrollment.get(invoice.enrollment_id, Decimal("0.00"))
-            + invoice.total_amount
-        )
-    received_by_enrollment: dict[UUID, Decimal] = {}
-    for payment in payments:
-        received_by_enrollment[payment.enrollment_id] = (
-            received_by_enrollment.get(payment.enrollment_id, Decimal("0.00"))
-            + payment.amount
-            + sum((adjustment.amount for adjustment in payment.adjustments), Decimal("0.00"))
-        )
-    received = sum(received_by_enrollment.values(), Decimal("0.00"))
-    due = sum(
+    received = sum(
         (
-            invoiced_by_enrollment.get(enrollment.id, enrollment.agreed_price)
-            - received_by_enrollment.get(enrollment.id, Decimal("0.00"))
-            for enrollment in enrollment_rows
+            payment.amount + sum(adjustment.amount for adjustment in payment.adjustments)
+            for payment in payments
         ),
+        Decimal("0.00"),
+    )
+    due = sum(
+        (current_enrollment_balance(db, enrollment) for enrollment in enrollment_rows),
         Decimal("0.00"),
     )
     return BillingOut(

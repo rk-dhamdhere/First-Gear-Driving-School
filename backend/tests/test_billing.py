@@ -1,5 +1,6 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
+from decimal import Decimal
 from typing import Any
 from uuid import uuid4
 
@@ -10,7 +11,14 @@ from sqlalchemy.orm import Session
 
 from app.api.v1.endpoints.billing import _invoice_number
 from app.core.config import settings
-from app.models import Invoice, Notification, OutboxEvent, Payment
+from app.models import (
+    AuditEvent,
+    InternalNotification,
+    Invoice,
+    Notification,
+    OutboxEvent,
+    Payment,
+)
 from app.models.identity import UserRole
 from tests.conftest import add_user, auth
 from tests.test_differentiators import deliver_razorpay, razorpay
@@ -108,6 +116,24 @@ def test_payment_cannot_exceed_the_agreed_or_invoiced_balance(
 ) -> None:
     agreed = str(till.desk.enrollment.agreed_price)
     assert till.pay(agreed).status_code == 201
+    assert till.pay("0.01").status_code == 409
+
+
+def test_a_licence_fee_invoice_does_not_block_the_course_payments(till: Till) -> None:
+    agreed = till.desk.enrollment.agreed_price
+    assert till.invoice(0, "1000.00").status_code == 201
+    assert till.billing().json()["due"] == str(agreed + 1000)
+
+    # The fee, half the course on joining, and half before test day.
+    for amount in ("1000.00", str(agreed / 2), str(agreed / 2)):
+        assert till.pay(amount).status_code == 201
+    assert till.billing().json()["due"] == "0.00"
+    assert till.pay("0.01").status_code == 409
+
+    # Invoicing the course afterwards adds only its GST to what is owed.
+    gst = till.invoice(str(agreed), 0).json()["gst_amount"]
+    assert till.billing().json()["due"] == gst
+    assert till.pay(gst).status_code == 201
     assert till.pay("0.01").status_code == 409
 
 
@@ -226,3 +252,57 @@ def test_gateway_payment_is_on_the_bill_and_can_be_refunded(
     assert till.adjust(payment, "-500.51").status_code == 409
     assert till.adjust(payment, "-500.50").status_code == 201
     assert till.billing().json()["received"] == "0.00"
+
+
+@pytest.mark.parametrize("paid_at_desk", ["7300.00", "7500.00"])
+def test_online_overpayment_is_recorded_and_staff_are_told(
+    till: Till, db: Session, monkeypatch: pytest.MonkeyPatch, paid_at_desk: str
+) -> None:
+    secret, txn_id = "test-gateway-secret", f"pay_{uuid4().hex}"
+    monkeypatch.setattr(settings, "razorpay_test_webhook_secret", secret)
+    api = till.desk.api
+    link = api.post(
+        f"{API}/enrollments/{till.desk.enrollment.id}/payment-links",
+        json={"provider": "RAZORPAY", "amount": "500.50"},
+        headers=till.desk.headers,
+    ).json()
+    # The learner also pays at the desk before using the link.
+    assert till.pay(paid_at_desk).status_code == 201
+    excess = Decimal(paid_at_desk) + Decimal("500.50") - Decimal("7500.00")
+
+    hook = razorpay(link["id"], txn_id)
+    with ThreadPoolExecutor(4) as pool:
+        answers = list(
+            pool.map(lambda _: deliver_razorpay(api, secret, hook).json(), range(4))
+        )
+    assert sorted(a["status"] for a in answers) == ["duplicate"] * 3 + ["recorded"]
+
+    payment = db.scalars(select(Payment).where(Payment.provider_txn_id == txn_id)).one()
+    assert payment.amount == Decimal("500.50")
+    audit = db.scalars(select(AuditEvent).where(AuditEvent.entity_id == payment.id)).one()
+    assert audit.action == "payment.reconciliation_exception"
+    assert audit.details["provider_txn_id"] == txn_id
+    assert audit.details["excess"] == str(excess)
+    notices = db.scalars(
+        select(InternalNotification).where(InternalNotification.entity_id == payment.id)
+    ).all()
+    assert sorted(n.audience_role for n in notices) == ["OFFICER", "OWNER"]
+
+    def seen_by(role: UserRole) -> list[str]:
+        listed = api.get(f"{API}/notifications", headers=auth(add_user(db, role))).json()
+        return [n["body"] for n in listed if n["entity_id"] == str(payment.id)]
+
+    for role in (UserRole.OFFICER, UserRole.OWNER):
+        (body,) = seen_by(role)
+        assert txn_id in body and f"{excess:,.2f}" in body
+    assert seen_by(UserRole.INSTRUCTOR) == seen_by(UserRole.LEARNER) == []
+
+    report = api.get(f"{API}/payments/reconciliation", headers=till.desk.headers).json()
+    (item,) = [i for i in report["items"] if i["payment_link_id"] == link["id"]]
+    assert (item["status"], item["transaction_reference"]) == ("OVER_BALANCE", txn_id)
+
+    # The bill shows the credit, takes no more money, and a linked refund settles it.
+    assert till.billing().json()["due"] == str(-excess)
+    assert till.pay("0.01").status_code == 409
+    assert till.adjust({"id": payment.id}, str(-excess)).status_code == 201
+    assert till.billing().json()["due"] == "0.00"

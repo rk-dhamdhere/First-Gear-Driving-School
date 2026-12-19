@@ -49,7 +49,7 @@ payment-provider refund workflow.
 Gateway links have no direct relationship to payments or reconciliation records.
 Signed sandbox webhooks create payment rows and append audit details. Amount
 mismatches are visible through the reconciliation report; a callback that would
-over-collect is retained as an audit exception and is not booked as a collection.
+over-collect is booked in full, with an audit exception and a staff notification.
 Unknown external transactions cannot be persisted as unmatched transactions.
 
 Recommended: add refund request and provider processing records, explicit
