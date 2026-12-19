@@ -198,7 +198,7 @@ PUBLIC = {
     "/api/v1/health/db",
     "/api/v1/auth/otp/request",
     "/api/v1/auth/otp/verify",
-    # Guarded by the secret in the link and by the gateway's signature.
+    # The secret token is the key; the gateway signs its webhook.
     "/api/v1/passports/{token}",
     "/api/v1/webhooks/payments/{provider}",
 }

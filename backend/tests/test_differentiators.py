@@ -1,4 +1,4 @@
-"""Phase 4, against a real PostgreSQL."""
+"""Phase 4 differentiators, against a real PostgreSQL."""
 
 import base64
 import hashlib

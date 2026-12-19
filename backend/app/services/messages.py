@@ -53,6 +53,16 @@ MESSAGES = {
         "Hi {name}, because of a breakdown your lesson is now in {vehicle}, at {start}."
         " We are sorry for the trouble."
     ),
+    "impact_staff": (
+        "SIMULATED DEMO: possible impact on {vehicle} at {time}, {force} g."
+        " Location: {location}. Please call the instructor now."
+        " The family has not been told."
+    ),
+    "impact_family": (
+        "SIMULATED DEMO: Hi {name}, the instructor has confirmed an impact on"
+        " {vehicle} at {time}, during the booking of {learner}."
+        " Please call the school for details."
+    ),
     # An "authentication" template in Meta, which fixes its text and adds a copy button.
     "login_code": "{code} is your verification code.",
     "booking_confirmed": (
@@ -89,15 +99,5 @@ MESSAGES = {
     "parent_access_granted": (
         "Hi {name}, {learner} now lets you see their progress at FirstGear."
         " Sign in with this phone number."
-    ),
-    "impact_staff": (
-        "SIMULATED DEMO: possible impact on {vehicle} at {time}, {force} g."
-        " Location: {location}. Please call the instructor now."
-        " The family has not been told."
-    ),
-    "impact_family": (
-        "SIMULATED DEMO: Hi {name}, the instructor has confirmed an impact on"
-        " {vehicle} at {time}, during the booking of {learner}."
-        " Please call the school for details."
     ),
 }
