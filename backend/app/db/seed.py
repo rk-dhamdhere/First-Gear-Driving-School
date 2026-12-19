@@ -1,11 +1,22 @@
-"""Add the FirstGear packages. Safe to repeat: python -m app.db.seed"""
+"""Add the FirstGear packages, plus a sample fleet in development.
 
+Safe to repeat: python -m app.db.seed
+"""
+
+from datetime import date, timedelta
+from typing import Any
+
+from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
+from app.db.base import Base
 from app.db.session import SessionLocal
-from app.models import Package
+from app.models import Instructor, Package, Simulator, User, Vehicle
+from app.models.identity import UserRole
 from app.models.onboarding import VehicleType
+from app.models.scheduling import Gender, ShiftType
 
 PACKAGES = [
     {
@@ -71,18 +82,104 @@ PACKAGES = [
 ]
 
 
-def seed_packages(db: Session) -> int:
+SIMULATORS = [{"name": "Simulator 1"}, {"name": "Simulator 2"}]
+
+# name, gender, hourly rate, shift, days off (ISO weekdays, staggered)
+INSTRUCTORS = [
+    ("Sample Instructor 1", Gender.FEMALE, 250, ShiftType.MORNING, [1, 2]),
+    ("Sample Instructor 2", Gender.MALE, 250, ShiftType.MORNING, [2, 3]),
+    ("Sample Instructor 3", Gender.MALE, 220, ShiftType.MORNING, [3, 4]),
+    ("Sample Instructor 4", Gender.FEMALE, 220, ShiftType.EVENING, [4, 5]),
+    ("Sample Instructor 5", Gender.MALE, 220, ShiftType.EVENING, [5, 6]),
+    ("Sample Instructor 6", Gender.MALE, 240, ShiftType.EVENING, [6, 7]),
+    ("Sample Instructor 7", Gender.FEMALE, 240, ShiftType.SPLIT, [1, 7]),
+    ("Sample Instructor 8", Gender.MALE, 240, ShiftType.SPLIT, [1, 4]),
+    ("Sample Instructor 9", Gender.MALE, 260, ShiftType.SPLIT, [2, 5]),
+    ("Sample Instructor 10", Gender.MALE, 260, ShiftType.SPLIT, [3, 6]),
+]
+
+
+def _sample_vehicle(
+    kind: VehicleType, number: int, model: str, today: date
+) -> dict[str, Any]:
+    is_car = kind is VehicleType.CAR
+    return {
+        "name": f"{'Car' if is_car else 'Scooter'} {number}",
+        # Not a valid plate, so it cannot match a real vehicle.
+        "registration_number": f"SAMPLE-{'CAR' if is_car else 'SCO'}-{number:02}",
+        "vehicle_type": kind,
+        "model": model,
+        "is_dual_control": is_car,
+        "insurance_due_date": today + timedelta(days=30 * number),
+        "puc_due_date": today + timedelta(days=15 * number),
+        "service_due_date": today + timedelta(days=10 * number),
+        "odometer_km": 4000 * number,
+    }
+
+
+def _insert_new(
+    db: Session, model: type[Base], rows: list[dict[str, Any]], key: str
+) -> int:
     """Return how many were added. Existing rows keep any edits made by the owner."""
     added = db.scalars(
-        insert(Package)
-        .values(PACKAGES)
-        .on_conflict_do_nothing(index_elements=["code"])
-        .returning(Package.id)
+        insert(model)
+        .values(rows)
+        .on_conflict_do_nothing(index_elements=[key])
+        .returning(model.id)
     )
     return len(added.all())
+
+
+def seed_packages(db: Session) -> int:
+    return _insert_new(db, Package, PACKAGES, "code")
+
+
+def seed_sample_fleet(db: Session) -> int:
+    """Made-up data for local testing: 12 cars, 6 scooters, 2 simulators, 10 instructors."""
+    today = date.today()
+    cars = ["Maruti Suzuki Swift", "Hyundai Grand i10 Nios", "Maruti Suzuki WagonR"]
+    vehicles = [
+        _sample_vehicle(VehicleType.CAR, n, cars[n % 3], today) for n in range(1, 13)
+    ] + [
+        _sample_vehicle(VehicleType.SCOOTER, n, "Honda Activa", today)
+        for n in range(1, 7)
+    ]
+    # Indian mobile numbers never start with 0, so no message can reach a real person.
+    phones = [f"+910000000{n:03}" for n in range(1, len(INSTRUCTORS) + 1)]
+    _insert_new(
+        db,
+        User,
+        [
+            {"full_name": row[0], "phone": phone, "role": UserRole.INSTRUCTOR}
+            for row, phone in zip(INSTRUCTORS, phones, strict=True)
+        ],
+        "phone",
+    )
+    user_ids = dict(
+        db.execute(select(User.phone, User.id).where(User.phone.in_(phones))).all()
+    )
+    instructors = [
+        {
+            "user_id": user_ids[phone],
+            "gender": gender,
+            "hourly_rate": rate,
+            "shift_type": shift,
+            "weekly_off_days": off_days,
+        }
+        for (_, gender, rate, shift, off_days), phone in zip(
+            INSTRUCTORS, phones, strict=True
+        )
+    ]
+    return (
+        _insert_new(db, Vehicle, vehicles, "registration_number")
+        + _insert_new(db, Simulator, SIMULATORS, "name")
+        + _insert_new(db, Instructor, instructors, "user_id")
+    )
 
 
 if __name__ == "__main__":
     with SessionLocal.begin() as session:
         count = seed_packages(session)
-    print(f"Packages added: {count}, already present: {len(PACKAGES) - count}")
+        print(f"Packages added: {count}, already present: {len(PACKAGES) - count}")
+        if settings.environment == "development":
+            print(f"Sample fleet rows added: {seed_sample_fleet(session)}")

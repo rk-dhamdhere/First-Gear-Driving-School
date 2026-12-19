@@ -15,7 +15,19 @@ Always use the `ponytail` skill when planning and writing code here.
 - Zero-overlap scheduling is enforced in PostgreSQL with `EXCLUDE USING gist` on `reservations`.
 - Events for n8n use a transactional outbox (`outbox_events`): write the event in the same transaction as the business change.
 - n8n webhooks are authenticated and carry idempotency keys, so replays never duplicate a message or payment.
-- `audit_events` and `payments` are append-only. Correct a payment with a new linked row (`adjusts_payment_id`), never an update or delete.
+- `audit_events`, `payments` and `payment_adjustments` are append-only. Correct a payment with a new `payment_adjustments` row (signed `amount`, linked by `adjusts_payment_id`), never an update or delete.
+
+## Backend API: reservations and payments
+
+When creating or changing a reservation, return `409 Conflict` for both PostgreSQL errors: `23P01` (overlap) and `40P01` (deadlock, which the loser of a simultaneous booking can get instead).
+
+The database does not enforce these, so the API must:
+
+- Book RTO duty with the learner's `assigned_practice_vehicle_id`.
+- Reject overlapping bookings for the same learner.
+- Respect the instructor's `weekly_off_days`.
+- Keep total refunds within the original payment.
+- Set the reservation's `is_active = false` in the same transaction as the cancellation.
 
 ## Local setup
 
