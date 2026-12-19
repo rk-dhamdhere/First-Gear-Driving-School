@@ -1,4 +1,4 @@
-"""Run against a migrated PostgreSQL; skipped when none is reachable."""
+"""Constraints and seeds, against a real PostgreSQL."""
 
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -22,6 +22,7 @@ from app.models import (
 )
 from app.models.scheduling import ReservationType
 from app.models.training import LessonType
+from app.services.learners import new_enrollment
 
 
 def test_seed_is_idempotent_and_keeps_owner_edits(db: Session) -> None:
@@ -45,16 +46,7 @@ def test_siblings_share_a_phone_and_enroll_without_an_extra_lesson_rate(
     db.add_all(siblings)
     db.flush()
     db.add_all(
-        Enrollment(
-            learner_id=sibling.id,
-            package_id=package.id,
-            lesson_quota=package.lesson_quota,
-            lesson_duration_min=package.lesson_duration_min,
-            simulator_quota=package.simulator_quota,
-            agreed_price=package.price,
-            extra_lesson_rate=None,
-            allow_late_cancel_deduction=package.allow_late_cancel_deduction,
-        )
+        new_enrollment(sibling.id, package)
         for sibling in siblings
     )
 
@@ -207,15 +199,7 @@ def enroll(db: Session, name: str) -> Enrollment:
     learner = Learner(full_name=name, phone="+910000000999")
     db.add(learner)
     db.flush()
-    enrollment = Enrollment(
-        learner_id=learner.id,
-        package_id=package.id,
-        lesson_quota=package.lesson_quota,
-        lesson_duration_min=package.lesson_duration_min,
-        simulator_quota=package.simulator_quota,
-        agreed_price=package.price,
-        allow_late_cancel_deduction=package.allow_late_cancel_deduction,
-    )
+    enrollment = new_enrollment(learner.id, package)
     db.add(enrollment)
     db.flush()
     return enrollment

@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
-from app.dependencies.auth import require_role, require_staff
+from app.dependencies.auth import require_roles, require_staff
 from app.models import ReadinessScore, User
 from app.models.identity import UserRole
 from app.schemas.differentiators import (
@@ -76,7 +76,7 @@ def get_weights(db: Session = Depends(get_db)) -> WeightsOut:
 @router.put("/readiness/weights", summary="Owner: change the weights for new scores")
 def set_weights(
     body: WeightsIn,
-    user: User = Depends(require_role(UserRole.OWNER)),
+    user: User = Depends(require_roles(UserRole.OWNER)),
     db: Session = Depends(get_db),
 ) -> WeightsOut:
     weights = readiness.set_weights(db, user, body.model_dump())

@@ -21,10 +21,12 @@ FastAPI decides who gets which message and when to stop. n8n provides the clock 
    | **Outbox event** (webhook) | `X-Webhook-Secret` | `N8N_WEBHOOK_SECRET` |
 
 3. Create a **WhatsApp API** credential, select it in **Send on WhatsApp**, and replace `YOUR_PHONE_NUMBER_ID` in its URL.
-4. In Meta, create one template in language `en` for each entry in `backend/app/services/messages.py`, with the same name, text and named parameters.
+4. In Meta, create one template in language `en` for each entry in `backend/app/services/messages.py`, with the same name, text and named parameters. `login_code` is the exception: create it in the **Authentication** category with a copy-code button.
 5. Publish the workflows. Publish `message-delivery` last: nothing is sent until it runs.
 
 `whatsapp-opt-out` needs a **WhatsApp Trigger** credential and a public n8n URL.
+
+`message-delivery` saves no executions, because they would contain login codes. Failures are listed by FastAPI (see below).
 
 ## Delivery contract
 

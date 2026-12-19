@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.core.exceptions import AppException
 from app.db.session import get_db
-from app.dependencies.auth import require_role, require_staff
+from app.dependencies.auth import get_current_user, require_roles, require_staff
 from app.models import ImpactAlert, Instructor, Reservation, User
 from app.models.identity import UserRole
 from app.schemas.differentiators import (
@@ -28,13 +28,14 @@ router = APIRouter(tags=["fleet monitoring"])
 PUSH_SECONDS = 5
 SIGN_IN_SECONDS = 10
 POLICY_VIOLATION = 1008
-owner_only = require_role(UserRole.OWNER)
+owner_only = require_roles(UserRole.OWNER)
 
 
 def _positions(db: Session, token: str) -> dict[str, Any]:
     # Checked on every push, so an expired token or a removed owner is cut off.
     db.expire_all()
-    owner_only(HTTPAuthorizationCredentials(scheme="Bearer", credentials=token), db)
+    credentials = HTTPAuthorizationCredentials(scheme="Bearer", credentials=token)
+    owner_only(get_current_user(credentials, db))
     positions = live_positions(db)
     # Gives the connection back to the pool while the socket waits.
     db.commit()
@@ -80,7 +81,7 @@ def simulate_impact(body: ImpactSimulate, db: Session = Depends(get_db)) -> Impa
 @router.get("/impact-alerts", summary="Latest alerts; instructors see only their own")
 def list_impacts(
     user: User = Depends(
-        require_role(UserRole.OWNER, UserRole.OFFICER, UserRole.INSTRUCTOR)
+        require_roles(UserRole.OWNER, UserRole.OFFICER, UserRole.INSTRUCTOR)
     ),
     db: Session = Depends(get_db),
 ) -> list[ImpactOut]:
@@ -101,7 +102,7 @@ def list_impacts(
 def review_impact(
     alert_id: UUID,
     body: ImpactReview,
-    user: User = Depends(require_role(UserRole.INSTRUCTOR)),
+    user: User = Depends(require_roles(UserRole.INSTRUCTOR)),
     db: Session = Depends(get_db),
 ) -> dict[str, int]:
     queued = automation.review_impact(db, user, alert_id, body.outcome)

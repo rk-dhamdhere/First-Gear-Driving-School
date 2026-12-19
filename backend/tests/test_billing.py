@@ -1,0 +1,174 @@
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date
+from typing import Any
+from uuid import uuid4
+
+import pytest
+from httpx import Response
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.api.v1.endpoints.billing import _invoice_number
+from app.models import Invoice, Notification, OutboxEvent, Payment
+from app.models.identity import UserRole
+from tests.conftest import add_user, auth
+from tests.test_reservations import API, Desk, desk  # noqa: F401
+
+
+class Till:
+    def __init__(self, desk: Desk) -> None:
+        self.desk = desk
+        self.url = f"{API}/learners/{desk.learner.id}"
+
+    def post(self, path: str, headers=None, **body: Any) -> Response:
+        body = {"idempotency_key": str(uuid4())} | body
+        return self.desk.api.post(
+            f"{self.url}/{path}", json=body, headers=headers or self.desk.headers
+        )
+
+    def pay(self, amount: Any, method: str = "CASH", **body: Any) -> Response:
+        enrollment = str(self.desk.enrollment.id)
+        body = {"enrollment_id": enrollment, "amount": amount, "method": method} | body
+        return self.post("payments", **body)
+
+    def invoice(self, school: Any, govt: Any, **body: Any) -> Response:
+        enrollment = str(self.desk.enrollment.id)
+        fees = {"school_fee_amount": school, "govt_licence_fee_amount": govt}
+        return self.post("invoices", **{"enrollment_id": enrollment} | fees | body)
+
+    def adjust(self, payment: dict, amount: Any, **body: Any) -> Response:
+        body = {"amount": amount, "reason": "Course stopped"} | body
+        return self.post(f"payments/{payment['id']}/adjustments", **body)
+
+    def billing(self, headers=None) -> Response:
+        return self.desk.api.get(
+            f"{self.url}/billing", headers=headers or self.desk.headers
+        )
+
+
+@pytest.fixture
+def till(desk: Desk) -> Till:  # noqa: F811
+    return Till(desk)
+
+
+def templates(db: Session, till: Till) -> list[str]:
+    return sorted(
+        db.scalars(
+            select(OutboxEvent.payload["template"].astext)
+            .join(Notification, Notification.outbox_event_id == OutboxEvent.id)
+            .where(Notification.learner_id == till.desk.learner.id)
+        )
+    )
+
+
+def test_split_payment_settles_an_invoice_with_separate_government_fee(
+    till: Till, db: Session
+) -> None:
+    invoice = till.invoice("7500.00", "1000.00").json()
+    assert invoice["gst_amount"] == "1350.00"  # 18% of the school fee only.
+    assert invoice["govt_licence_fee_amount"] == "1000.00"
+    assert invoice["total_amount"] == "9850.00"
+
+    assert till.pay("5000").status_code == 201
+    upi = till.pay("4850", "UPI", reference="123456789012").json()
+    assert till.adjust(upi, "-850.50").status_code == 201
+
+    for headers in (till.desk.headers, auth(till.desk.user)):
+        bill = till.billing(headers).json()
+        assert (bill["invoiced"], bill["received"]) == ("9850.00", "8999.50")
+        assert bill["due"] == "850.50"
+    assert bill["payments"][1]["adjustments"][0]["amount"] == "-850.50"
+    assert till.billing(auth(add_user(db, UserRole.LEARNER))).status_code == 403
+    assert till.billing(auth(add_user(db, UserRole.INSTRUCTOR))).status_code == 403
+    assert templates(db, till) == ["payment_received"] * 2 + ["payment_refunded"]
+
+
+def test_gst_is_rounded_to_the_paisa(till: Till) -> None:
+    # 18% of 0.25 is 0.045, which rounds up.
+    assert till.invoice("0.25", 0).json()["gst_amount"] == "0.05"
+
+
+def test_refunds_stay_within_the_payment(till: Till) -> None:
+    payment = till.pay(1000).json()
+
+    assert till.adjust(payment, -600).status_code == 201
+    assert till.adjust(payment, "-400.01").status_code == 409
+    assert till.adjust(payment, 0).status_code == 409
+    # Undoing a refund works, but a payment never grows beyond what was paid.
+    assert till.adjust(payment, "600.01").status_code == 409
+    assert till.adjust(payment, 600).status_code == 201
+    assert till.adjust(payment, -1000).status_code == 201
+    assert till.adjust(payment, "-0.01").status_code == 409
+
+
+def test_simultaneous_refunds_cannot_exceed_the_payment(till: Till) -> None:
+    payment = till.pay(1000).json()
+
+    with ThreadPoolExecutor(5) as pool:
+        answers = list(pool.map(lambda _: till.adjust(payment, -400), range(5)))
+
+    assert sorted(a.status_code for a in answers) == [201] * 2 + [409] * 3
+
+
+def test_retries_add_nothing_and_reused_keys_are_refused(
+    till: Till, db: Session
+) -> None:
+    key = {"idempotency_key": str(uuid4())}
+
+    with ThreadPoolExecutor(5) as pool:
+        paid = list(pool.map(lambda _: till.pay(500, **key), range(5)))
+    billed = [till.invoice(500, 0, **key) for _ in range(2)]
+    refunds = [till.adjust(paid[0].json(), -100, **key) for _ in range(2)]
+
+    for answers in (paid, billed, refunds):
+        assert {a.status_code for a in answers} == {201}
+        assert len({a.json()["id"] for a in answers}) == 1
+    bill = till.billing().json()
+    assert (bill["invoiced"], bill["received"]) == ("590.00", "400.00")
+    assert till.pay(501, **key).status_code == 409
+    assert till.invoice(501, 0, **key).status_code == 409
+    assert till.adjust(paid[0].json(), -101, **key).status_code == 409
+    assert templates(db, till) == ["payment_received", "payment_refunded"]
+
+
+def test_invoice_numbers_have_no_gaps_even_at_once(till: Till, db: Session) -> None:
+    # Different learners, so no learner lock queues them up.
+    desk = till.desk
+    tills = [Till(Desk(desk.api, db, desk.headers)) for _ in range(6)]
+
+    with ThreadPoolExecutor(6) as pool:
+        answers = list(pool.map(lambda t: t.invoice(100, 0), tills))
+
+    numbers = sorted(int(a.json()["invoice_number"].split("/")[-1]) for a in answers)
+    assert numbers == list(range(numbers[0], numbers[0] + 6))
+    assert numbers[-1] == db.scalar(select(func.count(Invoice.id)))
+
+
+@pytest.mark.parametrize(
+    ("day", "prefix"),
+    [(date(2031, 3, 31), "FG/2030-31/0001"), (date(2031, 4, 1), "FG/2031-32/0001")],
+)
+def test_invoice_numbers_restart_in_april(db: Session, day: date, prefix: str) -> None:
+    assert _invoice_number(db, day) == prefix
+
+
+def test_bad_amounts_and_missing_references_are_refused(till: Till) -> None:
+    assert till.pay(0).status_code == 422
+    assert till.pay("10.001").status_code == 422
+    assert till.pay(-5).status_code == 422
+    assert till.pay(10, "UPI").status_code == 422
+    assert till.invoice(0, 0).status_code == 422
+    assert till.invoice(-1, 5).status_code == 422
+
+
+def test_money_stays_with_its_own_learner(till: Till, db: Session) -> None:
+    desk = till.desk
+    other = Till(Desk(desk.api, db, desk.headers))
+    payment = till.pay(100).json()
+
+    assert other.adjust(payment, -100).status_code == 404
+    mine = str(desk.enrollment.id)
+    assert other.pay(100, enrollment_id=mine).status_code == 404
+    assert other.invoice(100, 0, enrollment_id=mine).status_code == 404
+    rows = select(func.count()).where(Payment.enrollment_id == desk.enrollment.id)
+    assert db.scalar(rows) == 1
