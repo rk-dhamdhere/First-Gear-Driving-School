@@ -21,10 +21,18 @@ from app.models.onboarding import Enrollment, Learner, LearnerDocument, Package
 from app.models.reliability import (
     AuditEvent,
     FollowUpLog,
+    InternalNotification,
     Notification,
     OutboxEvent,
 )
-from app.models.scheduling import Instructor, Reservation, Simulator, Vehicle
+from app.models.scheduling import (
+    Instructor,
+    Reservation,
+    Simulator,
+    Vehicle,
+    WaitlistEntry,
+    WaitlistOffer,
+)
 from app.models.training import (
     CourseSignOff,
     DrivingPassport,
@@ -48,6 +56,7 @@ __all__ = [
     "FuelLog",
     "ImpactAlert",
     "Instructor",
+    "InternalNotification",
     "InstructorTimeEntry",
     "Invoice",
     "Learner",
@@ -75,5 +84,7 @@ __all__ = [
     "TrafficFine",
     "User",
     "Vehicle",
+    "WaitlistEntry",
+    "WaitlistOffer",
     "VehicleMaintenanceLog",
 ]

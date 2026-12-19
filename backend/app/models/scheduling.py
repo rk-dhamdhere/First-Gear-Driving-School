@@ -9,6 +9,7 @@ from sqlalchemy import (
     Computed,
     Enum,
     ForeignKey,
+    Index,
     Numeric,
     SmallInteger,
     String,
@@ -45,6 +46,21 @@ class ReservationType(StrEnum):
     RTO_DUTY = "RTO_DUTY"
     MAINTENANCE = "MAINTENANCE"
     INSTRUCTOR_OFF = "INSTRUCTOR_OFF"
+
+
+class WaitlistStatus(StrEnum):
+    ACTIVE = "ACTIVE"
+    OFFERED = "OFFERED"
+    BOOKED = "BOOKED"
+    CANCELLED = "CANCELLED"
+    EXPIRED = "EXPIRED"
+
+
+class WaitlistOfferStatus(StrEnum):
+    OFFERED = "OFFERED"
+    ACCEPTED = "ACCEPTED"
+    EXPIRED = "EXPIRED"
+    CANCELLED = "CANCELLED"
 
 
 class Vehicle(Base):
@@ -164,3 +180,50 @@ class Reservation(Base):
     is_active: Mapped[bool] = mapped_column(server_default=text("true"))
     created_at: Mapped[CreatedAt]
     updated_at: Mapped[UpdatedAt]
+
+
+class WaitlistEntry(Base):
+    __tablename__ = "waitlist_entries"
+    __table_args__ = (
+        CheckConstraint("desired_end_at > desired_start_at", name="waitlist_valid_window"),
+        CheckConstraint("priority >= 0", name="waitlist_priority_non_negative"),
+        Index("ix_waitlist_entries_active", "desired_start_at", "priority"),
+    )
+
+    id: Mapped[UuidPk]
+    learner_id: Mapped[UUID] = mapped_column(ForeignKey("learners.id"), index=True)
+    enrollment_id: Mapped[UUID | None] = mapped_column(ForeignKey("enrollments.id"))
+    desired_start_at: Mapped[datetime]
+    desired_end_at: Mapped[datetime]
+    vehicle_type: Mapped[VehicleType | None] = mapped_column(vehicle_type_enum)
+    vehicle_id: Mapped[UUID | None] = mapped_column(ForeignKey("vehicles.id"))
+    instructor_id: Mapped[UUID | None] = mapped_column(ForeignKey("instructors.id"))
+    communication_consent: Mapped[bool] = mapped_column(server_default=text("false"))
+    priority: Mapped[int] = mapped_column(server_default=text("0"))
+    status: Mapped[WaitlistStatus] = mapped_column(
+        Enum(WaitlistStatus, name="waitlist_status"), server_default="ACTIVE"
+    )
+    expires_at: Mapped[datetime | None]
+    created_at: Mapped[CreatedAt]
+    updated_at: Mapped[UpdatedAt]
+
+
+class WaitlistOffer(Base):
+    __tablename__ = "waitlist_offers"
+    __table_args__ = (
+        CheckConstraint("expires_at > offered_at", name="waitlist_offer_validity"),
+        Index("ix_waitlist_offers_entry_status", "entry_id", "status"),
+    )
+
+    id: Mapped[UuidPk]
+    entry_id: Mapped[UUID] = mapped_column(ForeignKey("waitlist_entries.id"))
+    vehicle_id: Mapped[UUID] = mapped_column(ForeignKey("vehicles.id"))
+    instructor_id: Mapped[UUID] = mapped_column(ForeignKey("instructors.id"))
+    reservation_id: Mapped[UUID | None] = mapped_column(ForeignKey("reservations.id"))
+    offered_at: Mapped[datetime]
+    expires_at: Mapped[datetime]
+    status: Mapped[WaitlistOfferStatus] = mapped_column(
+        Enum(WaitlistOfferStatus, name="waitlist_offer_status"), server_default="OFFERED"
+    )
+    accepted_at: Mapped[datetime | None]
+    created_at: Mapped[CreatedAt]
