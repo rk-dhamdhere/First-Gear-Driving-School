@@ -32,7 +32,7 @@ from app.models import (
 from app.models.identity import UserRole
 from app.models.onboarding import EnrollmentStatus, LearnerStatus, VehicleType
 from app.models.scheduling import ReservationType
-from app.models.training import LessonType, RtoStatus, SessionStatus
+from app.models.training import LessonType, PickupMode, RtoStatus, SessionStatus
 from app.schemas.reservations import (
     BlockCreate,
     Cancel,
@@ -65,6 +65,9 @@ BOOKING_ROLES = (*STAFF, UserRole.LEARNER, UserRole.PARENT)
 TRIAL_LENGTH_MIN = 30
 SIMULATOR_LENGTH_MIN = settings.simulator_session_minutes
 DEFAULT_BUFFER_MIN = settings.default_turnaround_buffer_minutes
+# The most the school allows: the drive to a home takes longer than a turnaround.
+HOME_BUFFER_MIN = 30
+RECURRING_DAYS = 5
 # Learners and parents book and move lessons at least this long before the start.
 SELF_SERVICE_NOTICE = timedelta(hours=3)
 MAX_TIMETABLE_DAYS = 31
@@ -192,6 +195,63 @@ def _lesson_type(
     return LessonType.REFRESHER if package.vehicle_type is None else LessonType.COURSE
 
 
+def _pickup(
+    user: User, learner: Learner, body: LessonCreate, enrollment: Enrollment | None
+) -> tuple[str | None, int]:
+    """The home address, if any, and the travel time to keep free afterwards."""
+    if body.travel_buffer_min is not None and user.role not in STAFF:
+        raise AppException(403, "Only the office can set the travel time.")
+    if body.pickup_mode == PickupMode.SCHOOL:
+        return None, body.travel_buffer_min or DEFAULT_BUFFER_MIN
+    if enrollment is not None and not enrollment.includes_home_pickup:
+        raise AppException(409, "This package does not include home pickup.")
+    address = body.pickup_address or learner.pickup_location
+    if not address:
+        raise AppException(422, "Give a pickup_address for a home pickup.")
+    return address, body.travel_buffer_min or HOME_BUFFER_MIN
+
+
+def _add_lesson(
+    db: Session, user: User, learner: Learner, body: LessonCreate
+) -> ReservationOut:
+    """Lock the learner first. The caller commits."""
+    if body.extra and user.role not in STAFF:
+        raise AppException(403, "Ask the office to book an extra lesson.")
+    enrollment = (
+        _active_enrollment(db, learner, body.enrollment_id)
+        if body.enrollment_id
+        else None
+    )
+    lesson_type = _lesson_type(db, learner, body, enrollment)
+    address, buffer_min = _pickup(user, learner, body, enrollment)
+    minutes = enrollment.lesson_duration_min if enrollment else TRIAL_LENGTH_MIN
+    booking = Booking(
+        learner_id=learner.id,
+        vehicle_id=body.vehicle_id,
+        instructor_id=body.instructor_id,
+        start_at=body.start_at,
+        end_at=body.start_at + timedelta(minutes=minutes),
+        buffer_min=buffer_min,
+        not_before=_not_before(user),
+        wants_woman_instructor=learner.wants_woman_instructor,
+    )
+    reservation = _reserve(db, booking, ReservationType.LESSON)
+    lesson = Lesson(
+        reservation_id=reservation.id,
+        learner_id=learner.id,
+        enrollment_id=body.enrollment_id,
+        lesson_type=lesson_type,
+        pickup_mode=body.pickup_mode,
+        pickup_address=address,
+    )
+    db.add(lesson)
+    db.flush()
+    if lesson_type == LessonType.TRIAL:
+        change_status(db, user, learner, LearnerStatus.TRIAL)
+    _confirm(db, user, learner, "lesson.booked", reservation, lesson)
+    return _out(reservation, lesson)
+
+
 @router.post(
     "/learners/{learner_id}/lessons", status_code=201, summary="Book a lesson"
 )
@@ -201,94 +261,60 @@ def book_lesson(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> ReservationOut:
-    if body.extra and user.role not in STAFF:
-        raise AppException(403, "Ask the office to book an extra lesson.")
     # One booking at a time per learner, so overlap and quota checks hold.
     db.refresh(learner, with_for_update=True)
-    enrollment = (
-        _active_enrollment(db, learner, body.enrollment_id)
-        if body.enrollment_id
-        else None
-    )
-    lesson_type = _lesson_type(db, learner, body, enrollment)
-    minutes = enrollment.lesson_duration_min if enrollment else TRIAL_LENGTH_MIN
-    booking = Booking(
-        learner_id=learner.id,
-        vehicle_id=body.vehicle_id,
-        instructor_id=body.instructor_id,
-        start_at=body.start_at,
-        end_at=body.start_at + timedelta(minutes=minutes),
-        buffer_min=body.travel_buffer_min,
-        not_before=_not_before(user),
-        wants_woman_instructor=learner.wants_woman_instructor,
-    )
-    reservation = _reserve(db, booking, ReservationType.LESSON)
-    lesson = Lesson(
-        reservation_id=reservation.id,
-        learner_id=learner.id,
-        enrollment_id=body.enrollment_id,
-        lesson_type=lesson_type,
-    )
-    db.add(lesson)
-    db.flush()
-    if lesson_type == LessonType.TRIAL:
-        change_status(db, user, learner, LearnerStatus.TRIAL)
-    _confirm(db, user, learner, "lesson.booked", reservation, lesson)
+    booked = _add_lesson(db, user, learner, body)
     db.commit()
-    return _out(reservation, lesson)
+    return booked
+
+
+@router.post(
+    "/learners/{learner_id}/lessons/recurring",
+    status_code=201,
+    summary="Book the same time on 5 days in a row, or nothing",
+)
+def book_recurring_lessons(
+    body: LessonCreate,
+    learner: Learner = Depends(learner_access(*BOOKING_ROLES)),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[ReservationOut]:
+    """`start_at` is the first lesson. A refusal names the day that does not fit."""
+    if body.enrollment_id is None:
+        raise AppException(422, "Recurring lessons need an enrollment_id.")
+    db.refresh(learner, with_for_update=True)
+    booked = []
+    for day in range(RECURRING_DAYS):
+        start_at = body.start_at + timedelta(days=day)
+        try:
+            booked.append(
+                _add_lesson(
+                    db, user, learner, body.model_copy(update={"start_at": start_at})
+                )
+            )
+        except AppException as exc:
+            # Nothing is committed yet, so the earlier days are dropped too.
+            exc.message = f"{slot_text(start_at)}: {exc.message}"
+            raise
+    db.commit()
+    return booked
 
 
 @router.post("/bookings", status_code=201, summary="Create a lesson booking")
 def create_booking(
     body: LessonCreate,
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_roles(*BOOKING_ROLES)),
     db: Session = Depends(get_db),
 ) -> ReservationOut:
-    if body.learner_id is None:
-        if user.role == UserRole.LEARNER:
-            learner = db.scalar(select(Learner).where(Learner.user_id == user.id))
-        elif user.role == UserRole.PARENT:
-            learner = None
-        else:
-            raise AppException(422, "learner_id is required.")
-    else:
+    if body.learner_id is not None:
         learner = db.scalar(visible_learners(user).where(Learner.id == body.learner_id))
+    elif user.role == UserRole.LEARNER:
+        learner = db.scalar(select(Learner).where(Learner.user_id == user.id))
+    else:
+        raise AppException(422, "learner_id is required.")
     if learner is None:
         raise AppException(403, "You do not have access to this learner.")
-    if body.extra and user.role not in STAFF:
-        raise AppException(403, "Ask the office to book an extra lesson.")
-    db.refresh(learner, with_for_update=True)
-    enrollment = (
-        _active_enrollment(db, learner, body.enrollment_id)
-        if body.enrollment_id
-        else None
-    )
-    lesson_type = _lesson_type(db, learner, body, enrollment)
-    minutes = enrollment.lesson_duration_min if enrollment else TRIAL_LENGTH_MIN
-    booking = Booking(
-        learner_id=learner.id,
-        vehicle_id=body.vehicle_id,
-        instructor_id=body.instructor_id,
-        start_at=body.start_at,
-        end_at=body.start_at + timedelta(minutes=minutes),
-        buffer_min=body.travel_buffer_min,
-        not_before=_not_before(user),
-        wants_woman_instructor=learner.wants_woman_instructor,
-    )
-    reservation = _reserve(db, booking, ReservationType.LESSON)
-    lesson = Lesson(
-        reservation_id=reservation.id,
-        learner_id=learner.id,
-        enrollment_id=body.enrollment_id,
-        lesson_type=lesson_type,
-    )
-    db.add(lesson)
-    db.flush()
-    if lesson_type == LessonType.TRIAL:
-        change_status(db, user, learner, LearnerStatus.TRIAL)
-    _confirm(db, user, learner, "lesson.booked", reservation, lesson)
-    db.commit()
-    return _out(reservation, lesson)
+    return book_lesson(body, learner, user, db)
 
 
 def _check_test_date(case: RtoCase, start_at: datetime) -> None:
@@ -475,33 +501,39 @@ def create_simulator_booking(
     return _out(reservation)
 
 
-@router.get(
-    "/learners/{learner_id}/free-slots", summary="Start times the learner can book"
-)
-def list_free_slots(
+def _free_slots(
+    db: Session,
+    user: User,
+    learner: Learner,
+    enrollment: Enrollment | None,
     day: date,
-    enrollment_id: UUID | None = None,
-    on_simulator: bool = False,
-    vehicle_id: UUID | None = None,
-    instructor_id: UUID | None = None,
-    learner: Learner = Depends(learner_access(*BOOKING_ROLES)),
-    user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-) -> list[SlotOut]:
-    """For a trial, leave out `enrollment_id`. Each slot names one free choice."""
-    minutes, vehicle_type = TRIAL_LENGTH_MIN, learner.vehicle_pref
-    if enrollment_id:
-        enrollment = _active_enrollment(db, learner, enrollment_id)
-        minutes = enrollment.lesson_duration_min
+    *,
+    on_simulator: bool,
+    vehicle_type: VehicleType | None,
+    vehicle_id: UUID | None,
+    instructor_id: UUID | None,
+    wants_woman_instructor: bool | None,
+    pickup_mode: PickupMode,
+) -> tuple[int, list[dict[str, Any]]]:
+    """The lesson length and the free slots of one day."""
+    minutes = enrollment.lesson_duration_min if enrollment else TRIAL_LENGTH_MIN
+    vehicle_type = vehicle_type or learner.vehicle_pref
+    if enrollment is not None:
         package = db.get_one(Package, enrollment.package_id)
         _check_vehicle_type(db, package, vehicle_id)
-        vehicle_type = package.vehicle_type
+        # A refresher fits any vehicle, so there the learner's choice counts.
+        vehicle_type = package.vehicle_type or vehicle_type
     if on_simulator:
         minutes = SIMULATOR_LENGTH_MIN
     if (vehicle_id and db.get(Vehicle, vehicle_id) is None) or (
         instructor_id and db.get(Instructor, instructor_id) is None
     ):
         raise AppException(404, "Vehicle or instructor not found.")
+    if wants_woman_instructor is None:
+        wants_woman_instructor = learner.wants_woman_instructor
+    buffer_min = (
+        HOME_BUFFER_MIN if pickup_mode == PickupMode.HOME else DEFAULT_BUFFER_MIN
+    )
     opening = datetime.combine(day, OPENS, SCHOOL_TIMEZONE)
     chosen = {"vehicle_id": vehicle_id, "instructor_id": instructor_id}
     booking = Booking(
@@ -509,14 +541,50 @@ def list_free_slots(
         start_at=opening,
         end_at=opening + timedelta(minutes=minutes),
         not_before=_not_before(user),
-        buffer_min=0 if on_simulator else DEFAULT_BUFFER_MIN,
+        buffer_min=0 if on_simulator else buffer_min,
         on_simulator=on_simulator,
         vehicle_type=vehicle_type,
         **chosen,
         fixed=tuple(field for field, value in chosen.items() if value),
-        wants_woman_instructor=learner.wants_woman_instructor,
+        wants_woman_instructor=wants_woman_instructor,
     )
-    return find_free_slots(db, booking, days=0, limit=None)
+    return minutes, find_free_slots(db, booking, days=0, limit=None)
+
+
+@router.get(
+    "/learners/{learner_id}/free-slots", summary="Start times the learner can book"
+)
+def list_free_slots(
+    day: date,
+    enrollment_id: UUID | None = None,
+    on_simulator: bool = False,
+    vehicle_type: VehicleType | None = None,
+    vehicle_id: UUID | None = None,
+    instructor_id: UUID | None = None,
+    wants_woman_instructor: bool | None = None,
+    pickup_mode: PickupMode = PickupMode.SCHOOL,
+    learner: Learner = Depends(learner_access(*BOOKING_ROLES)),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[SlotOut]:
+    """For a trial, leave out `enrollment_id`. Each slot names one free choice."""
+    enrollment = (
+        _active_enrollment(db, learner, enrollment_id) if enrollment_id else None
+    )
+    _, slots = _free_slots(
+        db,
+        user,
+        learner,
+        enrollment,
+        day,
+        on_simulator=on_simulator,
+        vehicle_type=vehicle_type,
+        vehicle_id=vehicle_id,
+        instructor_id=instructor_id,
+        wants_woman_instructor=wants_woman_instructor,
+        pickup_mode=pickup_mode,
+    )
+    return slots
 
 
 @router.get("/availability", summary="Find resource-conflict-free availability")
@@ -527,6 +595,8 @@ def availability(
     vehicle_type: VehicleType | None = None,
     vehicle_id: UUID | None = None,
     instructor_id: UUID | None = None,
+    wants_woman_instructor: bool | None = None,
+    pickup_mode: PickupMode = PickupMode.SCHOOL,
     on_simulator: bool = False,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
@@ -561,41 +631,21 @@ def availability(
         if permitted is None:
             raise AppException(403, "You do not have access to this learner.")
 
-    minutes = (
-        enrollment.lesson_duration_min
-        if enrollment is not None
-        else TRIAL_LENGTH_MIN
-    )
-    resolved_vehicle_type = vehicle_type or learner.vehicle_pref
-    if enrollment is not None:
-        package = db.get_one(Package, enrollment.package_id)
-        _check_vehicle_type(db, package, vehicle_id)
-        resolved_vehicle_type = package.vehicle_type
-    if on_simulator:
-        if enrollment is not None:
-            minutes = SIMULATOR_LENGTH_MIN
-        else:
-            raise AppException(422, "Simulator availability requires an enrollment.")
-    if (vehicle_id and db.get(Vehicle, vehicle_id) is None) or (
-        instructor_id and db.get(Instructor, instructor_id) is None
-    ):
-        raise AppException(404, "Vehicle or instructor not found.")
-
-    opening = datetime.combine(date, OPENS, SCHOOL_TIMEZONE)
-    chosen = {"vehicle_id": vehicle_id, "instructor_id": instructor_id}
-    booking = Booking(
-        learner_id=learner.id,
-        start_at=opening,
-        end_at=opening + timedelta(minutes=minutes),
-        not_before=_not_before(user),
-        buffer_min=0 if on_simulator else DEFAULT_BUFFER_MIN,
+    if on_simulator and enrollment is None:
+        raise AppException(422, "Simulator availability requires an enrollment.")
+    minutes, slots = _free_slots(
+        db,
+        user,
+        learner,
+        enrollment,
+        date,
         on_simulator=on_simulator,
-        vehicle_type=resolved_vehicle_type,
-        **chosen,
-        fixed=tuple(field for field, value in chosen.items() if value),
-        wants_woman_instructor=learner.wants_woman_instructor,
+        vehicle_type=vehicle_type,
+        vehicle_id=vehicle_id,
+        instructor_id=instructor_id,
+        wants_woman_instructor=wants_woman_instructor,
+        pickup_mode=pickup_mode,
     )
-    slots = find_free_slots(db, booking, days=0, limit=None)
     return {
         "success": True,
         "data": {

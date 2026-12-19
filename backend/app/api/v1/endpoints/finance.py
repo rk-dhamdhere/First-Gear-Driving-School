@@ -4,7 +4,7 @@ from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import func, select
+from sqlalchemy import func, select, tuple_
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import AppException
@@ -71,15 +71,23 @@ def _invoice_detail(db: Session, invoice: Invoice) -> InvoiceDetailOut:
         + invoice.gst_amount
         + invoice.govt_licence_fee_amount
     )
-    enrollment_invoice_count = db.scalar(
-        select(func.count()).select_from(Invoice).where(
-            Invoice.enrollment_id == invoice.enrollment_id
+    # Payments belong to the enrollment, so they settle its oldest invoice first.
+    earlier = db.scalar(
+        select(
+            func.coalesce(
+                func.sum(
+                    Invoice.school_fee_amount
+                    + Invoice.gst_amount
+                    + Invoice.govt_licence_fee_amount
+                ),
+                0,
+            )
+        ).where(
+            Invoice.enrollment_id == invoice.enrollment_id,
+            tuple_(Invoice.issued_at, Invoice.invoice_number)
+            < (invoice.issued_at, invoice.invoice_number),
         )
-    ) or 0
-    if enrollment_invoice_count > 1:
-        raise AppException(
-            503, "Invoice-level payment allocation is unavailable in the database."
-        )
+    )
     received = db.scalar(
         select(
             func.coalesce(
@@ -96,7 +104,7 @@ def _invoice_detail(db: Session, invoice: Invoice) -> InvoiceDetailOut:
             )
         ).where(Payment.enrollment_id == invoice.enrollment_id)
     )
-    amount_paid = min(Decimal(received or 0), total)
+    amount_paid = min(max(received - earlier, Decimal("0.00")), total)
     return InvoiceDetailOut.model_validate(
         {
             **vars(invoice),

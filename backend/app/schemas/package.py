@@ -29,6 +29,7 @@ class PackageOut(BaseModel):
     includes_theory_classes: bool
     includes_home_pickup: bool
     includes_licence_help: bool
+    includes_govt_fee: bool
     is_active: bool
     created_at: datetime
     updated_at: datetime
@@ -47,6 +48,7 @@ class PackagePatch(BaseModel):
     includes_theory_classes: bool | None = None
     includes_home_pickup: bool | None = None
     includes_licence_help: bool | None = None
+    includes_govt_fee: bool | None = None
     is_active: bool | None = None
 
     @model_validator(mode="after")

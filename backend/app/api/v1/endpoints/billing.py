@@ -19,6 +19,7 @@ from app.models import (
     PaymentAdjustment,
     User,
 )
+from app.models.finance import InvoiceKind
 from app.models.identity import UserRole
 from app.schemas.billing import (
     AdjustmentCreate,
@@ -48,6 +49,29 @@ def _check_enrollment(db: Session, learner: Learner, enrollment_id: UUID) -> Non
 def _check_replay(row: Any, **sent: Any) -> None:
     if any(getattr(row, field) != value for field, value in sent.items()):
         raise AppException(409, "This idempotency key was used for something else.")
+
+
+def _check_course_price(db: Session, body: InvoiceCreate) -> None:
+    enrollment = db.get(Enrollment, body.enrollment_id)
+    school, government = db.execute(
+        select(
+            func.coalesce(func.sum(Invoice.school_fee_amount), 0),
+            func.coalesce(func.sum(Invoice.govt_licence_fee_amount), 0),
+        ).where(
+            Invoice.enrollment_id == enrollment.id, Invoice.kind == InvoiceKind.COURSE
+        )
+    ).one()
+    left = enrollment.agreed_price - school
+    billed = body.school_fee_amount
+    if enrollment.includes_govt_fee:
+        left -= government
+        billed += body.govt_licence_fee_amount
+    if billed and billed > left:
+        raise AppException(
+            409,
+            f"Only {max(left, 0)} of the agreed price is left to invoice. "
+            "Bill extra lessons as EXTRA.",
+        )
 
 
 def _invoice_number(db: Session, today: date) -> str:
@@ -85,6 +109,8 @@ def create_invoice(
     if invoice := db.get(Invoice, body.idempotency_key):
         _check_replay(invoice, **sent)
         return _invoice_out(invoice)
+    if body.kind == InvoiceKind.COURSE:
+        _check_course_price(db, body)
     gst = body.school_fee_amount * settings.gst_rate_percent / 100
     invoice = Invoice(
         id=body.idempotency_key,

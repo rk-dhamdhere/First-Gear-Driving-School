@@ -39,7 +39,7 @@ The current reviewer fields describe only the latest state. Preserve each upload
 
 ### E-signature consent
 
-There is no enrollment-consent model or fields on `learner_documents`. Add a consent entity with learner ID, actor ID, timestamp (UTC), consent status, purpose, and optional signature-document reference. Add constraints requiring explicit consent, a valid learner/actor, and a document of the appropriate type when supplied. Define how consent revocation is represented. An image by itself is not evidence of consent.
+Added in migration 0009 as `signature_consents`. Revoking a consent is still undefined.
 
 ## Transaction and index requirements
 
@@ -70,8 +70,8 @@ from frontend state:
 - Instructor vehicle eligibility, because the current schema has no instructor-to-vehicle
   eligibility relation.
 - Instructor shift overlap/exclusion constraints and exact off-day authorization rules.
-- A persisted learner pickup/travel-feasibility approval field and officer approval
-  audit relation for home-pickup bookings.
+- An officer approval step for home-pickup bookings. Migration 0009 stores the pickup mode
+  and address on each lesson, without an approval.
 - Configurable travel/turnaround buffer policy columns or a server-owned policy entity.
   Application configuration currently supplies defaults; database-owned policy snapshots
   are required before production policy changes are made.

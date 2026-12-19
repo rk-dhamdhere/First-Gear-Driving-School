@@ -17,12 +17,19 @@ from app.models.fleet import (
     VehicleMaintenanceLog,
 )
 from app.models.identity import OtpSession, ParentLearnerLink, User
-from app.models.onboarding import Enrollment, Learner, LearnerDocument, Package
+from app.models.onboarding import (
+    Enrollment,
+    Learner,
+    LearnerDocument,
+    Package,
+    SignatureConsent,
+)
 from app.models.reliability import (
     AuditEvent,
     FollowUpLog,
     InternalNotification,
     Notification,
+    NotificationPreference,
     OutboxEvent,
 )
 from app.models.scheduling import (
@@ -43,7 +50,13 @@ from app.models.training import (
     ReadinessScore,
     ReadinessWeights,
     RtoCase,
+    SimulatorResult,
     SimulatorSession,
+    TheoryAttempt,
+    TheoryExam,
+    TheoryExamQuestion,
+    TheoryQuestion,
+    TrainingAttendance,
 )
 
 __all__ = [
@@ -66,6 +79,7 @@ __all__ = [
     "LessonScorecard",
     "MockTestAttempt",
     "Notification",
+    "NotificationPreference",
     "OtpSession",
     "OutboxEvent",
     "Package",
@@ -78,10 +92,17 @@ __all__ = [
     "ReadinessWeights",
     "Reservation",
     "RtoCase",
+    "SignatureConsent",
     "Simulator",
+    "SimulatorResult",
     "SimulatorSession",
     "TelemetryPing",
+    "TheoryAttempt",
+    "TheoryExam",
+    "TheoryExamQuestion",
+    "TheoryQuestion",
     "TrafficFine",
+    "TrainingAttendance",
     "User",
     "Vehicle",
     "VehicleMaintenanceLog",

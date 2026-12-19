@@ -19,6 +19,7 @@ from app.models import (
     LessonScorecard,
     MockTestAttempt,
     Reservation,
+    SimulatorResult,
     SimulatorSession,
     User,
 )
@@ -41,7 +42,6 @@ from app.services.training_progress import (
 )
 
 router = APIRouter(tags=["training"])
-LOGGED_IN = [Depends(get_current_user)]
 
 
 @router.post("/training/assessments", status_code=201)
@@ -353,119 +353,34 @@ def simulator_progress(
     completed = completed or 0
     remaining = max(0, required - completed)
     percentage = 100.0 * completed / required if required else (100.0 if enrollment else 0.0)
+    recent = db.execute(
+        select(SimulatorResult, Reservation.id, Reservation.start_at)
+        .join(
+            SimulatorSession, SimulatorSession.id == SimulatorResult.simulator_session_id
+        )
+        .join(Reservation, Reservation.id == SimulatorSession.reservation_id)
+        .where(SimulatorSession.enrollment_id == enrollment.id)
+        .order_by(Reservation.start_at.desc())
+    ).all() if enrollment else []
+    averages = [result.average_score for result, *_ in recent]
     return SimulatorProgressOut(
+        average_performance_score=round(sum(averages) / len(averages), 2)
+        if averages
+        else None,
+        recent_performance=[
+            {
+                "booking_id": booking_id,
+                "start_at": start_at,
+                "scores": result.scores,
+                "average_score": result.average_score,
+                "feedback": result.feedback,
+            }
+            for result, booking_id, start_at in recent[:10]
+        ],
         learner_id=learner.id,
         enrollment_id=enrollment.id if enrollment else None,
         required_sessions=required,
         completed_sessions=completed,
         remaining_sessions=remaining,
         progress_percentage=round(percentage, 2),
-    )
-
-
-@router.post("/theory/questions", status_code=503, dependencies=LOGGED_IN)
-def theory_questions_unavailable() -> None:
-    raise AppException(
-        503,
-        "Theory question-bank schema is not available.",
-        code="THEORY_SCHEMA_UNAVAILABLE",
-    )
-
-
-@router.patch("/theory/questions/{question_id}", status_code=503, dependencies=LOGGED_IN)
-def theory_question_update_unavailable(question_id: UUID) -> None:
-    raise AppException(
-        503,
-        "Theory question-bank schema is not available.",
-        code="THEORY_SCHEMA_UNAVAILABLE",
-    )
-
-
-@router.post("/theory/exams", status_code=503, dependencies=LOGGED_IN)
-def theory_exams_unavailable() -> None:
-    raise AppException(
-        503,
-        "Theory examination schema is not available.",
-        code="THEORY_SCHEMA_UNAVAILABLE",
-    )
-
-
-@router.get("/theory/exams", status_code=503, dependencies=LOGGED_IN)
-def list_theory_exams_unavailable() -> None:
-    raise AppException(
-        503,
-        "Theory examination schema is not available.",
-        code="THEORY_SCHEMA_UNAVAILABLE",
-    )
-
-
-@router.get("/theory/exams/{exam_id}", status_code=503, dependencies=LOGGED_IN)
-def get_theory_exam_unavailable(exam_id: UUID) -> None:
-    raise AppException(
-        503,
-        "Theory examination schema is not available.",
-        code="THEORY_SCHEMA_UNAVAILABLE",
-    )
-
-
-@router.post("/theory/exams/{exam_id}/start", status_code=503, dependencies=LOGGED_IN)
-def start_theory_exam_unavailable(exam_id: UUID) -> None:
-    raise AppException(
-        503,
-        "Theory examination attempt schema is not available.",
-        code="THEORY_SCHEMA_UNAVAILABLE",
-    )
-
-
-@router.post("/theory/attempts/{attempt_id}/submit", status_code=503, dependencies=LOGGED_IN)
-def submit_theory_attempt_unavailable(attempt_id: UUID) -> None:
-    raise AppException(
-        503,
-        "Theory examination attempt schema is not available.",
-        code="THEORY_SCHEMA_UNAVAILABLE",
-    )
-
-
-@router.get("/theory/attempts/{attempt_id}/result", status_code=503, dependencies=LOGGED_IN)
-def theory_attempt_result_unavailable(attempt_id: UUID) -> None:
-    raise AppException(
-        503,
-        "Theory examination attempt schema is not available.",
-        code="THEORY_SCHEMA_UNAVAILABLE",
-    )
-
-
-@router.post("/simulator/bookings/{booking_id}/results", status_code=503, dependencies=LOGGED_IN)
-def simulator_result_unavailable(booking_id: UUID) -> None:
-    raise AppException(
-        503,
-        "Simulator exercise-result schema is not available.",
-        code="SIMULATOR_RESULT_SCHEMA_UNAVAILABLE",
-    )
-
-
-@router.get("/simulator/bookings/{booking_id}/results", status_code=503, dependencies=LOGGED_IN)
-def get_simulator_result_unavailable(booking_id: UUID) -> None:
-    raise AppException(
-        503,
-        "Simulator exercise-result schema is not available.",
-        code="SIMULATOR_RESULT_SCHEMA_UNAVAILABLE",
-    )
-
-
-@router.post("/training/attendance", status_code=503, dependencies=LOGGED_IN)
-def attendance_create_unavailable() -> None:
-    raise AppException(
-        503,
-        "Training attendance schema is not available.",
-        code="ATTENDANCE_SCHEMA_UNAVAILABLE",
-    )
-
-
-@router.get("/learners/{learner_id}/attendance", status_code=503, dependencies=LOGGED_IN)
-def attendance_get_unavailable(learner_id: UUID) -> None:
-    raise AppException(
-        503,
-        "Training attendance schema is not available.",
-        code="ATTENDANCE_SCHEMA_UNAVAILABLE",
     )

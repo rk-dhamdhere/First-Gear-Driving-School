@@ -25,6 +25,7 @@ from app.models import (
     Instructor,
     Reservation,
     Simulator,
+    TrafficFine,
     User,
     Vehicle,
     VehicleMaintenanceLog,
@@ -35,6 +36,9 @@ from app.models.scheduling import ShiftType, VehicleStatus
 from app.schemas.fleet import (
     FleetVehicleOut,
     FuelRecordCreate,
+    FineCreate,
+    FineOut,
+    FineUpdate,
     FuelRecordOut,
     InstructorOut,
     MaintenanceCreate,
@@ -457,6 +461,89 @@ def vehicle_fuel(vehicle_id: UUID, db: Session = Depends(get_db)) -> list[FuelRe
         .where(FuelLog.vehicle_id == vehicle_id)
         .order_by(FuelLog.filled_at.desc())
     ).all()
+
+
+@router.post(
+    "/fleet/fines",
+    status_code=201,
+    summary="Record a traffic fine and trace who had the vehicle",
+)
+def create_fine(
+    body: FineCreate,
+    user: User = Depends(require_staff),
+    db: Session = Depends(get_db),
+) -> FineOut:
+    if db.get(Vehicle, body.vehicle_id) is None:
+        raise AppException(404, "Vehicle not found.")
+    if body.violation_at > datetime.now(UTC):
+        raise AppException(422, "The violation is in the future.")
+    # With the buffer: the instructor still drives between two lessons.
+    reservation = db.scalar(
+        select(Reservation).where(
+            Reservation.is_active,
+            Reservation.vehicle_id == body.vehicle_id,
+            Reservation.instructor_id.is_not(None),
+            Reservation.occupied_range.contains(body.violation_at),
+        )
+    )
+    fine = TrafficFine(
+        **body.model_dump(),
+        reservation_id=reservation.id if reservation else None,
+        instructor_id=reservation.instructor_id if reservation else None,
+    )
+    db.add(fine)
+    try:
+        db.flush()
+    except IntegrityError as exc:
+        db.rollback()
+        raise AppException(409, "This challan is already recorded.") from exc
+    record(db, user, "traffic_fine.recorded", fine, body.model_dump(mode="json"))
+    db.commit()
+    return fine
+
+
+@router.get("/fleet/fines", summary="List traffic fines", dependencies=OFFICE)
+def list_fines(
+    vehicle_id: UUID | None = None,
+    instructor_id: UUID | None = None,
+    unpaid_only: bool = False,
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+    db: Session = Depends(get_db),
+) -> list[FineOut]:
+    fines = select(TrafficFine).order_by(TrafficFine.violation_at.desc())
+    if vehicle_id is not None:
+        fines = fines.where(TrafficFine.vehicle_id == vehicle_id)
+    if instructor_id is not None:
+        fines = fines.where(TrafficFine.instructor_id == instructor_id)
+    if unpaid_only:
+        fines = fines.where(TrafficFine.paid_at.is_(None))
+    return db.scalars(fines.limit(limit).offset(offset)).all()
+
+
+@router.patch("/fleet/fines/{fine_id}", summary="Assign a fine or mark it paid")
+def update_fine(
+    fine_id: UUID,
+    body: FineUpdate,
+    user: User = Depends(require_staff),
+    db: Session = Depends(get_db),
+) -> FineOut:
+    fine = db.get(TrafficFine, fine_id, with_for_update=True)
+    if fine is None:
+        raise AppException(404, "Fine not found.")
+    if body.instructor_id and db.get(Instructor, body.instructor_id) is None:
+        raise AppException(404, "Instructor not found.")
+    for field in body.model_fields_set:
+        setattr(fine, field, getattr(body, field))
+    record(
+        db,
+        user,
+        "traffic_fine.updated",
+        fine,
+        body.model_dump(mode="json", exclude_unset=True),
+    )
+    db.commit()
+    return fine
 
 
 @router.get("/instructors", summary="List the active instructors")

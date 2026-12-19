@@ -4,6 +4,13 @@ WhatsApp only lets a business start a chat with a template approved by Meta, so
 create each of these there with the same name, text and named parameters.
 """
 
+# Messages a user can switch off, and the preference that does it.
+OPTIONAL = {
+    "lesson_reminder": "lesson_reminders",
+    "lesson_summary": "progress_updates",
+    "simulator_result": "progress_updates",
+}
+
 MESSAGES = {
     "enquiry_day_1": (
         "Hi {name}, thank you for your enquiry at FirstGear Driving School."
@@ -72,6 +79,26 @@ MESSAGES = {
     "booking_moved": (
         "Hi {name}, your {what} has moved from {previous} to {start}."
         " Contact us if you cannot make it."
+    ),
+    "rto_passed": (
+        "Congratulations {name}, you have passed your RTO driving test! We would love"
+        " your review. Ask us about our refresher and two-wheeler courses."
+    ),
+    "rto_failed": (
+        "Hi {name}, you did not pass the RTO driving test this time. Many learners"
+        " pass on the next try. Contact us to plan extra lessons and a new test date."
+    ),
+    "vehicle_due_staff": (
+        "{vehicle}: the {paper} is due on {due}. Please renew it and update the date"
+        " in the system."
+    ),
+    "attendance_absent": (
+        "Hi {name}, you were marked absent for your {what} on {start}."
+        " Contact us if this is wrong or to plan the next one."
+    ),
+    "simulator_result": (
+        "Hi {name}, your simulator session scored {score} out of 100."
+        " Sign in to see each exercise."
     ),
     "waitlist_offer": (
         "Hi {name}, a lesson slot has opened on {start}. Sign in to take it before"

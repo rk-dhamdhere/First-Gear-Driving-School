@@ -46,7 +46,7 @@ On upload, the object is written first, then the document row and audit event ar
 
 Verification and rejection update the existing status/reviewer fields and write an audit event. Rejection reason is currently retained only in audit JSON because the document model has no rejection-reason field. Metadata retrieval reads filename, MIME type, and size from private object storage until the database model adds their columns.
 
-E-signature consent is intentionally blocked with 503 `CONSENT_SCHEMA_UNAVAILABLE`. An uploaded signature image does not count as explicit consent. Expiry handling and several requested document types are also blocked by the current schema; see `DATABASE_REQUIREMENTS.md`.
+E-signature consent is stored in `signature_consents`. An uploaded signature image alone does not count as explicit consent. Expiry handling and several requested document types are blocked by the current schema; see `DATABASE_REQUIREMENTS.md`.
 
 ## Validation and tests
 

@@ -35,3 +35,13 @@ class SignatureConsent(BaseModel):
     consent: Literal[True]
     purpose: str = Field(min_length=1, max_length=200)
     document_id: UUID | None = None
+
+
+class SignatureConsentOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    learner_id: UUID
+    document_id: UUID | None
+    purpose: str
+    consented_at: datetime

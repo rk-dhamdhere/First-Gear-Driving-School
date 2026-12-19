@@ -31,6 +31,7 @@ from app.schemas.document import (
     DocumentReject,
     DownloadLink,
     SignatureConsent,
+    SignatureConsentOut,
 )
 from app.schemas.documents import (
     DocumentCreate,
@@ -303,6 +304,7 @@ def download_document_content(
 
 @router.post(
     "/learners/{learner_id}/signature",
+    status_code=201,
     summary="Capture explicit enrollment e-signature consent",
 )
 def capture_signature_consent(
@@ -312,5 +314,7 @@ def capture_signature_consent(
         require_roles(UserRole.OWNER, UserRole.OFFICER, UserRole.LEARNER)
     ),
     db: Session = Depends(get_db),
-) -> None:
-    document_service.assert_signature_consent_target(db, user, learner_id)
+) -> SignatureConsentOut:
+    return document_service.capture_signature_consent(
+        db, user, learner_id, body.purpose, body.document_id
+    )

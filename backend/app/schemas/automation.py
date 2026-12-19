@@ -51,6 +51,7 @@ class EnquiryCreate(BaseModel):
     vehicle_pref: VehicleType | None = None
     wants_woman_instructor: bool = False
     pickup_location: str | None = Field(default=None, max_length=500)
+    has_learner_licence: bool | None = None
 
 
 class EnquiryCreated(BaseModel):

@@ -5,6 +5,7 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import (
+    ARRAY,
     CheckConstraint,
     Enum,
     ForeignKey,
@@ -39,6 +40,11 @@ class SessionStatus(StrEnum):
     NO_SHOW = "NO_SHOW"
 
 
+class PickupMode(StrEnum):
+    HOME = "HOME"
+    SCHOOL = "SCHOOL"
+
+
 class RtoStatus(StrEnum):
     DOCUMENTS_PENDING = "DOCUMENTS_PENDING"
     WAITING = "WAITING"
@@ -65,6 +71,10 @@ class Lesson(Base):
             "(status = 'CANCELLED') = (cancelled_at IS NOT NULL)",
             name="cancellation_recorded",
         ),
+        CheckConstraint(
+            "(pickup_mode = 'HOME') = (pickup_address IS NOT NULL)",
+            name="home_pickup_has_address",
+        ),
         # Both columns, so a lesson cannot use up another learner's quota.
         ForeignKeyConstraint(
             ["enrollment_id", "learner_id"],
@@ -84,6 +94,11 @@ class Lesson(Base):
     status: Mapped[SessionStatus] = mapped_column(
         session_status_enum, server_default="BOOKED"
     )
+    pickup_mode: Mapped[PickupMode] = mapped_column(
+        Enum(PickupMode, name="pickup_mode"), server_default="SCHOOL"
+    )
+    # Copied from the learner when booked, so a later move does not change it.
+    pickup_address: Mapped[str | None] = mapped_column(String(500))
     cancelled_at: Mapped[datetime | None]
     # NULL when the system cancelled, not a person.
     cancelled_by_user_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
@@ -123,6 +138,150 @@ class SimulatorSession(Base):
     )
     created_at: Mapped[CreatedAt]
     updated_at: Mapped[UpdatedAt]
+
+
+class SimulatorResult(Base):
+    __tablename__ = "simulator_results"
+
+    id: Mapped[UuidPk]
+    simulator_session_id: Mapped[UUID] = mapped_column(
+        ForeignKey("simulator_sessions.id"), unique=True
+    )
+    # {exercise: score from 0 to 100}
+    scores: Mapped[dict[str, int]] = mapped_column(JSONB)
+    # The learner and linked parents can read this.
+    feedback: Mapped[str | None] = mapped_column(Text)
+    recorded_by_user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[CreatedAt]
+    updated_at: Mapped[UpdatedAt]
+
+    @property
+    def average_score(self) -> float:
+        return round(sum(self.scores.values()) / len(self.scores), 2)
+
+
+class AttendanceType(StrEnum):
+    LESSON = "LESSON"
+    SIMULATOR = "SIMULATOR"
+    THEORY_CLASS = "THEORY_CLASS"
+
+
+class AttendanceStatus(StrEnum):
+    PRESENT = "PRESENT"
+    ABSENT = "ABSENT"
+
+
+class TrainingAttendance(Base):
+    """A lesson or simulator session has a reservation; a theory class only has a day."""
+
+    __tablename__ = "training_attendance"
+    __table_args__ = (
+        CheckConstraint(
+            "(session_type = 'THEORY_CLASS') = (reservation_id IS NULL)",
+            name="only_theory_without_reservation",
+        ),
+        UniqueConstraint("reservation_id"),
+        Index(
+            "uq_training_attendance_theory_day",
+            "learner_id",
+            "session_date",
+            unique=True,
+            postgresql_where=text("reservation_id IS NULL"),
+        ),
+    )
+
+    id: Mapped[UuidPk]
+    learner_id: Mapped[UUID] = mapped_column(ForeignKey("learners.id"), index=True)
+    session_type: Mapped[AttendanceType] = mapped_column(
+        Enum(AttendanceType, name="attendance_type")
+    )
+    reservation_id: Mapped[UUID | None] = mapped_column(ForeignKey("reservations.id"))
+    # The day in school time.
+    session_date: Mapped[date]
+    status: Mapped[AttendanceStatus] = mapped_column(
+        Enum(AttendanceStatus, name="attendance_status")
+    )
+    # The learner and linked parents can read this.
+    reason: Mapped[str | None] = mapped_column(Text)
+    marked_by_user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[CreatedAt]
+    updated_at: Mapped[UpdatedAt]
+
+
+class TheoryQuestion(Base):
+    __tablename__ = "theory_questions"
+    __table_args__ = (
+        CheckConstraint(
+            "cardinality(options) BETWEEN 2 AND 6"
+            " AND correct_option >= 0 AND correct_option < cardinality(options)",
+            name="answer_is_an_option",
+        ),
+    )
+
+    id: Mapped[UuidPk]
+    question: Mapped[str] = mapped_column(String(500), unique=True)
+    topic: Mapped[str] = mapped_column(String(100), index=True)
+    options: Mapped[list[str]] = mapped_column(ARRAY(String(200)))
+    # Position in `options`, from 0. Never sent to a learner before they submit.
+    correct_option: Mapped[int]
+    explanation: Mapped[str | None] = mapped_column(Text)
+    # An inactive question stays in old exams but cannot be put in a new one.
+    is_active: Mapped[bool] = mapped_column(server_default=text("true"))
+    created_at: Mapped[CreatedAt]
+    updated_at: Mapped[UpdatedAt]
+
+
+class TheoryExam(Base):
+    """A practice test. It can be taken any number of times."""
+
+    __tablename__ = "theory_exams"
+    __table_args__ = (
+        CheckConstraint(
+            "duration_min > 0 AND pass_percent BETWEEN 1 AND 100", name="limits"
+        ),
+    )
+
+    id: Mapped[UuidPk]
+    title: Mapped[str] = mapped_column(String(200), unique=True)
+    duration_min: Mapped[int]
+    pass_percent: Mapped[int]
+    created_at: Mapped[CreatedAt]
+
+
+class TheoryExamQuestion(Base):
+    __tablename__ = "theory_exam_questions"
+    __table_args__ = (UniqueConstraint("exam_id", "position"),)
+
+    exam_id: Mapped[UUID] = mapped_column(
+        ForeignKey("theory_exams.id"), primary_key=True
+    )
+    question_id: Mapped[UUID] = mapped_column(
+        ForeignKey("theory_questions.id"), primary_key=True
+    )
+    position: Mapped[int]
+
+
+class TheoryAttempt(Base):
+    """The score is a mock test attempt, so it counts towards test readiness."""
+
+    __tablename__ = "theory_attempts"
+    __table_args__ = (
+        CheckConstraint(
+            "(mock_test_attempt_id IS NULL) = (answers IS NULL)",
+            name="answers_with_score",
+        ),
+    )
+
+    id: Mapped[UuidPk]
+    exam_id: Mapped[UUID] = mapped_column(ForeignKey("theory_exams.id"))
+    learner_id: Mapped[UUID] = mapped_column(ForeignKey("learners.id"), index=True)
+    started_at: Mapped[CreatedAt]
+    expires_at: Mapped[datetime]
+    mock_test_attempt_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("mock_test_attempts.id"), unique=True
+    )
+    # Questions as they were when marked, so a later edit does not change old results.
+    answers: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB(none_as_null=True))
 
 
 class MockTestAttempt(Base):

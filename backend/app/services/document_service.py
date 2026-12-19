@@ -10,7 +10,13 @@ from sqlalchemy.orm import Session
 
 from app.core.exceptions import AppException
 from app.integrations.storage.base import DocumentStorage, ObjectMetadata, StorageError
-from app.models import AuditEvent, Learner, LearnerDocument, User
+from app.models import (
+    AuditEvent,
+    Learner,
+    LearnerDocument,
+    SignatureConsent,
+    User,
+)
 from app.models.identity import UserRole
 from app.models.onboarding import (
     DocumentType,
@@ -18,6 +24,7 @@ from app.models.onboarding import (
     VerificationStatus,
 )
 from app.schemas.document import DocumentOut
+from app.services.events import record
 
 logger = logging.getLogger(__name__)
 MAX_DOCUMENT_SIZE = 10 * 1024 * 1024
@@ -246,9 +253,9 @@ def read_local_signed_document(
         ) from exc
 
 
-def assert_signature_consent_target(
-    db: Session, actor: User, learner_id: UUID
-) -> None:
+def capture_signature_consent(
+    db: Session, actor: User, learner_id: UUID, purpose: str, document_id: UUID | None
+) -> SignatureConsent:
     learner = _accessible_learner(db, actor, learner_id, upload=True)
     if learner.status is not LearnerStatus.ENROLLED:
         raise AppException(
@@ -256,11 +263,29 @@ def assert_signature_consent_target(
             "Consent can only be captured after enrollment conversion.",
             code="DOCUMENT_UPLOAD_NOT_ALLOWED",
         )
-    raise AppException(
-        503,
-        "E-signature consent cannot be recorded until consent fields and a consent model are added to the database.",
-        code="CONSENT_SCHEMA_UNAVAILABLE",
+    if document_id is not None:
+        document = db.get(LearnerDocument, document_id)
+        if (
+            document is None
+            or document.learner_id != learner.id
+            or document.document_type is not DocumentType.E_SIGNATURE
+        ):
+            raise AppException(
+                404, "Signature document not found.", code="DOCUMENT_NOT_FOUND"
+            )
+        if document.status is VerificationStatus.REJECTED:
+            raise AppException(409, "This signature was rejected. Upload a new one.")
+    consent = SignatureConsent(
+        learner_id=learner.id,
+        document_id=document_id,
+        purpose=purpose,
+        captured_by_user_id=actor.id,
     )
+    db.add(consent)
+    db.flush()
+    record(db, actor, "signature_consent.captured", consent, {"purpose": purpose})
+    db.commit()
+    return consent
 
 
 def document_out(

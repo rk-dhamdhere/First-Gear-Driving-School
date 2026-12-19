@@ -233,5 +233,6 @@ def test_workflows_call_endpoints_that_exist_and_hold_no_credentials() -> None:
         "lesson-reminders",
         "lesson-summaries",
         "licence-alerts",
+        "vehicle-reminders",
         "waitlist-offers",
     }

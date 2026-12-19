@@ -21,7 +21,7 @@ from app.schemas.rto_cases import (
     TestResult,
 )
 from app.services.automation import SCHOOL_TIMEZONE
-from app.services.events import record
+from app.services.events import record, tell
 from app.services.policies import (
     calculate_licence_eligibility_date,
     get_licence_validity_status,
@@ -186,7 +186,7 @@ def record_result(
         raise AppException(409, "The test has not started yet.")
     # After a failure, book_rto_duty takes a new test while the licence is valid.
     case.status = RtoStatus.PASSED if body.passed else RtoStatus.FAILED
-    record(
+    audit_id = record(
         db,
         user,
         "rto_case.result_recorded",
@@ -194,5 +194,6 @@ def record_result(
         # The case points to its latest test only, so the audit row keeps this one.
         {"passed": body.passed, "reservation_id": str(reservation.id)},
     )
+    tell(db, audit_id, learner, "rto_passed" if body.passed else "rto_failed")
     db.commit()
     return _out(case)

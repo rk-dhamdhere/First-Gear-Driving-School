@@ -5,7 +5,7 @@ from uuid import UUID
 from pydantic import AwareDatetime, BaseModel, Field, StringConstraints, model_validator
 
 from app.models.scheduling import ReservationType
-from app.models.training import LessonType, SessionStatus
+from app.models.training import LessonType, PickupMode, SessionStatus
 from app.schemas.common import OrmModel
 
 # Turnaround after each lesson: the car must reach the next pick-up.
@@ -20,11 +20,21 @@ class LessonCreate(BaseModel):
     vehicle_id: UUID
     instructor_id: UUID
     start_at: AwareDatetime
-    travel_buffer_min: Buffer = 15
+    pickup_mode: PickupMode = PickupMode.SCHOOL
+    # For HOME only. Left out, it is the learner's saved pickup location.
+    pickup_address: Reason | None = None
+    # Left out, it follows the pickup. Only staff can set it.
+    travel_buffer_min: Buffer | None = None
     # None books the trial lesson.
     enrollment_id: UUID | None = None
     # Paid on top of the package instead of using its quota. Staff only.
     extra: bool = False
+
+    @model_validator(mode="after")
+    def check(self) -> Self:
+        if self.pickup_address and self.pickup_mode != PickupMode.HOME:
+            raise ValueError("pickup_address is only for pickup_mode HOME.")
+        return self
 
 
 class RtoDutyCreate(BaseModel):
@@ -113,6 +123,8 @@ class LessonOut(OrmModel):
     enrollment_id: UUID | None
     lesson_type: LessonType
     status: SessionStatus
+    pickup_mode: PickupMode
+    pickup_address: str | None
     cancelled_at: datetime | None
     cancellation_reason: str | None
     quota_deducted: bool

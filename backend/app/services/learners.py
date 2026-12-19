@@ -34,6 +34,7 @@ def new_enrollment(learner_id: UUID, package: Package) -> Enrollment:
         includes_theory_classes=package.includes_theory_classes,
         includes_home_pickup=package.includes_home_pickup,
         includes_licence_help=package.includes_licence_help,
+        includes_govt_fee=package.includes_govt_fee,
     )
 
 

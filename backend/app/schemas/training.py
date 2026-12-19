@@ -1,10 +1,12 @@
-from datetime import datetime
-from typing import Literal
+from datetime import date, datetime
+from typing import Annotated, Literal, Self
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
-from app.schemas.common import OrmModel
+from app.models.training import AttendanceStatus, AttendanceType
+from app.schemas.common import Name, OrmModel
+from app.schemas.reservations import Reason
 
 
 class SkillPerformance(BaseModel):
@@ -73,3 +75,49 @@ class TrainingHistoryItem(BaseModel):
     end_at: datetime
     skill_ratings: dict[str, int]
     public_note: str | None
+
+
+class AttendanceCreate(BaseModel):
+    """A lesson or simulator session by its booking; a theory class by learner and day."""
+
+    booking_id: UUID | None = None
+    learner_id: UUID | None = None
+    session_date: date | None = None
+    status: AttendanceStatus
+    # The learner and linked parents can read this.
+    reason: Reason | None = None
+
+    @model_validator(mode="after")
+    def check(self) -> Self:
+        missing = [self.learner_id, self.session_date].count(None)
+        if missing != (0 if self.booking_id is None else 2):
+            raise ValueError("Send booking_id, or learner_id with session_date.")
+        return self
+
+
+class AttendanceOut(OrmModel):
+    id: UUID
+    learner_id: UUID
+    session_type: AttendanceType
+    reservation_id: UUID | None
+    session_date: date
+    status: AttendanceStatus
+    reason: str | None
+    updated_at: datetime
+
+
+class SimulatorResultIn(BaseModel):
+    # {exercise: score}
+    scores: dict[Name, Annotated[int, Field(ge=0, le=100)]] = Field(
+        min_length=1, max_length=30
+    )
+    feedback: Reason | None = None
+
+
+class SimulatorResultOut(OrmModel):
+    id: UUID
+    simulator_session_id: UUID
+    scores: dict[str, int]
+    average_score: float
+    feedback: str | None
+    updated_at: datetime

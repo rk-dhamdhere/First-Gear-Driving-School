@@ -9,7 +9,15 @@ from sqlalchemy import func, select, text, update
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session
 
-from app.db.seed import PACKAGES, seed_packages, seed_sample_fleet
+from app.db.seed import (
+    LEARNERS,
+    PACKAGES,
+    QUESTIONS,
+    seed_packages,
+    seed_sample_fleet,
+    seed_sample_learners,
+    seed_sample_theory,
+)
 from app.models import (
     Enrollment,
     Instructor,
@@ -18,6 +26,7 @@ from app.models import (
     Package,
     Reservation,
     Simulator,
+    TheoryExamQuestion,
     Vehicle,
 )
 from app.models.scheduling import ReservationType
@@ -106,6 +115,16 @@ def test_sample_fleet_seed_is_idempotent(db: Session) -> None:
     seed_sample_fleet(db)
 
     assert seed_sample_fleet(db) == 0
+
+
+def test_sample_learners_and_theory_seeds_are_idempotent(db: Session) -> None:
+    seed_packages(db)
+
+    assert seed_sample_learners(db) == len(LEARNERS)
+    assert seed_sample_theory(db) == len(QUESTIONS)
+    assert (seed_sample_learners(db), seed_sample_theory(db)) == (0, 0)
+    linked = select(func.count()).select_from(TheoryExamQuestion)
+    assert db.scalar(linked) == len(QUESTIONS)
 
 
 # (resource under test, first booking, second booking); each pair shares only that resource.

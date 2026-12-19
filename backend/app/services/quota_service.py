@@ -60,8 +60,13 @@ def get_enrollment_quota(db: Session, enrollment_id: UUID) -> EnrollmentQuota:
             func.count(
                 case(
                     (
-                        (Lesson.status == SessionStatus.CANCELLED)
-                        & Lesson.quota_deducted.is_(True),
+                        Lesson.quota_deducted
+                        | (
+                            (Lesson.status == SessionStatus.NO_SHOW)
+                            & Lesson.lesson_type.in_(
+                                (LessonType.COURSE, LessonType.REFRESHER)
+                            )
+                        ),
                         1,
                     )
                 )

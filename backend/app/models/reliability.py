@@ -135,6 +135,18 @@ class Notification(Base):
     updated_at: Mapped[UpdatedAt]
 
 
+class NotificationPreference(Base):
+    """Only optional messages can be muted. No row means everything is on."""
+
+    __tablename__ = "notification_preferences"
+
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    lesson_reminders: Mapped[bool] = mapped_column(server_default=text("true"))
+    progress_updates: Mapped[bool] = mapped_column(server_default=text("true"))
+    created_at: Mapped[CreatedAt]
+    updated_at: Mapped[UpdatedAt]
+
+
 class InternalNotification(Base):
     """Role-visible in-app notification centre item."""
 

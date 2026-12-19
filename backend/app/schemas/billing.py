@@ -5,7 +5,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, model_validator
 
-from app.models.finance import PaymentMethod
+from app.models.finance import InvoiceKind, PaymentMethod
 from app.schemas.common import Name, OrmModel
 from app.schemas.reservations import Reason
 
@@ -19,6 +19,8 @@ class Once(BaseModel):
 
 class InvoiceCreate(Once):
     enrollment_id: UUID
+    # COURSE bills the agreed price. EXTRA is owed on top of it, such as extra lessons.
+    kind: InvoiceKind = InvoiceKind.COURSE
     # Before GST, which is added on top of this amount only.
     school_fee_amount: Money
     # Passed on to the government without GST. Always stated, even when 0.
@@ -57,6 +59,7 @@ class AdjustmentCreate(Once):
 class InvoiceOut(OrmModel):
     id: UUID
     enrollment_id: UUID
+    kind: InvoiceKind
     invoice_number: str
     school_fee_amount: Decimal
     gst_amount: Decimal

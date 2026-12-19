@@ -25,6 +25,7 @@ _PATCHABLE = {
     "includes_theory_classes",
     "includes_home_pickup",
     "includes_licence_help",
+    "includes_govt_fee",
     "is_active",
 }
 _NON_NULLABLE = {
@@ -38,6 +39,7 @@ _NON_NULLABLE = {
     "includes_theory_classes",
     "includes_home_pickup",
     "includes_licence_help",
+    "includes_govt_fee",
     "is_active",
 }
 

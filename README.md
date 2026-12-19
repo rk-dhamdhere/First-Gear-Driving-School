@@ -325,7 +325,7 @@ erDiagram
     }
 ```
 
-Not drawn: `otp_sessions`, `audit_events`, `outbox_events`, `notifications`, `payroll_runs`, `instructor_time_entries`, `mock_test_attempts` and the Phase 4 tables.
+Not drawn: `otp_sessions`, `audit_events`, `outbox_events`, `notifications`, `payroll_runs`, `instructor_time_entries`, `mock_test_attempts`, the theory, attendance, simulator result, consent and preference tables, and the Phase 4 tables.
 
 ### Lifecycles (validated server-side)
 
@@ -479,26 +479,23 @@ gitGraph
 
 | Area | Status |
 | :--- | :--- |
-| Database | Built: 40 tables with migrations |
+| Database | Built: 48 tables with migrations |
 | Backend | Built, except the parts listed below |
-| Automation (n8n) | 6 workflows ready to import; not yet tested with a real WhatsApp account |
+| Automation (n8n) | 7 workflows ready to import; not yet tested with a real WhatsApp account |
 | Frontend | Not started in this repository |
 
 | Phase | Covers | Backend status |
 | :--- | :--- | :--- |
 | **1. Foundation** | Login and roles, packages, onboarding, document vault, audit events | Done |
-| **2. Core operations** | Bookings, buffers, simulator slots, scorecards, RTO dates, invoices and payments, KPI exports | Done, except payroll, shift hours and recurring lessons |
-| **3. Automation** | Follow-ups, reminders, licence alerts, breakdown SOS, waitlist | Done, except service and insurance reminders |
+| **2. Core operations** | Bookings, buffers, simulator slots, scorecards, RTO dates, invoices and payments, KPI exports | Done, except shift hours and parts of payroll |
+| **3. Automation** | Follow-ups, reminders, licence alerts, breakdown SOS, waitlist | Done |
 | **4. Differentiators** | Readiness score, proof of lesson, digital passport, simulated GPS and impact alerts, fleet health, sandbox payment links | Done |
 
 **Not built yet**
 
 - The frontend
-- Payroll, shift hours and recurring lessons
-- API endpoints to record mock tests and traffic fines (their tables exist)
-- In-app notifications: they can be read, but nothing creates them yet
-- Service and insurance reminders
-- Blocking a broken-down vehicle: it can still be booked until its status is changed
+- Shift hours: an instructor's shift is stored, but slots do not follow it because its hours are not decided
+- Payroll beyond hourly lesson pay (fixed salary, overtime, deductions, marking a run as paid)
 
 ### 🎬 Demo story
 

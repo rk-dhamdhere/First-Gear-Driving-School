@@ -30,6 +30,7 @@ from app.models import (
     Learner,
     Lesson,
     Notification,
+    NotificationPreference,
     OtpSession,
     OutboxEvent,
     Reservation,
@@ -43,7 +44,7 @@ from app.models.reliability import (
 )
 from app.models.training import SessionStatus
 from app.schemas.automation import ClaimResponse, DeliveryOutcome
-from app.services.messages import MESSAGES
+from app.services.messages import MESSAGES, OPTIONAL
 from app.services.policies import follow_up_stop_reason
 
 logger = get_logger(__name__)
@@ -70,7 +71,15 @@ def notify(
     key: str,
     **refs: UUID | str,
 ) -> Notification | None:
-    """Queue one WhatsApp message. Returns None if this key was queued before."""
+    """Queue one WhatsApp message.
+
+    Returns None if this key was queued before or the recipient switched it off.
+    """
+    if preference := OPTIONAL.get(template):
+        user_id = recipient.id if isinstance(recipient, User) else recipient.user_id
+        chosen = db.get(NotificationPreference, user_id) if user_id else None
+        if chosen and not getattr(chosen, preference):
+            return None
     event_id = db.scalar(
         insert(OutboxEvent)
         .values(

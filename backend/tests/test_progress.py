@@ -107,6 +107,13 @@ def test_rto_case_runs_from_documents_to_a_pass_after_one_failure(
         hold_test(db, case, hours_ago)
         answer = case.result(passed)
         assert answer.json()["status"] == ("PASSED" if passed else "FAILED")
+        told = select(Notification.body).where(
+            Notification.learner_id == desk.learner.id,
+            Notification.idempotency_key.startswith(
+                "rto_passed" if passed else "rto_failed"
+            ),
+        )
+        assert len(db.scalars(told).all()) == 1
 
     assert case.licence(today()).status_code == 409
     assert book_test(desk, next_wednesday()).status_code == 409

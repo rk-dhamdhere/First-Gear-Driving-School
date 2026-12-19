@@ -1,0 +1,81 @@
+{
+  "id": "fgVehicleReminders",
+  "name": "FirstGear: Vehicle paper reminders",
+  "nodes": [
+    {
+      "id": "read-me",
+      "name": "Read me",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -300
+      ],
+      "parameters": {
+        "content": "## Vehicle paper reminders\nTells officers and owners when the insurance, PUC or service of a vehicle is due: within 30 days, within 7 days, and on the day.\n\nRuns twice a day so a short outage does not lose a day. Each reminder is still sent once.",
+        "height": 220,
+        "width": 420
+      }
+    },
+    {
+      "id": "morning-and-noon",
+      "name": "Morning and noon",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9,12 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "queue-vehicle-reminders",
+      "name": "Queue vehicle reminders",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:8000/api/v1/automation/jobs/vehicle-reminders",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "connections": {
+    "Morning and noon": {
+      "main": [
+        [
+          {
+            "node": "Queue vehicle reminders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata"
+  }
+}

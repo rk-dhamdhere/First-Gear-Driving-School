@@ -1,4 +1,4 @@
-"""Add the FirstGear packages, plus a sample fleet in development.
+"""Add the FirstGear packages, plus sample data in development.
 
 Safe to repeat: python -m app.db.seed
 """
@@ -13,10 +13,21 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.db.base import Base
 from app.db.session import SessionLocal
-from app.models import Instructor, Package, Simulator, User, Vehicle
+from app.models import (
+    Instructor,
+    Learner,
+    Package,
+    Simulator,
+    TheoryExam,
+    TheoryExamQuestion,
+    TheoryQuestion,
+    User,
+    Vehicle,
+)
 from app.models.identity import UserRole
-from app.models.onboarding import VehicleType
+from app.models.onboarding import LearnerStatus, VehicleType
 from app.models.scheduling import Gender, ShiftType
+from app.services.learners import new_enrollment
 
 PACKAGES = [
     {
@@ -97,6 +108,46 @@ INSTRUCTORS = [
     ("Sample Instructor 9", Gender.MALE, 260, ShiftType.SPLIT, [2, 5]),
     ("Sample Instructor 10", Gender.MALE, 260, ShiftType.SPLIT, [3, 6]),
 ]
+
+
+# name, pickup point, package (None for an enquiry), vehicle, wants a woman instructor
+LEARNERS = [
+    ("Sample Learner 1", "Kothrud Depot, Pune", "CAR_LEARNER", VehicleType.CAR, True),
+    ("Sample Learner 2", "Baner Road, Pune", "CAR_LICENCE", VehicleType.CAR, False),
+    ("Sample Learner 3", "FC Road, Pune", "TWO_WHEELER", VehicleType.SCOOTER, True),
+    ("Sample Learner 4", "Viman Nagar, Pune", "REFRESHER", VehicleType.CAR, False),
+    ("Sample Learner 5", "Hadapsar, Pune", None, VehicleType.CAR, False),
+    ("Sample Learner 6", "Aundh, Pune", None, VehicleType.SCOOTER, True),
+]
+
+THEORY_EXAM = "Sample practice test"
+# topic, question, options, position of the right one
+QUESTIONS = [
+    ("Road signs", "What does a red eight-sided sign mean?",
+     ["Slow down", "Stop", "Give way", "No parking"], 1),
+    ("Road signs", "What does a red-bordered triangle pointing up usually show?",
+     ["A warning", "An order", "A parking place", "A hospital"], 0),
+    ("Road signs", "What does a round blue sign with a white arrow mean?",
+     ["No entry", "A warning of a bend", "You must go that way", "A one-day rule"], 2),
+    ("Traffic lights", "What must you do at a steady red light?",
+     ["Stop before the stop line", "Go if the road is clear", "Sound the horn",
+      "Speed up"], 0),
+    ("Traffic lights", "What does a steady amber light after green tell you?",
+     ["Speed up", "Stop if you safely can", "Turn left only", "Nothing"], 1),
+    ("Right of way", "An ambulance with its siren on is behind you. What do you do?",
+     ["Race ahead of it", "Stop in the middle", "Move aside and let it pass",
+      "Ignore it"], 2),
+    ("Right of way", "Who goes first at a zebra crossing without lights?",
+     ["The faster vehicle", "The pedestrian on the crossing", "The larger vehicle",
+      "The vehicle on the left"], 1),
+    ("Safety", "On which side of the road do vehicles keep in India?",
+     ["Left", "Right", "Either", "The middle"], 0),
+    ("Safety", "Who must wear a seat belt in the front of a car?",
+     ["Only the driver", "Only the passenger", "Nobody in a city",
+      "The driver and the passenger"], 3),
+    ("Safety", "May you hold a phone to your ear while you drive?",
+     ["Yes, at low speed", "Yes, at night", "No", "Yes, for short calls"], 2),
+]  # fmt: skip
 
 
 def _sample_vehicle(
@@ -187,9 +238,74 @@ def seed_sample_fleet(db: Session) -> int:
     )
 
 
+def seed_sample_learners(db: Session) -> int:
+    """Made-up learners with a login each, at pickup points in Pune. Seed packages first."""
+    added = 0
+    for number, (name, pickup, code, vehicle, wants_woman) in enumerate(LEARNERS, 1):
+        # Never a real number: see seed_sample_fleet.
+        phone = f"+910000000{200 + number}"
+        user_id = db.scalar(
+            insert(User)
+            .values(full_name=name, phone=phone, role=UserRole.LEARNER)
+            .on_conflict_do_nothing(index_elements=["phone"])
+            .returning(User.id)
+        )
+        # A learner has no unique key, so the login decides whether they were added before.
+        if user_id is None:
+            continue
+        learner = Learner(
+            user_id=user_id,
+            full_name=name,
+            phone=phone,
+            vehicle_pref=vehicle,
+            wants_woman_instructor=wants_woman,
+            pickup_location=pickup,
+            status=LearnerStatus.ENROLLED if code else LearnerStatus.ENQUIRY,
+        )
+        db.add(learner)
+        db.flush()
+        if code:
+            package = db.scalars(select(Package).where(Package.code == code)).one()
+            db.add(new_enrollment(learner.id, package))
+        added += 1
+    db.flush()
+    return added
+
+
+def seed_sample_theory(db: Session) -> int:
+    """A practice test made of sample questions. The school should replace them."""
+    added = _insert_new(
+        db,
+        TheoryQuestion,
+        [
+            {"topic": topic, "question": text, "options": options, "correct_option": right}
+            for topic, text, options, right in QUESTIONS
+        ],
+        "question",
+    )
+    exam_id = db.scalar(
+        insert(TheoryExam)
+        .values(title=THEORY_EXAM, duration_min=15, pass_percent=60)
+        .on_conflict_do_nothing(index_elements=["title"])
+        .returning(TheoryExam.id)
+    )
+    if exam_id is not None:
+        ids = dict(
+            db.execute(select(TheoryQuestion.question, TheoryQuestion.id)).all()
+        )
+        db.add_all(
+            TheoryExamQuestion(exam_id=exam_id, question_id=ids[row[1]], position=n)
+            for n, row in enumerate(QUESTIONS)
+        )
+        db.flush()
+    return added
+
+
 if __name__ == "__main__":
     with SessionLocal.begin() as session:
         count = seed_packages(session)
         print(f"Packages added: {count}, already present: {len(PACKAGES) - count}")
         if settings.environment == "development":
             print(f"Sample fleet rows added: {seed_sample_fleet(session)}")
+            print(f"Sample learners added: {seed_sample_learners(session)}")
+            print(f"Sample theory questions added: {seed_sample_theory(session)}")

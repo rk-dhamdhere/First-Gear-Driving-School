@@ -36,6 +36,7 @@ from app.models import (
 from app.models.fleet import ImpactOutcome
 from app.models.identity import UserRole
 from app.models.onboarding import LearnerStatus
+from app.models.scheduling import VehicleStatus
 from app.models.reliability import (
     FollowUpStep,
     FollowUpStopReason,
@@ -336,11 +337,38 @@ def run_lesson_summaries(db: Session, now: datetime) -> int:
     return queued
 
 
+def run_vehicle_reminders(db: Session, now: datetime) -> int:
+    """Tell the office a month before, a week before, and when a date has passed."""
+    today = now.astimezone(SCHOOL_TIMEZONE).date()
+    staff = _active_staff(db)
+    queued = 0
+    for vehicle in db.scalars(
+        select(Vehicle).where(Vehicle.status != VehicleStatus.RETIRED)
+    ).all():
+        for paper, due in (
+            ("insurance", vehicle.insurance_due_date),
+            ("PUC certificate", vehicle.puc_due_date),
+            ("service", vehicle.service_due_date),
+        ):
+            if due is None or (due - today).days > 30:
+                continue
+            # The date is in the key, so the next renewal gets its own reminders.
+            stage = next(days for days in (0, 7, 30) if (due - today).days <= days)
+            key = f"vehicle-due:{vehicle.id}:{paper}:{due}:{stage}"
+            params = {"vehicle": vehicle.name, "paper": paper, "due": _day(due)}
+            for user in staff:
+                queued += bool(
+                    notify(db, user, "vehicle_due_staff", params, f"{key}:{user.id}")
+                )
+    return queued
+
+
 class Job(StrEnum):
     ENQUIRY_FOLLOW_UPS = "enquiry-follow-ups"
     LICENCE_ALERTS = "licence-alerts"
     LESSON_REMINDERS = "lesson-reminders"
     LESSON_SUMMARIES = "lesson-summaries"
+    VEHICLE_REMINDERS = "vehicle-reminders"
 
 
 JOBS: dict[Job, Callable[[Session, datetime], int]] = {
@@ -348,6 +376,7 @@ JOBS: dict[Job, Callable[[Session, datetime], int]] = {
     Job.LICENCE_ALERTS: run_licence_alerts,
     Job.LESSON_REMINDERS: run_lesson_reminders,
     Job.LESSON_SUMMARIES: run_lesson_summaries,
+    Job.VEHICLE_REMINDERS: run_vehicle_reminders,
 }
 
 

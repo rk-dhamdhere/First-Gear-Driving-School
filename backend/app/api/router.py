@@ -1,5 +1,6 @@
 from fastapi import APIRouter
 
+from app.api.v1.endpoints.attendance import router as attendance_router
 from app.api.v1.endpoints.auth import router as auth_router
 from app.api.v1.endpoints.automation import router as automation_router
 from app.api.v1.endpoints.automation import staff_router as automation_staff_router
@@ -26,6 +27,7 @@ from app.api.v1.endpoints.reservations import router as reservations_router
 from app.api.v1.endpoints.rto_cases import router as rto_cases_router
 from app.api.v1.endpoints.scorecards import router as scorecards_router
 from app.api.v1.endpoints.waitlist import router as waitlist_router
+from app.api.v1.endpoints.theory import router as theory_router
 from app.api.v1.endpoints.training import router as training_router
 from app.api.v1.endpoints.advanced import router as advanced_router
 
@@ -42,6 +44,8 @@ api_router.include_router(waitlist_router)
 api_router.include_router(rto_cases_router)
 api_router.include_router(scorecards_router)
 api_router.include_router(training_router)
+api_router.include_router(attendance_router)
+api_router.include_router(theory_router)
 api_router.include_router(billing_router)
 api_router.include_router(finance_router)
 api_router.include_router(enquiries_router)

@@ -306,3 +306,45 @@ def test_online_overpayment_is_recorded_and_staff_are_told(
     assert till.pay("0.01").status_code == 409
     assert till.adjust({"id": payment.id}, str(-excess)).status_code == 201
     assert till.billing().json()["due"] == "0.00"
+
+
+def test_extras_are_owed_on_top_whenever_they_are_invoiced(till: Till) -> None:
+    agreed = till.desk.enrollment.agreed_price
+    extra = till.invoice("450.00", 0, kind="EXTRA").json()
+    assert (extra["kind"], extra["total_amount"]) == ("EXTRA", "531.00")
+    assert till.billing().json()["due"] == str(agreed + 531)
+
+    gst = Decimal(till.invoice(str(agreed), 0).json()["gst_amount"])
+    assert till.billing().json()["due"] == str(agreed + gst + 531)
+    assert till.invoice("450.00", 0).status_code == 409
+    assert till.pay(str(agreed + gst + 531)).status_code == 201
+    assert till.pay("0.01").status_code == 409
+
+
+def test_a_price_that_includes_the_government_fee_is_not_charged_twice(
+    till: Till, db: Session
+) -> None:
+    enrollment = till.desk.enrollment
+    enrollment.agreed_price, enrollment.includes_govt_fee = Decimal("10500.00"), True
+    db.commit()
+
+    assert till.invoice("9500.01", "1000.00").status_code == 409
+    invoice = till.invoice("9500.00", "1000.00").json()
+
+    # GST is on the school's share only, and the fee is inside the 10,500.
+    assert (invoice["gst_amount"], invoice["total_amount"]) == ("1710.00", "12210.00")
+    assert till.billing().json()["due"] == "12210.00"
+
+
+def test_payments_settle_the_oldest_invoice_first(till: Till) -> None:
+    first = till.invoice("1000.00", 0).json()["id"]  # 1180 with GST.
+    second = till.invoice("450.00", 0, kind="EXTRA").json()["id"]  # 531 with GST.
+    till.pay("1200.00")
+
+    def shown(invoice_id: str) -> tuple[str, str]:
+        url = f"{API}/invoices/{invoice_id}"
+        row = till.desk.api.get(url, headers=auth(till.desk.user)).json()
+        return row["amount_paid"], row["balance_due"]
+
+    assert shown(first) == ("1180.00", "0.00")
+    assert shown(second) == ("20.00", "511.00")

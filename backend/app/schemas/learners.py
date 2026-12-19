@@ -16,6 +16,8 @@ class LearnerCreate(BaseModel):
     vehicle_pref: VehicleType | None = None
     wants_woman_instructor: bool = False
     pickup_location: Address | None = None
+    # None when the learner was not asked.
+    has_learner_licence: bool | None = None
 
 
 class LearnerUpdate(BaseModel):
@@ -26,6 +28,7 @@ class LearnerUpdate(BaseModel):
     vehicle_pref: VehicleType | None = None
     wants_woman_instructor: bool = None
     pickup_location: Address | None = None
+    has_learner_licence: bool | None = None
     status: LearnerStatus = None
 
 
@@ -38,6 +41,7 @@ class LearnerOut(OrmModel):
     vehicle_pref: VehicleType | None
     wants_woman_instructor: bool
     pickup_location: str | None
+    has_learner_licence: bool | None
     created_at: datetime
 
 

@@ -168,8 +168,8 @@ def test_revenue_keeps_refunds_dues_and_government_fees_apart(
     assert money(
         revenue, "school_fees_invoiced", "gst_invoiced", "government_fees_invoiced"
     ) == [1000, 180, 350]
-    # 1530 + 118 - 450. The other learner's advance of 500 does not reduce it.
-    assert Decimal(revenue["outstanding"]) == 1198
+    # Like their bills: 7500 + 350 - 450, and 3500 - 500, also for what is not invoiced.
+    assert Decimal(revenue["outstanding"]) == 10400
     names = {
         package.id: package.code for package in db.scalars(select(Package)).all()
     }

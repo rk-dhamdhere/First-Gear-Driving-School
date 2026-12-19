@@ -30,6 +30,7 @@ class EnrollmentOut(BaseModel):
     includes_theory_classes: bool
     includes_home_pickup: bool
     includes_licence_help: bool
+    includes_govt_fee: bool
     created_at: datetime
     updated_at: datetime
 

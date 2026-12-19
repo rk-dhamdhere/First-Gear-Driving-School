@@ -24,6 +24,13 @@ class PaymentMethod(StrEnum):
     UPI = "UPI"
 
 
+class InvoiceKind(StrEnum):
+    # The package itself: all of these together are part of the agreed price.
+    COURSE = "COURSE"
+    # Anything on top of the package, such as extra lessons.
+    EXTRA = "EXTRA"
+
+
 class PayrollStatus(StrEnum):
     DRAFT = "DRAFT"
     APPROVED = "APPROVED"
@@ -43,6 +50,9 @@ class Invoice(Base):
     id: Mapped[UuidPk]
     enrollment_id: Mapped[UUID] = mapped_column(
         ForeignKey("enrollments.id"), index=True
+    )
+    kind: Mapped[InvoiceKind] = mapped_column(
+        Enum(InvoiceKind, name="invoice_kind"), server_default="COURSE"
     )
     invoice_number: Mapped[str] = mapped_column(String(50), unique=True)
     school_fee_amount: Mapped[Decimal] = mapped_column(Numeric(10, 2))

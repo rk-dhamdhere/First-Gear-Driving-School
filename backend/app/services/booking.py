@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from app.core.exceptions import AppException
 from app.core.config import settings
 from app.models import (
+    BreakdownIncident,
     Enrollment,
     Instructor,
     Lesson,
@@ -112,6 +113,12 @@ def _is_off(weekly_off_days: list[int], start: datetime) -> bool:
     return start.astimezone(SCHOOL_TIMEZONE).isoweekday() in weekly_off_days
 
 
+# Out of use until the office resolves the breakdown.
+BROKEN_DOWN = select(BreakdownIncident.vehicle_id).where(
+    BreakdownIncident.resolved_at.is_(None)
+)
+
+
 def _check_simulator(db: Session, booking: Booking) -> None:
     simulator = db.get(Simulator, booking.simulator_id)
     if simulator is None:
@@ -127,6 +134,8 @@ def _check_car_and_instructor(db: Session, booking: Booking) -> None:
         raise AppException(404, "Vehicle or instructor not found.")
     if vehicle.status != VehicleStatus.ACTIVE:
         conflict(db, booking, "This vehicle is out of service.")
+    if db.scalar(BROKEN_DOWN.where(BreakdownIncident.vehicle_id == vehicle.id).limit(1)):
+        conflict(db, booking, "This vehicle has an open breakdown.")
     if not db.get_one(User, instructor.user_id).is_active:
         conflict(db, booking, "This instructor is not available.")
     if _is_off(instructor.weekly_off_days, booking.start_at):
@@ -203,7 +212,9 @@ def _candidates(
         ids = db.scalars(select(Simulator.id).where(Simulator.is_active))
         pools = {"simulator_id": list(ids)}
     else:
-        vehicles = select(Vehicle.id).where(Vehicle.status == VehicleStatus.ACTIVE)
+        vehicles = select(Vehicle.id).where(
+            Vehicle.status == VehicleStatus.ACTIVE, Vehicle.id.not_in(BROKEN_DOWN)
+        )
         vehicle_type = booking.vehicle_type
         if booking.vehicle_id:
             vehicle_type = db.get_one(Vehicle, booking.vehicle_id).vehicle_type

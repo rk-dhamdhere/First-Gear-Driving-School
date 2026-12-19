@@ -26,10 +26,9 @@ guarantee globally unique IDs.
 There are no installment schedules, due dates, allocations from payments to
 invoices/installments, invoice status, invoice line items, quantity/unit price,
 branch details, or private invoice-document references. Billing totals are
-available per learner/enrollment; invoices can be listed and retrieved, but
-individual invoice balances cannot be allocated safely when an enrollment has
-multiple invoices. The detail endpoint returns 503 in that case rather than
-misstating a balance. No overdue-installment endpoint is exposed.
+available per learner/enrollment. With several invoices on one enrollment, the
+detail endpoint counts payments towards the oldest invoice first, because no
+allocation is stored. No overdue-installment endpoint is exposed.
 
 Recommended: add invoice items and due/status fields; installment plan and
 installment rows; allocation rows linking payments to invoices/installments;

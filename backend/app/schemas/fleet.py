@@ -129,3 +129,35 @@ class InstructorOut(OrmModel):
 class SimulatorOut(OrmModel):
     id: UUID
     name: str
+
+
+class FineCreate(OrmModel):
+    vehicle_id: UUID
+    challan_number: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)
+    ]
+    violation_at: AwareDatetime
+    description: RequiredText
+    amount: Money
+
+
+class FineUpdate(OrmModel):
+    """Only the fields sent are changed."""
+
+    # When nobody had the vehicle booked at that time. None clears it.
+    instructor_id: UUID | None = None
+    # None marks it unpaid again.
+    paid_at: AwareDatetime | None = None
+
+
+class FineOut(OrmModel):
+    id: UUID
+    vehicle_id: UUID
+    challan_number: str
+    violation_at: datetime
+    description: str
+    amount: Decimal
+    # Who had the vehicle at that time, if it was booked.
+    reservation_id: UUID | None
+    instructor_id: UUID | None
+    paid_at: datetime | None

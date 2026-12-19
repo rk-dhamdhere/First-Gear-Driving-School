@@ -7,7 +7,7 @@ from io import StringIO
 from typing import Any
 
 from fpdf import FPDF
-from sqlalchemy import Uuid, func, select, union_all
+from sqlalchemy import ColumnElement, Uuid, case, func, select
 from sqlalchemy.orm import Session
 
 from app.models import (
@@ -22,6 +22,7 @@ from app.models import (
     RtoCase,
     Vehicle,
 )
+from app.models.finance import InvoiceKind
 from app.models.onboarding import LearnerStatus
 from app.models.scheduling import VehicleStatus
 from app.schemas.kpis import (
@@ -83,26 +84,59 @@ def _courses(db: Session, start_at: datetime, end_at: datetime) -> list[CourseIn
     return courses
 
 
+def enrollment_balance(end_at: datetime | None = None) -> ColumnElement[Decimal]:
+    """What one enrollment still owes: the only definition, for bills and KPIs."""
+
+    def total(amount: Any, at: Any, *where: Any, join: Any = None) -> Any:
+        rows = select(func.coalesce(func.sum(amount), 0)).where(*where)
+        if join is not None:
+            rows = rows.join(*join)
+        if end_at is not None:
+            rows = rows.where(at < end_at)
+        return rows.correlate(Enrollment).scalar_subquery()
+
+    def invoiced(amount: Any, kind: InvoiceKind) -> Any:
+        return total(
+            amount,
+            Invoice.issued_at,
+            Invoice.enrollment_id == Enrollment.id,
+            Invoice.kind == kind,
+        )
+
+    school = Invoice.school_fee_amount + Invoice.gst_amount
+    government = Invoice.govt_licence_fee_amount
+    course = invoiced(school, InvoiceKind.COURSE)
+    licence = invoiced(government, InvoiceKind.COURSE)
+    extras = invoiced(school + government, InvoiceKind.EXTRA)
+    paid = total(
+        Payment.amount, Payment.paid_at, Payment.enrollment_id == Enrollment.id
+    )
+    adjusted = total(
+        PaymentAdjustment.amount,
+        PaymentAdjustment.created_at,
+        Payment.enrollment_id == Enrollment.id,
+        join=(Payment, Payment.id == PaymentAdjustment.adjusts_payment_id),
+    )
+    # Invoices can cover part of the course, so the agreed price stays payable. GST can
+    # take them past it. Extras always come on top.
+    agreed = Enrollment.agreed_price
+    payable = case(
+        (Enrollment.includes_govt_fee, func.greatest(agreed, course + licence)),
+        else_=func.greatest(agreed, course) + licence,
+    )
+    return payable + extras - paid - adjusted
+
+
 def outstanding_dues(db: Session, end_at: datetime) -> Decimal:
     """Per learner, like their bill, so one learner's advance hides no other's debt."""
-    total = (
-        Invoice.school_fee_amount + Invoice.gst_amount + Invoice.govt_licence_fee_amount
+    balances = (
+        select(Enrollment.learner_id, enrollment_balance(end_at).label("balance"))
+        .where(Enrollment.created_at < end_at)
+        .subquery()
     )
-    ledger = union_all(
-        select(Enrollment.learner_id, total.label("amount"))
-        .join(Invoice, Invoice.enrollment_id == Enrollment.id)
-        .where(Invoice.issued_at < end_at),
-        select(Enrollment.learner_id, -Payment.amount)
-        .join(Payment, Payment.enrollment_id == Enrollment.id)
-        .where(Payment.paid_at < end_at),
-        select(Enrollment.learner_id, -PaymentAdjustment.amount)
-        .join(Payment, Payment.enrollment_id == Enrollment.id)
-        .join(PaymentAdjustment, PaymentAdjustment.adjusts_payment_id == Payment.id)
-        .where(PaymentAdjustment.created_at < end_at),
-    ).subquery()
-    due = func.sum(ledger.c.amount)
+    due = func.sum(balances.c.balance)
     owed = (
-        select(due.label("due")).group_by(ledger.c.learner_id).having(due > 0)
+        select(due.label("due")).group_by(balances.c.learner_id).having(due > 0)
     ).subquery()
     return db.scalar(select(func.sum(owed.c.due))) or ZERO
 

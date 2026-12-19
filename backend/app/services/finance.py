@@ -42,7 +42,7 @@ from app.schemas.finance import (
     ReconciliationItem,
     ReceiptOut,
 )
-from app.services.kpis import outstanding_dues
+from app.services.kpis import enrollment_balance, outstanding_dues
 
 MONEY = Decimal("0.01")
 SCHOOL_TZ = ZoneInfo(settings.school_timezone)
@@ -298,36 +298,9 @@ def _money(db: Session, statement: Any) -> Decimal:
 
 
 def current_enrollment_balance(db: Session, enrollment: Enrollment) -> Decimal:
-    course, government = db.execute(
-        select(
-            func.coalesce(func.sum(Invoice.school_fee_amount + Invoice.gst_amount), 0),
-            func.coalesce(func.sum(Invoice.govt_licence_fee_amount), 0),
-        ).where(Invoice.enrollment_id == enrollment.id)
-    ).one()
-    # Invoices can cover part of the course, so the agreed price stays payable. They pass
-    # it through GST and extra lessons. Government fees are never part of it.
-    # shortcut: an extra invoiced before the course is payable only once invoices pass the
-    # agreed price, give invoices a type if that order becomes common.
-    payable = max(enrollment.agreed_price, course) + government
-    payments = db.scalars(
-        select(Payment).where(Payment.enrollment_id == enrollment.id)
-    ).all()
-    received = sum(
-        (
-            payment.amount
-            + Decimal(
-                db.scalar(
-                    select(func.coalesce(func.sum(PaymentAdjustment.amount), 0)).where(
-                        PaymentAdjustment.adjusts_payment_id == payment.id
-                    )
-                )
-                or 0
-            )
-            for payment in payments
-        ),
-        Decimal("0.00"),
-    )
-    return (payable - received).quantize(MONEY)
+    return db.scalar(
+        select(enrollment_balance()).where(Enrollment.id == enrollment.id)
+    ).quantize(MONEY)
 
 
 def financial_analytics(

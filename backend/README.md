@@ -149,7 +149,7 @@ The package and enrollment endpoints use existing database tables. Package confi
 
 Documents are stored outside PostgreSQL. The development adapter is opt-in via `DOCUMENT_STORAGE_BACKEND=local` and only runs when `ENVIRONMENT=development`. Production must explicitly configure a private S3-compatible bucket. Uploads accept PDF, JPEG, and PNG files up to 10 MiB. Document access is limited to owners, officers, and the learner who owns the profile; parents and instructors are denied.
 
-Some Phase 4 requirements are blocked by database-owned schema gaps: the full entitlement snapshot, verified licence document types and expiry metadata, rejection reason columns, and explicit e-signature consent persistence. The service reports consent persistence as unavailable instead of treating it as successful. Staff check the driving licence before a refresher enrollment. See the [API contract](docs/API_CONTRACT.md), [database requirements](docs/DATABASE_REQUIREMENTS.md), [backend workflow](docs/BACKEND_WORKFLOW.md), and [implementation status](docs/IMPLEMENTATION_STATUS.md).
+Some Phase 4 requirements are blocked by database-owned schema gaps: the full entitlement snapshot, verified licence document types and expiry metadata, and rejection reason columns. Staff check the driving licence before a refresher enrollment. See the [API contract](docs/API_CONTRACT.md), [database requirements](docs/DATABASE_REQUIREMENTS.md), [backend workflow](docs/BACKEND_WORKFLOW.md), and [implementation status](docs/IMPLEMENTATION_STATUS.md).
 
 Default packages are seeded only by the explicit seed command; application startup does not create production package rows. Coordinate seed execution and database changes with the database owner.
 
@@ -186,6 +186,28 @@ All paths start with `/api/v1`. Field details are in the Swagger UI.
 - **Not available:** `cost_per_km`, `km_logged` and `health_score` are null when the records behind them are missing. Show "N/A".
 - **Payment links:** sandbox only. The API does not call the gateway: create a UPI-only link in its test dashboard, with the returned `id` as `reference_id` (Razorpay) or `link_id` (Cashfree). A webhook stays off until `RAZORPAY_TEST_WEBHOOK_SECRET` or `CASHFREE_TEST_CLIENT_SECRET` is set, and always in production.
 
+## Training, booking choices and fines (migration 0009)
+
+All paths start with `/api/v1`. "Family" is the learner, and a parent with the learner's consent.
+
+| What | Endpoints | Who |
+| :--- | :--- | :--- |
+| Theory exams | `/theory/questions`, `/theory/exams` | Staff manage them; learners see active exams without the answers |
+| | `POST /theory/exams/{id}/start`, `/theory/attempts/{id}/submit` | The learner |
+| Attendance | `POST /training/attendance`, `GET /learners/{id}/attendance` | Staff and the assigned instructor record; the family reads |
+| Simulator results | `/simulator/bookings/{id}/results` | Staff and the assigned instructor record; the family reads |
+| Recurring lessons | `POST /learners/{id}/lessons/recurring` | As for a single lesson |
+| Traffic fines | `POST` and `GET /fleet/fines`, `PATCH /fleet/fines/{id}` | Officers and owners |
+
+- **Recurring lessons:** 5 days in a row at the same time, or none. The refusal names the day that does not fit.
+- **Pickup:** `pickup_mode` is `SCHOOL` (default) or `HOME`. `HOME` uses `pickup_address` or the learner's saved location, needs a package with home pickup, and keeps 30 minutes free afterwards instead of 15. Only staff can set `travel_buffer_min`.
+- **Slot filters:** `free-slots` and `availability` accept `vehicle_type`, `vehicle_id`, `instructor_id`, `wants_woman_instructor` and `pickup_mode`. Booking still follows the learner's saved woman-instructor choice.
+- **Absence:** a `NO_SHOW` lesson uses up one lesson of the package.
+- **Fines:** the instructor who had the vehicle booked at that time is filled in. Without a booking it stays empty for staff to fill in.
+- **Breakdowns:** a vehicle with an open breakdown cannot be booked until it is resolved.
+- **Government fee:** it is billed on top of the package price. Set `includes_govt_fee` on a package whose price already covers it; new enrollments copy the setting.
+- **Sample data:** in development, `python -m app.db.seed` also adds 6 sample learners with pickup points and a sample theory test. It can be run again safely.
+
 ## Phase 11 and 12: automation and advanced integration
 
 Notification reads, unread counts, read/all acknowledgement operations, notification
@@ -194,8 +216,8 @@ role-authorized dashboard/search views, explainable scheduling suggestions,
 operational alerts, and liveness/readiness/integration health are available through
 `/api/v1`.
 
-Notification preferences and persisted notification templates require database-owned
-tables and are reported as HTTP 503 rather than stored in memory or fabricated.
+Users can mute optional messages through `GET` and `PUT /notifications/preferences`.
+Messages about bookings, payments and safety are always sent.
 Production WebSocket delivery requires a shared multi-instance event broker; the
 authenticated `/ws/notifications` connection currently supplies a session-aware
 connection endpoint without claiming broker-backed fan-out. Its first message must be

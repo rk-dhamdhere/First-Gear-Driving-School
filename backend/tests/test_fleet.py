@@ -1,5 +1,6 @@
 """Vehicle records, replacing a broken-down car, and in-app notifications."""
 
+from datetime import UTC, date, datetime, timedelta
 from uuid import uuid4
 
 import pytest
@@ -7,9 +8,15 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import AuditEvent, BreakdownIncident, InternalNotification
+from app.models import (
+    AuditEvent,
+    BreakdownIncident,
+    InternalNotification,
+    Notification,
+)
 from app.models.identity import UserRole
 from app.models.onboarding import VehicleType
+from app.services.automation import run_vehicle_reminders
 from tests.conftest import add_learner, add_user, auth
 from tests.test_reservations import (
     API,
@@ -170,3 +177,70 @@ def test_notifications_are_shown_only_to_their_audience(
     assert done["read_at"] and done["acknowledged_at"]
     unread = api.get(url, params={"unread_only": True}, headers=auth(user))
     assert unread.json() == []
+
+
+def test_a_fine_is_traced_to_whoever_had_the_vehicle(
+    desk: Desk, db: Session  # noqa: F811
+) -> None:
+    at = datetime.now(UTC) - timedelta(days=1)
+    lesson = desk.direct(at)
+    url = f"{API}/fleet/fines"
+
+    def fine(when: datetime, **body):
+        body = {
+            "vehicle_id": str(desk.car.id),
+            "challan_number": uuid4().hex,
+            "violation_at": when.isoformat(),
+            "description": "Red light",
+            "amount": "500.00",
+        } | body
+        return desk.api.post(url, json=body, headers=desk.headers)
+
+    traced = fine(at + timedelta(minutes=10))
+    assert traced.status_code == 201, traced.text
+    row = traced.json()
+    assert row["reservation_id"] == lesson
+    assert row["instructor_id"] == str(desk.instructor.id)
+    again = fine(at, challan_number=row["challan_number"])
+    assert again.status_code == 409
+    assert fine(datetime.now(UTC) + timedelta(days=1)).status_code == 422
+
+    unknown = fine(at - timedelta(hours=5)).json()
+    assert (unknown["reservation_id"], unknown["instructor_id"]) == (None, None)
+    change = {"instructor_id": str(desk.instructor.id), "paid_at": at.isoformat()}
+    edited = desk.api.patch(
+        f"{url}/{unknown['id']}", json=change, headers=desk.headers
+    ).json()
+    assert edited["instructor_id"] == str(desk.instructor.id) and edited["paid_at"]
+    unpaid = {"vehicle_id": str(desk.car.id), "unpaid_only": True}
+    rows = desk.api.get(url, params=unpaid, headers=desk.headers).json()
+    assert [r["id"] for r in rows] == [row["id"]]
+    for role in (UserRole.INSTRUCTOR, UserRole.LEARNER):
+        headers = auth(add_user(db, role))
+        assert desk.api.get(url, headers=headers).status_code == 403
+
+
+def test_the_office_is_reminded_once_per_stage_of_each_paper(db: Session) -> None:
+    owner = add_user(db, UserRole.OWNER)
+    car = add_vehicle(db)
+    car.insurance_due_date = date(2031, 3, 31)
+    car.puc_due_date = date(2032, 1, 1)
+    db.commit()
+
+    def reminded(day: date) -> int:
+        noon = datetime(day.year, day.month, day.day, 6, 30, tzinfo=UTC)
+        run_vehicle_reminders(db, noon)
+        return len(
+            db.scalars(
+                select(Notification).where(
+                    Notification.user_id == owner.id,
+                    Notification.body.contains(car.name),
+                )
+            ).all()
+        )
+
+    counts = [
+        reminded(date(2031, month, day))
+        for month, day in ((2, 28), (3, 1), (3, 2), (3, 24), (3, 25), (3, 31), (4, 9))
+    ]
+    assert counts == [0, 1, 1, 2, 2, 3, 3]

@@ -21,6 +21,7 @@ from app.models import (
     WaitlistEntry,
     WaitlistOffer,
 )
+from app.models.training import PickupMode
 from app.schemas.reservations import LessonCreate, ReservationOut
 from app.schemas.waitlist import (
     WaitlistEntryOut,
@@ -112,6 +113,7 @@ def leave(
 )
 def accept(
     offer_id: UUID,
+    pickup_mode: PickupMode = PickupMode.SCHOOL,
     learner: Learner = Depends(learner_access(*BOOKING_ROLES)),
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
@@ -136,6 +138,7 @@ def accept(
         instructor_id=freed.instructor_id,
         start_at=freed.start_at,
         enrollment_id=entry.enrollment_id,
+        pickup_mode=pickup_mode,
     )
     # Commits the changes above with the booking, or neither if the slot is gone.
     return book_lesson(body, learner, user, db)

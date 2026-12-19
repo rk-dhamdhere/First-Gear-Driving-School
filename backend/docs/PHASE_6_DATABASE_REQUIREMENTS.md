@@ -1,5 +1,11 @@
 # Phase 6 database requirements
 
+> **Done in migration 0009**, in a simpler form: `theory_questions`, `theory_exams`,
+> `theory_exam_questions`, `theory_attempts` (answers are stored on the attempt),
+> `simulator_results` and `training_attendance`. Marks per question, difficulty, random
+> selection, attempt limits and per-learner eligibility were not added. The text below is
+> the original request.
+
 Phase 6 does not add or modify database models or migrations. The following
 existing structures support the independently implemented features:
 

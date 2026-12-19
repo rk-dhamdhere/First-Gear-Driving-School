@@ -788,3 +788,159 @@ def test_schedule_can_be_filtered_by_status_and_learner(desk: Desk) -> None:
         return [event["id"] for event in answer.json()["events"]]
 
     assert (shown("BOOKED"), shown("COMPLETED")) == ([lesson], [])
+
+
+def test_home_pickup_keeps_its_address_and_a_longer_drive(
+    desk: Desk, db: Session
+) -> None:
+    own = auth(desk.user)
+    home = {"pickup_mode": "HOME"}
+    assert desk.book(next_wednesday(8), own, **home).status_code == 422
+    desk.learner.pickup_location = "Kothrud Depot"
+    db.commit()
+
+    booked = desk.book(next_wednesday(8), own, **home).json()
+    assert booked["lesson"]["pickup_mode"] == "HOME"
+    assert booked["lesson"]["pickup_address"] == "Kothrud Depot"
+    assert booked["travel_buffer_min"] == 30
+    elsewhere = desk.book(next_wednesday(10), own, pickup_address="Office", **home)
+    assert elsewhere.json()["lesson"]["pickup_address"] == "Office"
+    school = desk.book(next_wednesday(12), own).json()
+    assert (school["travel_buffer_min"], school["lesson"]["pickup_mode"]) == (15, "SCHOOL")
+
+    # Only the office knows the route well enough to set the time.
+    assert desk.book(next_wednesday(14), own, travel_buffer_min=15).status_code == 403
+    by_staff = desk.book(next_wednesday(14), travel_buffer_min=20, **home)
+    assert by_staff.json()["travel_buffer_min"] == 20
+    assert desk.book(next_wednesday(16), pickup_address="X").status_code == 422
+    desk.enrollment.includes_home_pickup = False
+    db.commit()
+    assert desk.book(next_wednesday(16), **home).status_code == 409
+
+
+def recurring(desk: Desk, start: datetime, headers=None, **body: Any) -> Response:
+    return desk.api.post(
+        f"{API}/learners/{desk.learner.id}/lessons/recurring",
+        json={
+            "vehicle_id": str(desk.car.id),
+            "instructor_id": str(desk.instructor.id),
+            "enrollment_id": str(desk.enrollment.id),
+            "start_at": start.isoformat(),
+        }
+        | body,
+        headers=headers or desk.headers,
+    )
+
+
+def test_recurring_lessons_take_five_days_or_none(desk: Desk, db: Session) -> None:
+    def lessons() -> int:
+        return len(
+            db.scalars(select(Lesson).where(Lesson.learner_id == desk.learner.id)).all()
+        )
+
+    # Wednesday to Sunday, and Sunday is the instructor's day off.
+    refused = recurring(desk, next_wednesday(), auth(desk.user))
+    assert refused.status_code == 409
+    assert refused.json()["message"].startswith("Sun")
+    assert lessons() == 0
+
+    monday = next_wednesday() + timedelta(days=5)
+    booked = recurring(desk, monday, auth(desk.user))
+    assert booked.status_code == 201, booked.text
+    starts = [datetime.fromisoformat(row["start_at"]) for row in booked.json()]
+    assert starts == [monday + timedelta(days=day) for day in range(5)]
+    desk.enrollment.lesson_quota = 9
+    db.commit()
+    assert recurring(desk, monday + timedelta(hours=2)).status_code == 409
+    assert lessons() == 5
+    assert recurring(desk, monday, enrollment_id=None).status_code == 422
+
+
+def test_slots_can_be_filtered_by_woman_instructor_and_pickup(
+    desk: Desk, db: Session
+) -> None:
+    woman = add_instructor(db)
+    woman.gender = Gender.FEMALE
+    db.commit()
+    query = {"enrollment_id": str(desk.enrollment.id)}
+    women = set(
+        map(str, db.scalars(select(Instructor.id).where(Instructor.gender == "FEMALE")))
+    )
+    day = {"date": str(next_wednesday().date())}
+
+    for wanted in (True, False):
+        desk.learner.wants_woman_instructor = not wanted
+        db.commit()
+        asked = query | {"wants_woman_instructor": wanted}
+        slots = free_slots(desk, auth(desk.user), **asked).json()
+        same = desk.api.get(
+            f"{API}/availability", params=asked | day, headers=desk.headers
+        ).json()["data"]["available_slots"]
+        assert slots
+        assert [s["start_at"] for s in slots] == [s["start_at"] for s in same]
+        assert ({slot["instructor_id"] for slot in same} <= women) is wanted
+        assert ({slot["instructor_id"] for slot in slots} <= women) is wanted
+
+    desk.book(next_wednesday(10))
+    chosen = query | {
+        "vehicle_id": str(desk.car.id), "instructor_id": str(desk.instructor.id)
+    }  # fmt: skip
+
+    def starts(mode: str) -> list[datetime]:
+        slots = free_slots(desk, pickup_mode=mode, **chosen).json()
+        return [datetime.fromisoformat(slot["start_at"]) for slot in slots]
+
+    # 45 minutes plus 30 for the drive must end before the 10:00 lesson.
+    assert next_wednesday(9) in starts("SCHOOL")
+    assert next_wednesday(9) not in starts("HOME")
+    assert next_wednesday(8, 45) in starts("HOME")
+
+
+def test_a_refresher_is_offered_in_the_vehicle_the_learner_wants(
+    desk: Desk, db: Session
+) -> None:
+    scooter = add_vehicle(db, VehicleType.SCOOTER)
+    scooters = set(
+        map(str, db.scalars(select(Vehicle.id).where(Vehicle.vehicle_type == "SCOOTER")))
+    )
+    refresher = enroll(db, desk.learner, "REFRESHER")
+
+    slots = free_slots(
+        desk, enrollment_id=str(refresher.id), vehicle_type="SCOOTER"
+    ).json()
+
+    assert str(scooter.id) in scooters
+    assert {slot["vehicle_id"] for slot in slots} <= scooters and slots
+
+
+def test_a_broken_down_vehicle_is_not_offered_until_it_is_fixed(desk: Desk) -> None:
+    report = desk.api.post(
+        f"{API}/breakdowns",
+        json={"vehicle_id": str(desk.car.id), "description": "Flat battery"},
+        headers=desk.headers,
+    ).json()
+    query = {"enrollment_id": str(desk.enrollment.id), "vehicle_id": str(desk.car.id)}
+
+    assert desk.book(next_wednesday()).status_code == 409
+    assert free_slots(desk, **query).json() == []
+    desk.api.post(f"{API}/breakdowns/{report['id']}/resolve", headers=desk.headers)
+    assert free_slots(desk, **query).json()
+    assert desk.book(next_wednesday()).status_code == 201
+
+
+def test_an_instructor_cannot_book_through_the_general_endpoint(desk: Desk) -> None:
+    desk.book(next_wednesday(8))
+    body = {
+        "learner_id": str(desk.learner.id),
+        "vehicle_id": str(desk.car.id),
+        "instructor_id": str(desk.instructor.id),
+        "enrollment_id": str(desk.enrollment.id),
+        "start_at": next_wednesday(12).isoformat(),
+    }
+    teacher = auth(desk.db.get_one(User, desk.instructor.user_id))
+
+    def book(headers: dict[str, str]) -> int:
+        return desk.api.post(f"{API}/bookings", json=body, headers=headers).status_code
+
+    assert book(teacher) == 403
+    assert book(auth(desk.user)) == 201

@@ -115,7 +115,7 @@ Uses the enrollment record access rules above. Returns:
 }
 ```
 
-Only completed non-extra lessons reduce the included quota; only persisted `quota_deducted` cancellations reduce it otherwise. Cancelled lessons do not count as completed. Extra charges use `Decimal` and the enrollment's snapshotted extra-lesson rate. Missing enrollments return 404 `ENROLLMENT_NOT_FOUND`.
+Only completed non-extra lessons reduce the included quota; persisted `quota_deducted` cancellations and `NO_SHOW` lessons also reduce it. Cancelled lessons do not count as completed. Extra charges use `Decimal` and the enrollment's snapshotted extra-lesson rate. Missing enrollments return 404 `ENROLLMENT_NOT_FOUND`.
 
 ## Documents
 
@@ -157,7 +157,7 @@ Errors include 404 `DOCUMENT_NOT_FOUND` / `DOCUMENT_ACCESS_DENIED` and 503 `STOR
 
 ### `POST /learners/{learner_id}/signature`
 
-Request: `{"consent":true,"purpose":"Enrollment terms","document_id":"<optional UUID>"}`. Requires explicit consent and an enrolled profile. This endpoint currently returns 503 `CONSENT_SCHEMA_UNAVAILABLE`; no success is reported until consent can be persisted with learner, actor, purpose, timestamp, status, and document relationship. Uploading an `E_SIGNATURE` image alone is not consent.
+Request: `{"consent":true,"purpose":"Enrollment terms","document_id":"<optional UUID>"}`. Requires explicit consent and an enrolled profile. Returns 201 with the stored consent: learner, actor, purpose, time and document. Uploading an `E_SIGNATURE` image alone is not consent.
 
 ## Error shape
 
@@ -191,7 +191,7 @@ not represented.
 | `GET /payments` | OWNER, OFFICER | Paginated list; requires a complete date range or `learner_id`/`enrollment_id`; optional `method` filter. |
 | `GET /payments/{payment_id}` | OWNER, OFFICER, owning LEARNER or consented PARENT | Retrieve a payment and its append-only adjustments. |
 | `GET /invoices` | OWNER, OFFICER | Paginated invoice list; requires a complete date range or `learner_id`/`enrollment_id`. |
-| `GET /invoices/{invoice_id}` | OWNER, OFFICER, owning LEARNER or consented PARENT | Retrieve invoice totals and the enrollment balance where schema allocation permits. Returns 503 if multiple invoices share an enrollment because allocations are not stored. |
+| `GET /invoices/{invoice_id}` | OWNER, OFFICER, owning LEARNER or consented PARENT | Retrieve invoice totals and what is paid and due on it. Payments count towards the oldest invoice of the enrollment first. |
 | `GET /receipts/{receipt_id}` | OWNER, OFFICER, owning LEARNER or consented PARENT | Retrieve a receipt representation by payment UUID. No PDF is generated. |
 | `GET /payments/reconciliation` | OWNER, OFFICER | Paginated status of registered gateway links against signed sandbox webhook audit records. |
 
@@ -199,7 +199,11 @@ not represented.
 `POST /learners/{learner_id}/invoices` remain the write endpoints described in
 the current billing contract. Each payment is idempotent and cannot exceed the
 outstanding amount. The payable total is the larger of the agreed price and the
-invoiced school fees with GST, plus the invoiced government fees. An invoice for
+`COURSE` invoices' school fees with GST, plus all `EXTRA` invoices (extra lessons,
+with GST), plus the invoiced government fees. If the package price includes the
+government fee (`includes_govt_fee`), that fee counts towards the agreed price
+instead. The order of the invoices does not matter. `COURSE` invoices above the agreed
+price are refused with 409. The owner KPIs and exports use the same total. An invoice for
 part of the course therefore never blocks the remaining payments. Gateway webhook
 recordings are serialized on the learner row. A verified gateway payment above the
 balance is recorded in full, because the money has arrived: `due` turns negative,

@@ -81,6 +81,8 @@ class Package(Base):
     includes_theory_classes: Mapped[bool] = mapped_column(server_default=text("false"))
     includes_home_pickup: Mapped[bool] = mapped_column(server_default=text("false"))
     includes_licence_help: Mapped[bool] = mapped_column(server_default=text("false"))
+    # False: the government licence fee is charged on top of the price.
+    includes_govt_fee: Mapped[bool] = mapped_column(server_default=text("false"))
     is_active: Mapped[bool] = mapped_column(server_default=text("true"))
     created_at: Mapped[CreatedAt]
     updated_at: Mapped[UpdatedAt]
@@ -102,6 +104,8 @@ class Learner(Base):
     vehicle_pref: Mapped[VehicleType | None] = mapped_column(vehicle_type_enum)
     wants_woman_instructor: Mapped[bool] = mapped_column(server_default=text("false"))
     pickup_location: Mapped[str | None] = mapped_column(String(500))
+    # As told at the enquiry; NULL when not asked. The checked dates are on the RTO case.
+    has_learner_licence: Mapped[bool | None]
     # Stops enquiry follow-ups only; lesson and licence messages still go out.
     follow_up_opted_out_at: Mapped[datetime | None]
     created_at: Mapped[CreatedAt]
@@ -131,6 +135,21 @@ class LearnerDocument(Base):
     reviewed_by_user_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
     reviewed_at: Mapped[datetime | None]
     created_at: Mapped[CreatedAt]
+
+
+class SignatureConsent(Base):
+    """The learner agreed to `purpose`. Kept as history, never changed."""
+
+    __tablename__ = "signature_consents"
+
+    id: Mapped[UuidPk]
+    learner_id: Mapped[UUID] = mapped_column(ForeignKey("learners.id"), index=True)
+    # The drawn signature, if one was uploaded.
+    document_id: Mapped[UUID | None] = mapped_column(ForeignKey("learner_documents.id"))
+    purpose: Mapped[str] = mapped_column(String(200))
+    # The learner, or the staff member whose device was used.
+    captured_by_user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    consented_at: Mapped[CreatedAt]
 
 
 class Enrollment(Base):
@@ -163,5 +182,6 @@ class Enrollment(Base):
     includes_theory_classes: Mapped[bool]
     includes_home_pickup: Mapped[bool]
     includes_licence_help: Mapped[bool]
+    includes_govt_fee: Mapped[bool]
     created_at: Mapped[CreatedAt]
     updated_at: Mapped[UpdatedAt]

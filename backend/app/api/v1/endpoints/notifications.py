@@ -3,14 +3,16 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import AppException
 from app.db.session import get_db
 from app.dependencies.auth import get_current_user
-from app.models import InternalNotification, User
+from app.models import InternalNotification, NotificationPreference, User
 from app.models.reliability import NotificationSeverity
-from app.schemas.reliability import InternalNotificationOut
+from app.schemas.reliability import InternalNotificationOut, Preferences
+from app.services.events import record
 from app.services.messages import MESSAGES
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])
@@ -31,12 +33,32 @@ def unread_count(
     return {"unread_count": count}
 
 
-@router.get("/preferences", summary="Read notification preferences")
-def get_preferences(user: User = Depends(get_current_user)) -> dict[str, str]:
-    raise AppException(
-        503,
-        "Notification preferences are unavailable in the existing database schema.",
+@router.get("/preferences", summary="Which optional messages the user gets")
+def get_preferences(
+    user: User = Depends(get_current_user), db: Session = Depends(get_db)
+) -> Preferences:
+    row = db.get(NotificationPreference, user.id)
+    return Preferences.model_validate(row) if row else Preferences()
+
+
+@router.put("/preferences", summary="Change which optional messages the user gets")
+def update_preferences(
+    body: Preferences,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Preferences:
+    # One statement, so two requests at once cannot both insert.
+    values = body.model_dump()
+    db.execute(
+        insert(NotificationPreference)
+        .values(user_id=user.id, **values)
+        .on_conflict_do_update(
+            index_elements=["user_id"], set_={**values, "updated_at": func.now()}
+        )
     )
+    record(db, user, "notification_preferences.updated", user, values)
+    db.commit()
+    return body
 
 
 @router.get("/templates", summary="List safe notification template names")
@@ -149,13 +171,3 @@ def acknowledge(
         item.acknowledged_at = datetime.now(UTC)
     db.commit()
     return InternalNotificationOut.model_validate(item)
-
-
-@router.put("/preferences", summary="Update notification preferences")
-def update_preferences(
-    user: User = Depends(get_current_user),
-) -> dict[str, str]:
-    raise AppException(
-        503,
-        "Notification preferences are unavailable in the existing database schema.",
-    )

@@ -27,7 +27,7 @@ Implementation follows the supplied Phase 4 task and the revised architecture bl
 - Active-to-completed/cancelled status transitions, including cancellation reason auditing.
 - Quota reporting for completed lessons, cancellations, recorded deductions, extra lessons/charges, and simulator sessions. No cancellation is automatically deducted.
 - Private document upload and retrieval using S3-compatible storage or an explicitly configured development-only local adapter; MIME/signature checks; 10 MiB limit; generated object keys; authorization; verification, rejection, re-verification, audited reason, and short-lived download links.
-- Explicit API errors when storage configuration is missing, database persistence fails, or consent cannot be recorded.
+- Explicit API errors when storage configuration is missing or database persistence fails.
 - API contract, database requirements, workflow, and README documentation.
 - Validation errors return `VALIDATION_ERROR` without echoing rejected input.
 
@@ -36,7 +36,6 @@ Implementation follows the supplied Phase 4 task and the revised architecture bl
 - Enrollment package name and full cancellation-policy snapshot (feature flags are now snapshotted).
 - An automatic refresher eligibility check (staff check the licence), because no verified driving-licence type/indicator exists.
 - Document expiry, rejection-reason column, original filename/MIME/size in PostgreSQL, updated timestamp, enrollment link, and the additional requested document types.
-- Persistent e-signature consent model and fields. `POST /learners/{id}/signature` deliberately returns 503 `CONSENT_SCHEMA_UNAVAILABLE`; an image upload is not treated as consent.
 - A database partial unique index on active enrollment per learner. The service uses a learner row lock, but the schema owner must add a database-wide constraint.
 
 See [DATABASE_REQUIREMENTS.md](DATABASE_REQUIREMENTS.md) for precise additions and constraints. The listed unavailable behaviors are not represented as successful.
@@ -78,16 +77,13 @@ database-blocked.**
 ## Implemented
 
 - Enforced `Decimal` payment amounts against the remaining enrollment balance.
-  The payable total is the larger of the agreed price and the invoiced school fees
-  with GST, plus the invoiced government fees.
+  `API_CONTRACT.md` defines the payable total.
 - Serialized desk payments, invoice writes, refunds, payment-link registration,
   and gateway webhook collections on the learner row to prevent concurrent
   over-collection.
 - Paginated payment and invoice reads, learner/consented-parent authorized
-  payment and receipt retrieval, and invoice detail balances when there is one
-  invoice per enrollment.
-- Refused to invent invoice allocations when multiple invoices exist for an
-  enrollment; invoice detail returns an explicit 503 in that case.
+  payment and receipt retrieval, and invoice detail balances. With several invoices
+  per enrollment, payments count towards the oldest one first.
 - Exposed existing signed sandbox provider reconciliation, duplicate protection,
   amount discrepancy reports, and audit records for gateway collections that
   exceed the current balance. Those are recorded in full and notify OFFICER and
@@ -160,8 +156,7 @@ components are database-blocked.**
 
 # Phase 6 implementation status
 
-**Status: PARTIALLY IMPLEMENTED — schema-dependent theory, simulator-results
-and attendance features are blocked.**
+**Status: IMPLEMENTED.** Migration 0009 added the theory, simulator result and attendance tables.
 
 ## Implemented
 
@@ -174,13 +169,9 @@ and attendance features are blocked.**
 - Training history and skill performance APIs with record-level access checks.
 - Theory-history API using the existing `mock_test_attempts` model.
 - Simulator progress API using existing `simulator_sessions` completion counts.
-- Explicit 503 responses for unavailable theory, simulator-result and attendance
-  schemas instead of fake successful responses.
-
-## Missing database dependencies
-
-See `PHASE_6_DATABASE_REQUIREMENTS.md` for dedicated theory question/exam/
-attempt, simulator exercise-result and attendance structures.
+- Theory question bank, exams and timed attempts, graded by the server.
+- Simulator results with a score per exercise, and attendance for lessons, simulator sessions and
+  theory classes.
 
 # Phase 8 implementation status
 
