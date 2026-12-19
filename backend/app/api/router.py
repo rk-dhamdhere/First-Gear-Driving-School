@@ -9,6 +9,7 @@ from app.api.v1.endpoints.enquiries import router as enquiries_router
 from app.api.v1.endpoints.enrollments import router as enrollments_router
 from app.api.v1.endpoints.fleet import router as fleet_router
 from app.api.v1.endpoints.fleet_monitoring import router as fleet_monitoring_router
+from app.api.v1.endpoints.finance import router as finance_router
 from app.api.v1.endpoints.health import router as health_router
 from app.api.v1.endpoints.learners import router as learners_router
 from app.api.v1.endpoints.lesson_proofs import router as lesson_proofs_router
@@ -38,6 +39,7 @@ api_router.include_router(rto_cases_router)
 api_router.include_router(scorecards_router)
 api_router.include_router(training_router)
 api_router.include_router(billing_router)
+api_router.include_router(finance_router)
 api_router.include_router(enquiries_router)
 api_router.include_router(packages_router)
 api_router.include_router(breakdowns_router)

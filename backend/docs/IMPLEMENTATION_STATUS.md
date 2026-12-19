@@ -69,6 +69,95 @@ See [DATABASE_REQUIREMENTS.md](DATABASE_REQUIREMENTS.md) for precise additions a
 
 Phase 5 scheduling was not started.
 
+# Phase 9 — payments, fees, invoices, and transactions
+
+**Status: PARTIALLY IMPLEMENTED — registry, billing reads, balance protection, and
+sandbox reconciliation are implemented; approval/lifecycle workflows remain
+database-blocked.**
+
+## Implemented
+
+- Enforced `Decimal` payment amounts against the remaining enrollment balance.
+  Existing invoices determine the payable total; before the first invoice, the
+  enrollment's agreed-price snapshot is used.
+- Serialized desk payments, invoice writes, refunds, payment-link registration,
+  and gateway webhook collections on the learner row to prevent concurrent
+  over-collection.
+- Paginated payment and invoice reads, learner/consented-parent authorized
+  payment and receipt retrieval, and invoice detail balances when there is one
+  invoice per enrollment.
+- Refused to invent invoice allocations when multiple invoices exist for an
+  enrollment; invoice detail returns an explicit 503 in that case.
+- Exposed existing signed sandbox provider reconciliation, duplicate protection,
+  amount discrepancy reports, and audit records for gateway collections that
+  exceed the current balance.
+- Updated learner billing due to use the invoice totals or, before invoicing,
+  the agreed-price snapshot.
+- Owner-only financial reporting with timezone-aware date ranges, capped to
+  366 days; reports separate issued GST/government fees from collections and
+  adjustments.
+
+## Blocked by existing schema/integration
+
+- Installments, allocation rows, invoice due/status/line items, custom charges,
+  discounts, and scholarships.
+- Pending/failed/cancelled payment states and distinct credit/debit card methods.
+- Separate refund request, authorization, processing, and provider refund
+  confirmation. Existing signed adjustments remain immediate, audited ledger
+  adjustments and are not represented as a refund approval workflow.
+- Live gateway order creation and production webhook secrets; current adapters
+  are test-mode only and do not initiate real payments.
+- Persisting unmatched external gateway transactions or human reconciliation
+  decisions beyond audit exceptions.
+
+See `PHASE_9_10_DATABASE_REQUIREMENTS.md` for recommended schema additions and
+constraints.
+
+# Phase 10 — payroll, expenses, and analytics
+
+**Status: PARTIALLY IMPLEMENTED — verified lesson-based instructor payroll and
+available-data analytics are implemented; general expenses and broader payroll
+components are database-blocked.**
+
+## Implemented
+
+- Full-calendar-month draft payroll periods, duplicate-period prevention, and
+  idempotent generation from completed practical lessons with verified START
+  and END proof events.
+- Hourly compensation using verified elapsed time and a copied instructor-rate
+  snapshot; OWNER-only payroll review/approval and instructor self-access to
+  approved/paid compensation details.
+- Owner-only financial analytics for invoice components, gross/net collections,
+  refunds, receivables, payment-method totals, package collections, and
+  approved payroll liability.
+- Owner-only operational dashboard counts for enrollments, instructors,
+  completed/scheduled lessons, vehicle costs/downtime, and recorded RTO
+  outcomes. Zero denominators return `null`; unavailable metrics are listed,
+  not fabricated.
+
+## Blocked by existing schema
+
+- Fixed salary, theory/per-session rates, approved overtime, bonuses, deductions,
+  reimbursements, employee payroll lines, payroll payment references, and a
+  verified payroll-paid timestamp/actor.
+- General expense submission, receipt references, approvals, rejections,
+  payment states, and branch associations.
+- Net cash flow, branch analytics, historical enquiry-conversion cohorts,
+  overdue invoices, exact shift/resource utilization, and rescheduling history.
+
+## Validation
+
+- `python -m compileall -q backend\app backend\tests`: passed.
+- `python -m pytest -q -rs` from `backend`: **40 passed, 403 skipped**. All skips
+  requiring PostgreSQL report `PostgreSQL is not reachable`; database-backed
+  payment, payroll, analytics, concurrency, and prior-phase integration tests
+  therefore remain unverified in this environment.
+- OpenAPI generation with temporary local validation settings: passed; 143 API
+  paths included the payment, reconciliation, payroll, financial analytics, and
+  dashboard routes.
+- `git diff --check`: passed.
+- No model, migration, frontend, or production-data files were changed.
+
 # Phase 6 implementation status
 
 **Status: PARTIALLY IMPLEMENTED — schema-dependent theory, simulator-results

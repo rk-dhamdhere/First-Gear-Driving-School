@@ -166,3 +166,90 @@ New business-rule errors include a stable code while retaining the legacy messag
   }
 }
 ```
+
+## Phase 9 and 10: finance, payroll, and analytics
+
+The endpoints below use the existing OWNER/OFFICER/INSTRUCTOR/LEARNER/PARENT
+roles. All financial amounts are `Decimal` values serialized as decimal strings.
+All report date filters are interpreted in `Asia/Kolkata`; ranges are inclusive
+of `end_date` and are limited to 366 days. Payment entries in the current schema
+are recorded collections; pending, failed, and cancelled payment statuses are
+not represented.
+
+### Payments, invoices, and receipts
+
+| Method and path | Roles | Purpose |
+|---|---|---|
+| `GET /payments` | OWNER, OFFICER | Paginated list; requires a complete date range or `learner_id`/`enrollment_id`; optional `method` filter. |
+| `GET /payments/{payment_id}` | OWNER, OFFICER, owning LEARNER or consented PARENT | Retrieve a payment and its append-only adjustments. |
+| `GET /invoices` | OWNER, OFFICER | Paginated invoice list; requires a complete date range or `learner_id`/`enrollment_id`. |
+| `GET /invoices/{invoice_id}` | OWNER, OFFICER, owning LEARNER or consented PARENT | Retrieve invoice totals and the enrollment balance where schema allocation permits. Returns 503 if multiple invoices share an enrollment because allocations are not stored. |
+| `GET /receipts/{receipt_id}` | OWNER, OFFICER, owning LEARNER or consented PARENT | Retrieve a receipt representation by payment UUID. No PDF is generated. |
+| `GET /payments/reconciliation` | OWNER, OFFICER | Paginated status of registered gateway links against signed sandbox webhook audit records. |
+
+`POST /learners/{learner_id}/payments` and
+`POST /learners/{learner_id}/invoices` remain the write endpoints described in
+the current billing contract. Each payment is idempotent and cannot exceed the
+outstanding amount: the total invoice amount when invoices exist, otherwise the
+enrollment's agreed-price snapshot. Gateway webhook recordings are serialized on
+the learner row and cannot book a payment above the current balance. A received
+gateway payment above that balance is logged as a reconciliation exception and
+is not recorded as a collection.
+
+The existing learner `GET /billing` response keeps `invoiced` as issued invoice
+totals. Its `due` amount uses each enrollment's issued invoice total, or the
+agreed-price snapshot when no invoice exists, less net payments and adjustments.
+
+`POST /learners/{learner_id}/payments/{payment_id}/adjustments` remains the
+append-only, idempotent adjustment route. Refund adjustments are limited to the
+amount remaining on that payment. The existing schema does not support a separate
+refund request/approval/processing lifecycle; an adjustment must not be described
+as confirmation that an external refund was transferred.
+
+Gateway links remain sandbox-only. `POST /enrollments/{enrollment_id}/payment-links`
+registers a UPI link ID and `POST /webhooks/payments/{RAZORPAY|CASHFREE}` accepts
+signed callbacks only when the corresponding test secret is configured. No live
+provider order is created by the API.
+
+### Payroll
+
+| Method and path | Roles | Purpose |
+|---|---|---|
+| `POST /payroll/periods` | OWNER | Create a full-calendar-month draft period. Duplicate periods return 409. |
+| `GET /payroll/periods`, `GET /payroll/periods/{period_id}` | OWNER | List or retrieve periods and instructor breakdowns. |
+| `POST /payroll/periods/{period_id}/generate` | OWNER | Add eligible completed practical lessons to a draft using the instructor hourly-rate snapshot. Repeating generation does not duplicate entries. |
+| `POST /payroll/{payroll_id}/approve` | OWNER | Approve a draft period; approval actor and UTC timestamp are stored. |
+| `GET /payroll/employees/{employee_id}` | OWNER, matching INSTRUCTOR | Retrieve instructor compensation periods; instructors see their own approved/paid periods only. |
+
+Generated compensation is `verified START-to-END lesson duration × snapshotted
+hourly rate`, rounded to two decimal places. A practical lesson must be completed
+and have both verified proof events. Other payroll components and marking a
+payroll run as paid are not exposed because they cannot be represented safely by
+the current schema.
+
+### Analytics
+
+`GET /analytics/financial` and `GET /analytics/dashboard` are OWNER-only and
+require `start_date` and `end_date`. Financial reporting accepts `grouping=day`,
+`week`, or `month`. The dashboard combines both financial and operational
+reports. Financial reporting separates invoice totals into school fee,
+configured GST, and government licence charges; reports gross collections, net
+adjustment amount, net collections, outstanding receivables as of the selected
+end date, payment method totals, package collections, and the liability for
+approved/paid payroll periods overlapping the selected range. That payroll
+figure is not proof of disbursement.
+
+The operational dashboard reports learner/enrollment counts, observed completed
+and booked lessons, completed teaching hours, active vehicles, recorded fuel and
+maintenance costs, maintenance-block downtime, and recorded RTO outcomes. A pass
+rate is `passed / (passed + failed)` and is `null` when no outcomes exist.
+Cost per completed session is `recorded fuel + maintenance costs / completed
+lessons` and is `null` when no completed lessons exist.
+
+Unavailable metrics are listed in `unavailable_metrics`; missing values are not
+replaced by synthetic data. The revenue trend groups gross payment receipts; refunds remain separately
+reported in the period they were recorded. Package collection labels use the
+current package name. Operating expenses, net cash flow, branch analytics,
+historical enquiry conversion, overdue invoices, exact instructor/resource
+utilization, and full payroll cost are unavailable until the database
+requirements in `PHASE_9_10_DATABASE_REQUIREMENTS.md` are implemented.
