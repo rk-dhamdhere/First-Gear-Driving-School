@@ -71,6 +71,14 @@ MESSAGES = {
         "Hi {name}, welcome to FirstGear! You are enrolled in {package}."
         " Contact us to book your first lesson."
     ),
+    "payment_received": (
+        "Hi {name}, we have received your payment of Rs {amount}. Thank you!"
+        " Sign in to see your receipt."
+    ),
+    "payment_refunded": (
+        "Hi {name}, we have recorded a refund of Rs {amount} for you."
+        " Contact us with any questions."
+    ),
     "document_rejected": (
         "Hi {name}, we could not accept your {document}. Please upload it again."
     ),

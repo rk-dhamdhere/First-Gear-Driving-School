@@ -191,8 +191,38 @@ def _close_cold_enquiries(db: Session, now: datetime) -> None:
     db.flush()
 
 
+def _update_licence_statuses(db: Session, today: date) -> None:
+    """A booked test is left alone: it is never after the expiry date."""
+    cases = db.scalars(
+        select(RtoCase)
+        .where(
+            or_(
+                (RtoCase.status == RtoStatus.WAITING)
+                & (RtoCase.ll_eligibility_date <= today),
+                RtoCase.status.in_(
+                    [RtoStatus.WAITING, RtoStatus.ELIGIBLE, RtoStatus.FAILED]
+                )
+                & (RtoCase.ll_expiry_date < today),
+            )
+        )
+        .with_for_update()
+    ).all()
+    for case in cases:
+        expired = case.ll_expiry_date < today
+        case.status = RtoStatus.EXPIRED if expired else RtoStatus.ELIGIBLE
+        db.add(
+            AuditEvent(
+                action=f"rto_case.{case.status.lower()}",
+                entity_type="rto_cases",
+                entity_id=case.id,
+            )
+        )
+    db.flush()
+
+
 def run_licence_alerts(db: Session, now: datetime) -> int:
     today = now.astimezone(SCHOOL_TIMEZONE).date()
+    _update_licence_statuses(db, today)
     cases = db.execute(
         select(RtoCase, Learner)
         .join(Enrollment, Enrollment.id == RtoCase.enrollment_id)

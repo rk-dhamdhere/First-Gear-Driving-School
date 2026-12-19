@@ -1,6 +1,6 @@
 # FirstGear API
 
-Backend foundation for the FirstGear driving school management system. It provides a versioned FastAPI application, PostgreSQL connectivity infrastructure, centralized errors and logging, health checks, the database tables, phone + OTP login with role-based access, learner onboarding (documents and enrollments), booking of lessons, simulator sessions, RTO duty, maintenance and leave, and the automation API for n8n. Scorecard, RTO case and payment endpoints are not built yet.
+Backend foundation for the FirstGear driving school management system. It provides a versioned FastAPI application, PostgreSQL connectivity infrastructure, centralized errors and logging, health checks, the database tables, phone + OTP login with role-based access, learner onboarding (documents and enrollments), booking of lessons, simulator sessions, RTO duty, maintenance and leave, RTO cases, lesson scorecards, GST invoices and payments, and the automation API for n8n.
 
 ## Technology stack
 

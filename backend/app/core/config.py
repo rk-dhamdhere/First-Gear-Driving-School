@@ -1,3 +1,4 @@
+from decimal import Decimal
 from functools import lru_cache
 
 from pydantic import Field, field_validator
@@ -32,6 +33,8 @@ class Settings(BaseSettings):
     s3_access_key: str = Field(min_length=1)
     s3_secret_key: str = Field(min_length=1)
     s3_bucket: str = "firstgear-documents"
+    # Added to school fees, never to government fees. Confirm with the accountant.
+    gst_rate_percent: Decimal = Field(default=Decimal(18), ge=0, le=100)
 
     model_config = SettingsConfigDict(
         env_file=".env",

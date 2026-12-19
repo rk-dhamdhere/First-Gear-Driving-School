@@ -278,7 +278,11 @@ def book_rto_duty(
     )
     if case is None:
         raise AppException(404, "This enrollment has no RTO case.")
-    if case.status not in (RtoStatus.WAITING, RtoStatus.ELIGIBLE):
+    if case.status not in (
+        RtoStatus.WAITING,
+        RtoStatus.ELIGIBLE,
+        RtoStatus.FAILED,
+    ):
         raise AppException(409, f"A test cannot be booked while {case.status}.")
     if case.assigned_practice_vehicle_id is None:
         raise AppException(409, "Assign the learner's practice car first.")

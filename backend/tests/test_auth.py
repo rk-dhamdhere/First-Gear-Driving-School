@@ -229,6 +229,14 @@ BLOCK = {
     "start_at": SOON,
     "end_at": "2031-01-06T11:00:00+05:30",
 }
+ONCE = {"idempotency_key": ANY_ID}
+PAYMENT = ONCE | {"enrollment_id": ANY_ID, "amount": 1, "method": "CASH"}
+REFUND = ONCE | {"amount": -1, "reason": "x"}
+INVOICE = ONCE | {
+    "enrollment_id": ANY_ID,
+    "school_fee_amount": 1,
+    "govt_licence_fee_amount": 0,
+}
 STAFF_ONLY = [
     ("post", "/api/v1/learners", {"full_name": "A", "phone": "+919800000000"}),
     ("patch", LEARNER, {"full_name": "Changed"}),
@@ -238,6 +246,13 @@ STAFF_ONLY = [
     ("post", f"{LEARNER}/enrollments", {"package_id": ANY_ID}),
     ("post", f"{LEARNER}/rto-duty", RTO_DUTY),
     ("post", "/api/v1/reservations", BLOCK),
+    ("post", f"{LEARNER}/rto-cases", {"enrollment_id": ANY_ID}),
+    ("put", f"{LEARNER}/rto-cases/{ANY_ID}/licence", {"issue_date": "2031-01-06"}),
+    ("put", f"{LEARNER}/rto-cases/{ANY_ID}/practice-car", {"vehicle_id": ANY_ID}),
+    ("post", f"{LEARNER}/rto-cases/{ANY_ID}/result", {"passed": True}),
+    ("post", f"{LEARNER}/invoices", INVOICE),
+    ("post", f"{LEARNER}/payments", PAYMENT),
+    ("post", f"{LEARNER}/payments/{ANY_ID}/adjustments", REFUND),
 ]
 
 
