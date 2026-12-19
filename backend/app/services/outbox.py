@@ -48,6 +48,7 @@ from app.services.policies import follow_up_stop_reason
 
 logger = get_logger(__name__)
 
+MESSAGE_EVENT = "notification.requested"
 MAX_ATTEMPTS = 5
 # Times the timeout, this stays under the 2-minute timeout of the n8n node that calls it.
 BATCH_SIZE = 20
@@ -73,7 +74,7 @@ def notify(
     event_id = db.scalar(
         insert(OutboxEvent)
         .values(
-            event_type="notification.requested",
+            event_type=MESSAGE_EVENT,
             payload={
                 "template": template,
                 "params": params,
@@ -131,6 +132,8 @@ def dispatch_due(db: Session, now: datetime | None = None) -> int:
     due = db.scalars(
         select(OutboxEvent)
         .where(
+            # Any other kind has no message: n8n cannot send it.
+            OutboxEvent.event_type == MESSAGE_EVENT,
             OutboxEvent.status == OutboxStatus.PENDING,
             OutboxEvent.next_retry_at <= now,
         )

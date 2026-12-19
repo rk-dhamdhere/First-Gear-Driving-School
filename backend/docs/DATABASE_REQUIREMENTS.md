@@ -25,7 +25,7 @@ The database branch now adds `includes_road_signs`, `includes_theory_classes`, `
 
 ### Refresher eligibility
 
-The learner/document schema has no verified driving-licence document type or explicit licence-holder eligibility indicator. Add a verified licence record/type and the fields/relationship required to check refresher eligibility at enrollment time. Until then, the API returns `503 REFRESHER_ELIGIBILITY_UNAVAILABLE`.
+The learner/document schema has no verified driving-licence document type or explicit licence-holder eligibility indicator. Add a verified licence record/type and the fields/relationship required to check refresher eligibility at enrollment time. Until then, staff check the licence before they enroll the learner.
 
 ### Enrollment concurrency
 

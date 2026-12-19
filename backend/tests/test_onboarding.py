@@ -1,5 +1,6 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 from uuid import UUID, uuid4
 
@@ -8,7 +9,10 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.api.v1.endpoints.documents import document_storage
 from app.db.seed import seed_sample_fleet
+from app.integrations.storage.local import LocalDocumentStorage
+from app.main import app
 from app.models import (
     AuditEvent,
     Enrollment,
@@ -325,3 +329,69 @@ def test_records_stay_hidden_from_people_they_do_not_belong_to(
     reservation.is_active = False
     db.commit()
     assert status(assigned.user_id) == 403
+
+
+def test_staff_enroll_a_licence_holder_in_the_refresher(
+    api: TestClient, db: Session, officer: dict[str, str]
+) -> None:
+    learner = add_learner(db)
+    refresher = db.scalar(select(Package.id).where(Package.code == "REFRESHER"))
+    url = "/api/v1/enrollments"
+    body = {"package_id": str(refresher)}
+    assert api.post(url, json=body, headers=officer).status_code == 422
+
+    created = api.post(url, json=body | {"learner_id": str(learner.id)}, headers=officer)
+
+    assert created.status_code == 201
+    assert messages(db, learner_id=learner.id) == ["enrolled"]
+
+
+def test_enrollment_and_quota_are_open_to_the_family_only(
+    api: TestClient, db: Session, officer: dict[str, str]
+) -> None:
+    learner = add_learner(db, add_user(db, UserRole.LEARNER))
+    parent, stranger = add_user(db, UserRole.PARENT), add_user(db, UserRole.PARENT)
+    db.add(
+        ParentLearnerLink(
+            parent_user_id=parent.id,
+            learner_id=learner.id,
+            consent_granted_by_learner=True,
+            consent_timestamp=datetime.now(UTC),
+        )
+    )
+    db.commit()
+    created = api.post(
+        f"{LEARNERS}/{learner.id}/enrollments", json=car_package(db), headers=officer
+    )
+    url = f"/api/v1/enrollments/{created.json()['id']}"
+
+    for path in (url, f"{url}/quota"):
+        assert api.get(path, headers=auth(parent)).status_code == 200
+        assert api.get(path, headers=auth(stranger)).status_code == 404
+
+
+def test_document_sent_through_the_api_is_asked_for_again_when_rejected(
+    api: TestClient, db: Session, officer: dict[str, str], tmp_path: Path
+) -> None:
+    storage = LocalDocumentStorage(tmp_path, "test-secret")
+    app.dependency_overrides[document_storage] = lambda: storage
+    # Still an enquiry: documents are collected once, from the first contact.
+    learner = add_learner(db)
+    try:
+        sent = api.post(
+            "/api/v1/documents/upload",
+            data={"learner_id": str(learner.id), "document_type": "PHOTO"},
+            files={"file": ("me.png", b"\x89PNG\r\n\x1a\n", "image/png")},
+            headers=officer,
+        )
+        assert sent.status_code == 201
+        rejected = api.post(
+            f"/api/v1/documents/{sent.json()['id']}/reject",
+            json={"reason": "Too dark"},
+            headers=officer,
+        )
+    finally:
+        app.dependency_overrides.clear()
+
+    assert rejected.json()["status"] == "REJECTED"
+    assert messages(db, learner_id=learner.id) == ["document_rejected"]

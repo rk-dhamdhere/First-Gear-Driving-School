@@ -1,12 +1,18 @@
 from uuid import UUID
 
 from fastapi import APIRouter, Depends
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import AppException
 from app.db.session import get_db
-from app.dependencies.auth import require_roles
-from app.models import User
+from app.dependencies.auth import (
+    STAFF,
+    learner_access,
+    require_roles,
+    require_staff,
+)
+from app.models import Enrollment, Learner, User
 from app.models.identity import UserRole
 from app.models.onboarding import EnrollmentStatus
 from app.schemas.enrollment import (
@@ -18,12 +24,8 @@ from app.schemas.enrollment import (
 from app.services import enrollment_service, quota_service
 
 router = APIRouter(tags=["enrollments"])
-_ENROLLMENT_READERS = (
-    UserRole.OWNER,
-    UserRole.OFFICER,
-    UserRole.INSTRUCTOR,
-    UserRole.LEARNER,
-)
+# Not instructors: an enrollment holds the price.
+_ENROLLMENT_READERS = (*STAFF, UserRole.LEARNER, UserRole.PARENT)
 
 
 @router.post(
@@ -34,11 +36,11 @@ _ENROLLMENT_READERS = (
 )
 def create_enrollment(
     body: EnrollmentCreate,
-    user: User = Depends(
-        require_roles(UserRole.OWNER, UserRole.OFFICER, UserRole.LEARNER)
-    ),
+    user: User = Depends(require_staff),
     db: Session = Depends(get_db),
 ) -> EnrollmentOut:
+    if body.learner_id is None:
+        raise AppException(422, "learner_id is required.", code="LEARNER_REQUIRED")
     enrollment = enrollment_service.create_enrollment(
         db,
         user,
@@ -92,12 +94,14 @@ def get_enrollment(
     summary="Get a learner's enrollment history",
 )
 def get_learner_enrollments(
-    learner_id: UUID,
-    user: User = Depends(require_roles(*_ENROLLMENT_READERS)),
+    learner: Learner = Depends(learner_access(*_ENROLLMENT_READERS)),
     db: Session = Depends(get_db),
 ) -> list[EnrollmentOut]:
-    enrollments = enrollment_service.get_learner_enrollments(db, user, learner_id)
-    return [EnrollmentOut.model_validate(row) for row in enrollments]
+    return db.scalars(
+        select(Enrollment)
+        .where(Enrollment.learner_id == learner.id)
+        .order_by(Enrollment.created_at.desc(), Enrollment.id)
+    ).all()
 
 
 @router.patch(

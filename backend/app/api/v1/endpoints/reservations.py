@@ -3,7 +3,7 @@ from typing import Any, NamedTuple
 from uuid import UUID
 
 from fastapi import APIRouter, Depends
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import AppException
@@ -55,6 +55,7 @@ from app.services.booking import (
     lessons_left,
 )
 from app.services.events import record, tell
+from app.services.lesson_proofs import EARLY_START
 from app.services.learners import change_status
 from app.services.policies import should_deduct_quota_for_cancellation
 
@@ -819,65 +820,73 @@ def get_booking(
     return _out(reservation, lesson)
 
 
-@router.post("/reservations/{reservation_id}/start", summary="Start a booking")
-@router.post("/bookings/{reservation_id}/start", summary="Start a booking")
+def _change_simulator_status(
+    db: Session,
+    user: User,
+    reservation_id: UUID,
+    old: SessionStatus,
+    new: SessionStatus,
+    action: str,
+) -> ReservationOut:
+    """Lessons go through /lessons/{id}/proofs, with a code or an audited exception."""
+    reservation = db.get(Reservation, reservation_id, with_for_update=True)
+    if reservation is None or not reservation.is_active:
+        raise AppException(404, "Reservation not found.")
+    session = db.scalar(
+        select(SimulatorSession).where(SimulatorSession.reservation_id == reservation_id)
+    )
+    if session is None:
+        raise AppException(
+            409, "Only a simulator session can do this. A lesson needs its proof code."
+        )
+    if session.status != old:
+        raise AppException(409, f"This session is {session.status}.")
+    if datetime.now(UTC) < reservation.start_at - EARLY_START:
+        raise AppException(409, "It is too early to start this session.")
+    session.status = new
+    record(db, user, action, reservation, _slot(reservation))
+    db.commit()
+    return _out(reservation)
+
+
+@router.post(
+    "/reservations/{reservation_id}/start", summary="Start a simulator session"
+)
+@router.post("/bookings/{reservation_id}/start", summary="Start a simulator session")
 def start_booking(
     reservation_id: UUID,
-    user: User = Depends(require_roles(*STAFF, UserRole.INSTRUCTOR)),
+    user: User = Depends(require_roles(*STAFF)),
     db: Session = Depends(get_db),
 ) -> ReservationOut:
-    reservation = db.get(Reservation, reservation_id)
-    if reservation is None or not reservation.is_active:
-        raise AppException(404, "Reservation not found.")
-    lesson = db.scalar(select(Lesson).where(Lesson.reservation_id == reservation_id))
-    session = db.scalar(
-        select(SimulatorSession).where(SimulatorSession.reservation_id == reservation_id)
+    return _change_simulator_status(
+        db,
+        user,
+        reservation_id,
+        SessionStatus.BOOKED,
+        SessionStatus.IN_PROGRESS,
+        "reservation.started",
     )
-    if user.role == UserRole.INSTRUCTOR:
-        instructor = db.scalar(select(Instructor).where(Instructor.user_id == user.id))
-        if instructor is None or reservation.instructor_id != instructor.id:
-            raise AppException(403, "You do not have access to this booking.")
-    row = lesson or session
-    if row is None:
-        raise AppException(409, "Only a lesson or simulator session can be started.")
-    if row.status != SessionStatus.BOOKED:
-        raise AppException(409, f"This booking is already {row.status}.")
-    row.status = SessionStatus.IN_PROGRESS
-    record(db, user, "reservation.started", reservation, _slot(reservation))
-    db.commit()
-    return _out(reservation, lesson)
 
 
-@router.post("/reservations/{reservation_id}/complete", summary="Complete a booking")
-@router.post("/bookings/{reservation_id}/complete", summary="Complete a booking")
+@router.post(
+    "/reservations/{reservation_id}/complete", summary="Complete a simulator session"
+)
+@router.post(
+    "/bookings/{reservation_id}/complete", summary="Complete a simulator session"
+)
 def complete_booking(
     reservation_id: UUID,
-    user: User = Depends(require_roles(*STAFF, UserRole.INSTRUCTOR)),
+    user: User = Depends(require_roles(*STAFF)),
     db: Session = Depends(get_db),
 ) -> ReservationOut:
-    reservation = db.get(Reservation, reservation_id)
-    if reservation is None or not reservation.is_active:
-        raise AppException(404, "Reservation not found.")
-    lesson = db.scalar(select(Lesson).where(Lesson.reservation_id == reservation_id))
-    session = db.scalar(
-        select(SimulatorSession).where(SimulatorSession.reservation_id == reservation_id)
+    return _change_simulator_status(
+        db,
+        user,
+        reservation_id,
+        SessionStatus.IN_PROGRESS,
+        SessionStatus.COMPLETED,
+        "reservation.completed",
     )
-    if user.role == UserRole.INSTRUCTOR:
-        instructor = db.scalar(select(Instructor).where(Instructor.user_id == user.id))
-        if instructor is None or reservation.instructor_id != instructor.id:
-            raise AppException(403, "You do not have access to this booking.")
-    row = lesson or session
-    if row is None:
-        raise AppException(409, "Only a lesson or simulator session can be completed.")
-    if row.status != SessionStatus.IN_PROGRESS:
-        raise AppException(
-            409,
-            "The booking must be in progress before it can be completed.",
-        )
-    row.status = SessionStatus.COMPLETED
-    record(db, user, "reservation.completed", reservation, _slot(reservation))
-    db.commit()
-    return _out(reservation, lesson)
 
 
 @router.patch("/reservations/{reservation_id}/reschedule", summary="Move a booking")

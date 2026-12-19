@@ -5,7 +5,7 @@
 The Phase 5 scheduling engine uses the existing reservation, vehicle, instructor,
 simulator, lesson, and RTO-duty models. It provides availability search, conflict-safe
 lesson and simulator booking, rescheduling, cancellation preview and cancellation,
-booking start/complete actions, schedule APIs, RTO-duty resource blocks, instructor
+simulator start/complete actions (lessons use the proof code), schedule APIs, RTO-duty resource blocks, instructor
 profiles/schedules, weekly-off configuration, and temporary instructor unavailability
 blocks through existing reservation records.
 
@@ -22,19 +22,19 @@ Implementation follows the supplied Phase 4 task and the revised architecture bl
 ## Implemented
 
 - Package list/detail APIs with role-based visibility, filters, sorting, pagination, Decimal prices, owner-only configuration, validation, and audit events.
-- Enrollment creation for existing learner profiles, learner-row locking, active duplicate checks, current-schema entitlement snapshots, learner conversion, pending follow-up stop, audit event, and idempotent outbox event in one transaction.
-- Enrollment retrieval and learner history with learner ownership and instructor-assignment checks.
+- Enrollment creation for existing learner profiles, learner-row locking, active duplicate checks, current-schema entitlement snapshots, learner conversion, pending follow-up stop, audit event, and the `enrolled` message in one transaction.
+- Enrollment retrieval and learner history for staff, the learner and linked parents.
 - Active-to-completed/cancelled status transitions, including cancellation reason auditing.
 - Quota reporting for completed lessons, cancellations, recorded deductions, extra lessons/charges, and simulator sessions. No cancellation is automatically deducted.
 - Private document upload and retrieval using S3-compatible storage or an explicitly configured development-only local adapter; MIME/signature checks; 10 MiB limit; generated object keys; authorization; verification, rejection, re-verification, audited reason, and short-lived download links.
-- Explicit API errors when storage configuration is missing, database persistence fails, refresher eligibility cannot be checked, or consent cannot be recorded.
+- Explicit API errors when storage configuration is missing, database persistence fails, or consent cannot be recorded.
 - API contract, database requirements, workflow, and README documentation.
 - Validation errors return `VALIDATION_ERROR` without echoing rejected input.
 
 ## Blocked by database-owned schema
 
 - Enrollment package name and full cancellation-policy snapshot (feature flags are now snapshotted).
-- Refresher eligibility, because no verified driving-licence type/indicator exists.
+- An automatic refresher eligibility check (staff check the licence), because no verified driving-licence type/indicator exists.
 - Document expiry, rejection-reason column, original filename/MIME/size in PostgreSQL, updated timestamp, enrollment link, and the additional requested document types.
 - Persistent e-signature consent model and fields. `POST /learners/{id}/signature` deliberately returns 503 `CONSENT_SCHEMA_UNAVAILABLE`; an image upload is not treated as consent.
 - A database partial unique index on active enrollment per learner. The service uses a learner row lock, but the schema owner must add a database-wide constraint.

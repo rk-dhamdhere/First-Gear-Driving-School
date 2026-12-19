@@ -5,6 +5,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field, StringConstraints
 
 from app.models.training import LessonType
+from app.schemas.common import OrmModel
 
 # Lower case, so "Parking" and "parking" stay one skill across lessons.
 Skill = Annotated[
@@ -53,7 +54,7 @@ class SessionReportIn(BaseModel):
     suggested_next_lesson: Note | None = None
 
 
-class SessionReportOut(BaseModel):
+class SessionReportOut(OrmModel):
     id: UUID
     lesson_id: UUID
     skill_ratings: dict[str, int]

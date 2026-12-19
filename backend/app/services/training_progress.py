@@ -1,8 +1,7 @@
-from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import AppException
@@ -16,7 +15,6 @@ from app.models import (
     Package,
     ReadinessScore,
     Reservation,
-    SimulatorSession,
     User,
 )
 from app.models.onboarding import EnrollmentStatus
@@ -152,7 +150,6 @@ def progress(db: Session, learner: Learner, enrollment_id: UUID | None = None) -
             "lesson_id": card.lesson_id,
             "skill_ratings": card.skill_ratings,
             "public_note": card.public_note,
-            "internal_note": card.internal_note,
             "updated_at": card.updated_at,
         }
         for card in cards

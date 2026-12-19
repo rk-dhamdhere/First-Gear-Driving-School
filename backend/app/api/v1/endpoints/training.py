@@ -1,4 +1,3 @@
-from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
@@ -15,7 +14,6 @@ from app.dependencies.auth import (
     require_roles,
 )
 from app.models import (
-    Instructor,
     Learner,
     Lesson,
     LessonScorecard,
@@ -34,7 +32,7 @@ from app.schemas.training import (
     TrainingAssessmentOut,
     TrainingHistoryItem,
 )
-from app.services.events import record, tell
+from app.services.events import record
 from app.services.training_progress import (
     active_enrollment,
     instructor_for_lesson,
@@ -43,6 +41,7 @@ from app.services.training_progress import (
 )
 
 router = APIRouter(tags=["training"])
+LOGGED_IN = [Depends(get_current_user)]
 
 
 @router.post("/training/assessments", status_code=201)
@@ -65,19 +64,13 @@ def create_assessment(
     )
     db.add(scorecard)
     db.flush()
-    audit_id = record(
+    # The lesson summaries job tells the learner.
+    record(
         db,
         user,
         "training.assessment.created",
         scorecard,
         {"lesson_id": str(lesson.id), "skill_ratings": scorecard.skill_ratings},
-    )
-    tell(
-        db,
-        audit_id,
-        db.get_one(Learner, lesson.learner_id),
-        "training_progress_updated",
-        lesson_id=str(lesson.id),
     )
     db.commit()
     return TrainingAssessmentOut.model_validate(scorecard)
@@ -179,19 +172,13 @@ def submit_session_report(
     )
     db.add(scorecard)
     db.flush()
-    audit_id = record(
+    # The lesson summaries job tells the learner.
+    record(
         db,
         user,
         "training.session_report.submitted",
         scorecard,
         {"lesson_id": str(lesson.id)},
-    )
-    tell(
-        db,
-        audit_id,
-        db.get_one(Learner, lesson.learner_id),
-        "training_progress_updated",
-        lesson_id=str(lesson.id),
     )
     db.commit()
     return SessionReportOut.model_validate(scorecard)
@@ -376,7 +363,7 @@ def simulator_progress(
     )
 
 
-@router.post("/theory/questions", status_code=503)
+@router.post("/theory/questions", status_code=503, dependencies=LOGGED_IN)
 def theory_questions_unavailable() -> None:
     raise AppException(
         503,
@@ -385,7 +372,7 @@ def theory_questions_unavailable() -> None:
     )
 
 
-@router.patch("/theory/questions/{question_id}", status_code=503)
+@router.patch("/theory/questions/{question_id}", status_code=503, dependencies=LOGGED_IN)
 def theory_question_update_unavailable(question_id: UUID) -> None:
     raise AppException(
         503,
@@ -394,7 +381,7 @@ def theory_question_update_unavailable(question_id: UUID) -> None:
     )
 
 
-@router.post("/theory/exams", status_code=503)
+@router.post("/theory/exams", status_code=503, dependencies=LOGGED_IN)
 def theory_exams_unavailable() -> None:
     raise AppException(
         503,
@@ -403,7 +390,7 @@ def theory_exams_unavailable() -> None:
     )
 
 
-@router.get("/theory/exams", status_code=503)
+@router.get("/theory/exams", status_code=503, dependencies=LOGGED_IN)
 def list_theory_exams_unavailable() -> None:
     raise AppException(
         503,
@@ -412,7 +399,7 @@ def list_theory_exams_unavailable() -> None:
     )
 
 
-@router.get("/theory/exams/{exam_id}", status_code=503)
+@router.get("/theory/exams/{exam_id}", status_code=503, dependencies=LOGGED_IN)
 def get_theory_exam_unavailable(exam_id: UUID) -> None:
     raise AppException(
         503,
@@ -421,7 +408,7 @@ def get_theory_exam_unavailable(exam_id: UUID) -> None:
     )
 
 
-@router.post("/theory/exams/{exam_id}/start", status_code=503)
+@router.post("/theory/exams/{exam_id}/start", status_code=503, dependencies=LOGGED_IN)
 def start_theory_exam_unavailable(exam_id: UUID) -> None:
     raise AppException(
         503,
@@ -430,7 +417,7 @@ def start_theory_exam_unavailable(exam_id: UUID) -> None:
     )
 
 
-@router.post("/theory/attempts/{attempt_id}/submit", status_code=503)
+@router.post("/theory/attempts/{attempt_id}/submit", status_code=503, dependencies=LOGGED_IN)
 def submit_theory_attempt_unavailable(attempt_id: UUID) -> None:
     raise AppException(
         503,
@@ -439,7 +426,7 @@ def submit_theory_attempt_unavailable(attempt_id: UUID) -> None:
     )
 
 
-@router.get("/theory/attempts/{attempt_id}/result", status_code=503)
+@router.get("/theory/attempts/{attempt_id}/result", status_code=503, dependencies=LOGGED_IN)
 def theory_attempt_result_unavailable(attempt_id: UUID) -> None:
     raise AppException(
         503,
@@ -448,7 +435,7 @@ def theory_attempt_result_unavailable(attempt_id: UUID) -> None:
     )
 
 
-@router.post("/simulator/bookings/{booking_id}/results", status_code=503)
+@router.post("/simulator/bookings/{booking_id}/results", status_code=503, dependencies=LOGGED_IN)
 def simulator_result_unavailable(booking_id: UUID) -> None:
     raise AppException(
         503,
@@ -457,7 +444,7 @@ def simulator_result_unavailable(booking_id: UUID) -> None:
     )
 
 
-@router.get("/simulator/bookings/{booking_id}/results", status_code=503)
+@router.get("/simulator/bookings/{booking_id}/results", status_code=503, dependencies=LOGGED_IN)
 def get_simulator_result_unavailable(booking_id: UUID) -> None:
     raise AppException(
         503,
@@ -466,7 +453,7 @@ def get_simulator_result_unavailable(booking_id: UUID) -> None:
     )
 
 
-@router.post("/training/attendance", status_code=503)
+@router.post("/training/attendance", status_code=503, dependencies=LOGGED_IN)
 def attendance_create_unavailable() -> None:
     raise AppException(
         503,
@@ -475,7 +462,7 @@ def attendance_create_unavailable() -> None:
     )
 
 
-@router.get("/learners/{learner_id}/attendance", status_code=503)
+@router.get("/learners/{learner_id}/attendance", status_code=503, dependencies=LOGGED_IN)
 def attendance_get_unavailable(learner_id: UUID) -> None:
     raise AppException(
         503,

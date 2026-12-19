@@ -495,7 +495,7 @@ gitGraph
 
 - The frontend
 - Payroll, shift hours and recurring lessons
-- API endpoints to record mock tests, simulator completion, fuel, vehicle service and traffic fines (their tables exist)
+- API endpoints to record mock tests, fuel, vehicle service and traffic fines (their tables exist)
 - Service and insurance reminders
 - Blocking a broken-down vehicle: it can still be booked until its status is changed
 

@@ -575,3 +575,22 @@ def test_breakdown_reaches_learners_only_after_an_officer_confirms(
     reservation.is_active = False
     db.flush()
     assert confirm(officer).status_code == 409
+
+
+def test_an_event_without_a_message_does_not_stop_the_messages(
+    db: Session, webhooks: list[httpx.Request]
+) -> None:
+    other = OutboxEvent(
+        event_type="enrollment.created",
+        payload={},
+        idempotency_key="other",
+        next_retry_at=NOW,
+        retry_count=outbox.MAX_ATTEMPTS,
+    )
+    db.add(other)
+    db.flush()
+    learner = add_enquiry(db)
+    outbox.notify(db, learner, "login_code", {"code": "******"}, "message")
+
+    assert outbox.dispatch_due(db) == 1
+    assert json.loads(webhooks[0].content)["idempotency_key"] == "message"

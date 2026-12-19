@@ -2,6 +2,7 @@ from functools import lru_cache
 from pathlib import Path
 
 import boto3
+from botocore.config import Config
 from botocore.exceptions import BotoCoreError
 
 from app.core.config import settings
@@ -35,13 +36,19 @@ def get_document_storage() -> DocumentStorage:
     if not all((bucket, region, access_key, secret_key)):
         raise StorageError("S3 document storage is not fully configured.")
     try:
-        client = boto3.client(
-            "s3",
-            region_name=region,
-            endpoint_url=endpoint_url,
-            aws_access_key_id=access_key,
-            aws_secret_access_key=secret_key,
+        client, signing_client = (
+            boto3.client(
+                "s3",
+                region_name=region,
+                endpoint_url=url,
+                aws_access_key_id=access_key,
+                aws_secret_access_key=secret_key,
+                config=Config(
+                    signature_version="s3v4", s3={"addressing_style": "path"}
+                ),
+            )
+            for url in (endpoint_url, settings.s3_endpoint_url or endpoint_url)
         )
     except (BotoCoreError, ValueError) as exc:
         raise StorageError("S3 document storage configuration is invalid.") from exc
-    return S3DocumentStorage(client, bucket)
+    return S3DocumentStorage(client, signing_client, bucket)

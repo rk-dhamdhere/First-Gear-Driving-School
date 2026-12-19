@@ -5,7 +5,6 @@ from datetime import UTC, datetime, timedelta
 from pathlib import PurePath
 from uuid import UUID, uuid4
 
-from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -73,12 +72,6 @@ def upload_document(
     content: bytes,
 ) -> tuple[LearnerDocument, ObjectMetadata]:
     learner = _accessible_learner(db, actor, learner_id, upload=True)
-    if learner.status is not LearnerStatus.ENROLLED:
-        raise AppException(
-            409,
-            "Documents can be uploaded after enrollment conversion.",
-            code="DOCUMENT_UPLOAD_NOT_ALLOWED",
-        )
     safe_filename = sanitize_filename(filename)
     checked_type = validate_file(content, content_type)
     if PurePath(safe_filename).suffix.lower() not in _EXTENSIONS[checked_type]:
@@ -131,21 +124,6 @@ def upload_document(
         ) from exc
     metadata = ObjectMetadata(safe_filename, checked_type, len(content))
     return document, metadata
-
-
-def list_learner_documents(
-    db: Session,
-    storage: DocumentStorage,
-    actor: User,
-    learner_id: UUID,
-) -> list[DocumentOut]:
-    _accessible_learner(db, actor, learner_id)
-    rows = db.scalars(
-        select(LearnerDocument)
-        .where(LearnerDocument.learner_id == learner_id)
-        .order_by(LearnerDocument.created_at.desc(), LearnerDocument.id)
-    )
-    return [_document_out(row, storage) for row in rows]
 
 
 def verify_document(
@@ -283,20 +261,6 @@ def assert_signature_consent_target(
         "E-signature consent cannot be recorded until consent fields and a consent model are added to the database.",
         code="CONSENT_SCHEMA_UNAVAILABLE",
     )
-
-
-def _document_out(
-    row: LearnerDocument, storage: DocumentStorage
-) -> DocumentOut:
-    try:
-        metadata = storage.head(row.object_key)
-    except StorageError as exc:
-        raise AppException(
-            503,
-            "Document metadata is unavailable from private storage.",
-            code="STORAGE_UNAVAILABLE",
-        ) from exc
-    return document_out(row, metadata)
 
 
 def document_out(

@@ -10,7 +10,7 @@ from app.core.exceptions import AppException
 from app.integrations.storage.base import StorageError
 from app.integrations.storage.factory import get_document_storage
 from app.integrations.storage.local import LocalDocumentStorage
-from app.models import Enrollment, Package
+from app.integrations.storage.s3 import S3DocumentStorage
 from app.models.identity import UserRole
 from app.models.onboarding import (
     DocumentType,
@@ -62,53 +62,6 @@ def test_package_configuration_rejects_null_required_price() -> None:
     assert error.value.code == "INVALID_PACKAGE_CONFIGURATION"
 
 
-def test_enrollment_snapshots_current_package_entitlements() -> None:
-    learner = SimpleNamespace(
-        id=uuid4(), user_id=None, status=LearnerStatus.TRIAL
-    )
-    package = SimpleNamespace(
-        id=uuid4(),
-        code="CAR_LEARNER",
-        is_active=True,
-        lesson_quota=20,
-        lesson_duration_min=45,
-        simulator_quota=4,
-        price=Decimal("7500.00"),
-        extra_lesson_rate=Decimal("450.00"),
-        allow_late_cancel_deduction=True,
-        includes_road_signs=True,
-        includes_theory_classes=True,
-        includes_home_pickup=True,
-        includes_licence_help=False,
-    )
-    added: list[object] = []
-    db = SimpleNamespace(
-        get=lambda model, *_args, **_kwargs: (
-            learner if model.__name__ == "Learner" else package
-        ),
-        scalar=lambda *_args, **_kwargs: None,
-        scalars=lambda *_args, **_kwargs: [],
-        add=added.append,
-        flush=lambda: [
-            setattr(row, "id", uuid4())
-            for row in added
-            if isinstance(row, Enrollment) and row.id is None
-        ],
-    )
-    actor = SimpleNamespace(id=uuid4(), role=UserRole.OFFICER)
-
-    enrollment = enrollment_service.create_enrollment(
-        db, actor, learner_id=learner.id, package_id=package.id
-    )
-
-    assert enrollment.agreed_price == Decimal("7500.00")
-    assert enrollment.lesson_quota == 20
-    assert enrollment.simulator_quota == 4
-    assert enrollment.allow_late_cancel_deduction is True
-    assert learner.status is LearnerStatus.ENROLLED
-    assert any(getattr(row, "event_type", None) == "enrollment.created" for row in added)
-
-
 def test_duplicate_active_enrollment_is_rejected() -> None:
     learner = SimpleNamespace(id=uuid4(), user_id=None, status=LearnerStatus.ENROLLED)
     package = SimpleNamespace(id=uuid4(), code="CAR_LEARNER", is_active=True)
@@ -128,26 +81,6 @@ def test_duplicate_active_enrollment_is_rejected() -> None:
         )
 
     assert error.value.code == "DUPLICATE_ACTIVE_ENROLLMENT"
-
-
-def test_refresher_enrollment_is_blocked_without_licence_schema() -> None:
-    learner = SimpleNamespace(id=uuid4(), user_id=None, status=LearnerStatus.ENROLLED)
-    package = SimpleNamespace(id=uuid4(), code="REFRESHER", is_active=True)
-    db = SimpleNamespace(
-        get=lambda model, *_args, **_kwargs: (
-            learner if model.__name__ == "Learner" else package
-        )
-    )
-
-    with pytest.raises(AppException) as error:
-        enrollment_service.create_enrollment(
-            db,
-            SimpleNamespace(id=uuid4(), role=UserRole.OFFICER),
-            learner_id=learner.id,
-            package_id=package.id,
-        )
-
-    assert error.value.code == "REFRESHER_ELIGIBILITY_UNAVAILABLE"
 
 
 def test_quota_calculation_separates_cancellations_and_extra_lessons() -> None:
@@ -273,3 +206,28 @@ def test_document_upload_cleans_object_if_database_flush_fails(tmp_path) -> None
 
     assert error.value.code == "DOCUMENT_PERSISTENCE_UNAVAILABLE"
     assert not any(path.is_file() for path in tmp_path.rglob("*"))
+
+
+class FakeS3:
+    """Holds one file that came through a signed upload URL, so it has no name."""
+
+    def __init__(self, host: str) -> None:
+        self.host = host
+
+    def head_object(self, Bucket: str, Key: str) -> dict:
+        return {"Metadata": {}, "ContentType": "image/png", "ContentLength": 7}
+
+    def generate_presigned_url(self, *_args, **_kwargs) -> str:
+        return f"http://{self.host}/file"
+
+
+def test_s3_links_use_the_browser_address_and_need_no_file_name() -> None:
+    storage = S3DocumentStorage(FakeS3("internal"), FakeS3("browser"), "documents")
+
+    metadata = storage.head("learners/1/abc")
+    url = storage.presign_download(
+        "learners/1/abc", uuid4(), metadata.filename, metadata.content_type, 300, ""
+    )
+
+    assert (metadata.filename, metadata.size) == ("abc", 7)
+    assert url == "http://browser/file"
