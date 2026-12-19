@@ -17,3 +17,7 @@ node_modules/
 # Local database data
 pgdata/
 postgres_data/
+
+# Local Claude Code instructions and settings
+/CLAUDE.md
+.claude/
