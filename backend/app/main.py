@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 from typing import AsyncIterator
 
 from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -52,7 +53,9 @@ app.include_router(api_router)
 async def app_exception_handler(_: Request, exc: AppException) -> JSONResponse:
     return JSONResponse(
         status_code=exc.status_code,
-        content={"success": False, "message": exc.message},
+        content=jsonable_encoder(
+            {"success": False, "message": exc.message, **exc.extra}
+        ),
         headers=exc.headers,
     )
 
@@ -66,7 +69,11 @@ async def validation_exception_handler(
         content={
             "success": False,
             "message": "Request validation failed.",
-            "details": exc.errors(include_input=False),
+            # Without the rejected input, which may hold personal data.
+            "details": [
+                {key: error[key] for key in ("type", "loc", "msg")}
+                for error in exc.errors()
+            ],
         },
     )
 

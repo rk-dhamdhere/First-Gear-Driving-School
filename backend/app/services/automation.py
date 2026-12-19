@@ -54,7 +54,7 @@ def _day(value: date) -> str:
     return value.strftime("%d %b %Y")
 
 
-def _slot(value: datetime) -> str:
+def slot_text(value: datetime) -> str:
     return value.astimezone(SCHOOL_TIMEZONE).strftime("%a %d %b, %I:%M %p")
 
 
@@ -256,7 +256,7 @@ def run_lesson_reminders(db: Session, now: datetime) -> int:
                 "lesson_reminder",
                 {
                     "name": _param(learner.full_name),
-                    "start": _slot(start_at),
+                    "start": slot_text(start_at),
                     "vehicle": vehicle,
                 },
                 # The time is in the key, so a moved lesson gets a new reminder.
@@ -291,7 +291,7 @@ def run_lesson_summaries(db: Session, now: datetime) -> int:
                 "lesson_summary",
                 {
                     "name": _param(learner.full_name),
-                    "start": _slot(start_at),
+                    "start": slot_text(start_at),
                     "note": _param(public_note),
                 },
                 f"lesson-summary:{lesson_id}",
@@ -386,7 +386,7 @@ def confirm_breakdown(
         start_utc = reservation.start_at.astimezone(UTC).isoformat()
         params = {
             "name": _param(learner.full_name),
-            "start": _slot(reservation.start_at),
+            "start": slot_text(reservation.start_at),
         }
         template = "breakdown_delay"
         if reservation.vehicle_id != incident.vehicle_id:

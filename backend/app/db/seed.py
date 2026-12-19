@@ -135,7 +135,7 @@ def seed_packages(db: Session) -> int:
 
 
 def seed_sample_fleet(db: Session) -> int:
-    """Made-up data for local testing: 12 cars, 6 scooters, 2 simulators, 10 instructors."""
+    """Made-up data for local testing: 12 cars, 6 scooters, 2 simulators, 10 instructors, 2 office logins."""
     today = date.today()
     cars = ["Maruti Suzuki Swift", "Hyundai Grand i10 Nios", "Maruti Suzuki WagonR"]
     vehicles = [
@@ -152,6 +152,16 @@ def seed_sample_fleet(db: Session) -> int:
         [
             {"full_name": row[0], "phone": phone, "role": UserRole.INSTRUCTOR}
             for row, phone in zip(INSTRUCTORS, phones, strict=True)
+        ],
+        "phone",
+    )
+    # Office logins, so the API can be used locally; nobody else can create the first one.
+    _insert_new(
+        db,
+        User,
+        [
+            {"full_name": "Sample Owner", "phone": "+910000000101", "role": UserRole.OWNER},
+            {"full_name": "Sample Officer", "phone": "+910000000102", "role": UserRole.OFFICER},
         ],
         "phone",
     )

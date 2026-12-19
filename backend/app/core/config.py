@@ -24,6 +24,14 @@ class Settings(BaseSettings):
     # Sent by n8n to FastAPI.
     n8n_service_api_key: str = Field(min_length=32)
     n8n_webhook_url: str = "http://n8n:5678/webhook/firstgear-events"
+    # One working shift. Deactivating a user still takes effect on the next request.
+    jwt_expires_minutes: int = Field(default=480, gt=0)
+    # Browsers open the signed URLs, so this must be reachable from them. Unset for AWS S3.
+    s3_endpoint_url: str | None = None
+    s3_region: str = "us-east-1"
+    s3_access_key: str = Field(min_length=1)
+    s3_secret_key: str = Field(min_length=1)
+    s3_bucket: str = "firstgear-documents"
 
     model_config = SettingsConfigDict(
         env_file=".env",
