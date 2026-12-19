@@ -1,5 +1,5 @@
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 from uuid import uuid4
@@ -13,6 +13,7 @@ from app.api.v1.endpoints.billing import _invoice_number
 from app.core.config import settings
 from app.models import (
     AuditEvent,
+    Enrollment,
     InternalNotification,
     Invoice,
     Notification,
@@ -20,9 +21,11 @@ from app.models import (
     Payment,
 )
 from app.models.identity import UserRole
+from app.models.onboarding import EnrollmentStatus
+from app.services.kpis import outstanding_dues
 from tests.conftest import add_user, auth
 from tests.test_differentiators import deliver_razorpay, razorpay
-from tests.test_reservations import API, Desk, desk  # noqa: F401
+from tests.test_reservations import API, Desk, desk, enroll  # noqa: F401
 
 
 class Till:
@@ -348,3 +351,39 @@ def test_payments_settle_the_oldest_invoice_first(till: Till) -> None:
 
     assert shown(first) == ("1180.00", "0.00")
     assert shown(second) == ("20.00", "511.00")
+
+
+def test_a_cancelled_enrollment_owes_only_its_unpaid_invoices(
+    till: Till, db: Session
+) -> None:
+    def due() -> str:
+        return till.billing().json()["due"]
+
+    def outstanding() -> Decimal:
+        return outstanding_dues(db, datetime.now(UTC) + timedelta(minutes=1))
+
+    others = outstanding() - 7500
+    till.invoice("1000.00", 0)  # 1180 with GST.
+    till.pay("200.00")
+    assert due() == "7300.00"
+
+    enrollment = db.get_one(Enrollment, till.desk.enrollment.id)
+    enrollment.status = EnrollmentStatus.CANCELLED
+    db.commit()
+    assert (due(), outstanding() - others) == ("980.00", 980)
+
+    assert till.pay("981.00").status_code == 409
+    assert till.pay("980.00").status_code == 201
+    assert (due(), outstanding() - others) == ("0.00", 0)
+
+
+def test_money_kept_from_a_cancelled_course_does_not_pay_for_the_next(
+    till: Till, db: Session
+) -> None:
+    till.pay("5000.00")
+    db.get_one(Enrollment, till.desk.enrollment.id).status = EnrollmentStatus.CANCELLED
+    db.commit()
+    assert till.billing().json()["due"] == "0.00"
+
+    enroll(db, till.desk.learner)
+    assert till.billing().json()["due"] == "7500.00"

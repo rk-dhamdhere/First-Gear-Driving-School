@@ -944,3 +944,36 @@ def test_an_instructor_cannot_book_through_the_general_endpoint(desk: Desk) -> N
 
     assert book(teacher) == 403
     assert book(auth(desk.user)) == 201
+
+
+@pytest.mark.parametrize(
+    "shift, first, last",
+    [
+        (ShiftType.MORNING, (6, 0), (12, 15)),
+        (ShiftType.EVENING, (13, 0), (19, 15)),
+        (ShiftType.SPLIT, (6, 0), (19, 15)),
+    ],
+)
+def test_lessons_stay_within_the_instructors_shift(
+    desk: Desk, db: Session, shift: ShiftType, first: tuple, last: tuple
+) -> None:
+    desk.instructor.shift_type = shift
+    db.commit()
+    slots = free_slots(
+        desk,
+        enrollment_id=str(desk.enrollment.id),
+        vehicle_id=str(desk.car.id),
+        instructor_id=str(desk.instructor.id),
+    ).json()
+    starts = [datetime.fromisoformat(slot["start_at"]) for slot in slots]
+    assert (starts[0], starts[-1]) == (next_wednesday(*first), next_wednesday(*last))
+
+    # Runs past 13:00, when the morning shift ends and the evening shift starts.
+    across = desk.book(next_wednesday(12, 30))
+    if shift == ShiftType.SPLIT:
+        assert next_wednesday(12, 30) in starts
+        assert across.status_code == 201
+    else:
+        assert across.status_code == 409
+        assert across.json()["message"] == "This is outside the instructor's shift."
+        assert desk.book(next_wednesday(*first)).status_code == 201

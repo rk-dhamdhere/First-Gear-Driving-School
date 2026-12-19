@@ -23,7 +23,7 @@ from app.models import (
     Vehicle,
 )
 from app.models.finance import InvoiceKind
-from app.models.onboarding import LearnerStatus
+from app.models.onboarding import EnrollmentStatus, LearnerStatus
 from app.models.scheduling import VehicleStatus
 from app.schemas.kpis import (
     CourseIncome,
@@ -124,7 +124,17 @@ def enrollment_balance(end_at: datetime | None = None) -> ColumnElement[Decimal]
         (Enrollment.includes_govt_fee, func.greatest(agreed, course + licence)),
         else_=func.greatest(agreed, course) + licence,
     )
-    return payable + extras - paid - adjusted
+    # shortcut: uses today's status, so past reports change when an enrollment is
+    # cancelled. Store a cancellation time if they must stay fixed.
+    return case(
+        # No more lessons to pay for: only what was invoiced counts. Money already paid
+        # must not hide what the learner owes on another enrollment.
+        (
+            Enrollment.status == EnrollmentStatus.CANCELLED,
+            func.greatest(course + licence + extras - paid - adjusted, 0),
+        ),
+        else_=payable + extras - paid - adjusted,
+    )
 
 
 def outstanding_dues(db: Session, end_at: datetime) -> Decimal:

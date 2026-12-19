@@ -60,9 +60,7 @@ occupied ranges are already implemented and are required for concurrent booking 
 The following scheduling fields and entities are not present and must not be inferred
 from frontend state:
 
-- Instructor shift start/end times and shift-specific working intervals. The current
-  `instructors.shift_type` and `weekly_off_days` fields do not represent exact split
-  shift windows.
+- Shift hours per instructor. The hours of each `shift_type` are school-wide settings.
 - Instructor temporary availability/leave history with reason, approver, and effective
   status. Temporary unavailability is currently represented as an
   `INSTRUCTOR_OFF` reservation, which is usable for conflict prevention but does not
@@ -76,7 +74,7 @@ from frontend state:
   Application configuration currently supplies defaults; database-owned policy snapshots
   are required before production policy changes are made.
 
-Until dedicated shift and availability tables exist, exact shift windows, overlapping
+Until dedicated shift and availability tables exist, overlapping
 shift prevention, temporary availability history, and instructor eligibility cannot be
 claimed as fully enforced. The existing reservation exclusion constraints still block
 resource overlaps, but they do not add the missing business entities.

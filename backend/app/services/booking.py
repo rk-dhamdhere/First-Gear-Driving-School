@@ -27,12 +27,23 @@ from app.models import (
     Vehicle,
 )
 from app.models.onboarding import VehicleType
-from app.models.scheduling import Gender, VehicleStatus
+from app.models.scheduling import Gender, ShiftType, VehicleStatus
 from app.models.training import LessonType, SessionStatus
 from app.services.automation import SCHOOL_TIMEZONE
 
 OPENS = time.fromisoformat(settings.school_open_time)
 CLOSES = time.fromisoformat(settings.school_close_time)
+
+MORNING = (settings.morning_shift_start, settings.morning_shift_end)
+EVENING = (settings.evening_shift_start, settings.evening_shift_end)
+SHIFT_HOURS = {
+    ShiftType.MORNING: [MORNING],
+    ShiftType.EVENING: [EVENING],
+    # Without a break between the shifts, a lesson may run from one into the other.
+    ShiftType.SPLIT: (
+        [(MORNING[0], EVENING[1])] if MORNING[1] >= EVENING[0] else [MORNING, EVENING]
+    ),
+}
 
 SLOT_STEP = timedelta(minutes=15)
 SEARCH_DAYS = 7
@@ -113,6 +124,14 @@ def _is_off(weekly_off_days: list[int], start: datetime) -> bool:
     return start.astimezone(SCHOOL_TIMEZONE).isoweekday() in weekly_off_days
 
 
+def _on_shift(shift: ShiftType, start: datetime, end: datetime) -> bool:
+    start, end = start.astimezone(SCHOOL_TIMEZONE), end.astimezone(SCHOOL_TIMEZONE)
+    return any(
+        begins <= start.time() and end.time() <= ends
+        for begins, ends in SHIFT_HOURS[shift]
+    )
+
+
 # Out of use until the office resolves the breakdown.
 BROKEN_DOWN = select(BreakdownIncident.vehicle_id).where(
     BreakdownIncident.resolved_at.is_(None)
@@ -140,6 +159,8 @@ def _check_car_and_instructor(db: Session, booking: Booking) -> None:
         conflict(db, booking, "This instructor is not available.")
     if _is_off(instructor.weekly_off_days, booking.start_at):
         conflict(db, booking, "This is the instructor's day off.")
+    if not _on_shift(instructor.shift_type, booking.start_at, booking.end_at):
+        conflict(db, booking, "This is outside the instructor's shift.")
 
 
 def check_booking(db: Session, booking: Booking) -> None:
@@ -205,9 +226,9 @@ def _starts_by_closeness(booking: Booking, days: int) -> Iterator[datetime]:
 
 def _candidates(
     db: Session, booking: Booking
-) -> tuple[dict[str, list[UUID]], dict[UUID, list[int]]]:
-    """Usable IDs for each resource, the wanted one first, and instructors' days off."""
-    days_off: dict[UUID, list[int]] = {}
+) -> tuple[dict[str, list[UUID]], dict[UUID, tuple[list[int], ShiftType]]]:
+    """Usable IDs, the wanted one first, and each instructor's days off and shift."""
+    hours: dict[UUID, tuple[list[int], ShiftType]] = {}
     if booking.on_simulator:
         ids = db.scalars(select(Simulator.id).where(Simulator.is_active))
         pools = {"simulator_id": list(ids)}
@@ -221,7 +242,7 @@ def _candidates(
         if vehicle_type:
             vehicles = vehicles.where(Vehicle.vehicle_type == vehicle_type)
         instructors = (
-            select(Instructor.id, Instructor.weekly_off_days)
+            select(Instructor.id, Instructor.weekly_off_days, Instructor.shift_type)
             .join(User)
             .where(User.is_active)
         )
@@ -232,10 +253,10 @@ def _candidates(
                     Instructor.id == booking.instructor_id,
                 )
             )
-        days_off = dict(db.execute(instructors).all())
+        hours = {i: (days, shift) for i, days, shift in db.execute(instructors)}
         pools = {
             "vehicle_id": list(db.scalars(vehicles)),
-            "instructor_id": list(days_off),
+            "instructor_id": list(hours),
         }
     for field, ids in pools.items():
         wanted = getattr(booking, field)
@@ -243,7 +264,7 @@ def _candidates(
             pools[field] = [wanted] if wanted in ids else []
         else:
             ids.sort(key=lambda i: i != wanted)
-    return pools, days_off
+    return pools, hours
 
 
 def find_free_slots(
@@ -281,10 +302,14 @@ def find_free_slots(
             *in_window, booked_for([booking.learner_id])
         )
     ).all()
-    pools, days_off = _candidates(db, booking)
+    pools, hours = _candidates(db, booking)
 
     def is_free(resource_id: UUID, start: datetime) -> bool:
-        return not _is_off(days_off.get(resource_id, []), start) and all(
+        if resource_id in hours:
+            days_off, shift = hours[resource_id]
+            if _is_off(days_off, start) or not _on_shift(shift, start, start + length):
+                return False
+        return all(
             start >= taken.upper or start + occupied <= taken.lower
             for taken in busy[resource_id]
         )

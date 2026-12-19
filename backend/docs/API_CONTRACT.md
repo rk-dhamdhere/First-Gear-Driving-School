@@ -202,7 +202,8 @@ outstanding amount. The payable total is the larger of the agreed price and the
 `COURSE` invoices' school fees with GST, plus all `EXTRA` invoices (extra lessons,
 with GST), plus the invoiced government fees. If the package price includes the
 government fee (`includes_govt_fee`), that fee counts towards the agreed price
-instead. The order of the invoices does not matter. `COURSE` invoices above the agreed
+instead. A cancelled enrollment owes only its unpaid invoices, never less than 0. The
+order of the invoices does not matter. `COURSE` invoices above the agreed
 price are refused with 409. The owner KPIs and exports use the same total. An invoice for
 part of the course therefore never blocks the remaining payments. Gateway webhook
 recordings are serialized on the learner row. A verified gateway payment above the

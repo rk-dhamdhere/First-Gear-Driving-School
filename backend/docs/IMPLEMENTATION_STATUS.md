@@ -10,7 +10,7 @@ profiles/schedules, weekly-off configuration, and temporary instructor unavailab
 blocks through existing reservation records.
 
 The implementation does not create or modify database-owned models or migrations.
-Missing exact shift windows, instructor eligibility, dedicated availability history,
+Missing instructor eligibility, dedicated availability history,
 and persisted pickup approval are documented in `DATABASE_REQUIREMENTS.md`.
 
 # Phase 4 implementation status

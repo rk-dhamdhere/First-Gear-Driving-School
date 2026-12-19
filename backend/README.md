@@ -202,6 +202,7 @@ All paths start with `/api/v1`. "Family" is the learner, and a parent with the l
 - **Recurring lessons:** 5 days in a row at the same time, or none. The refusal names the day that does not fit.
 - **Pickup:** `pickup_mode` is `SCHOOL` (default) or `HOME`. `HOME` uses `pickup_address` or the learner's saved location, needs a package with home pickup, and keeps 30 minutes free afterwards instead of 15. Only staff can set `travel_buffer_min`.
 - **Slot filters:** `free-slots` and `availability` accept `vehicle_type`, `vehicle_id`, `instructor_id`, `wants_woman_instructor` and `pickup_mode`. Booking still follows the learner's saved woman-instructor choice.
+- **Shifts:** lessons and RTO duty must fit the instructor's shift: `MORNING` 06:00 to 13:00, `EVENING` 13:00 to 20:00, or `SPLIT` for both. Change the hours with `MORNING_SHIFT_START`, `MORNING_SHIFT_END`, `EVENING_SHIFT_START` and `EVENING_SHIFT_END`.
 - **Absence:** a `NO_SHOW` lesson uses up one lesson of the package.
 - **Fines:** the instructor who had the vehicle booked at that time is filled in. Without a booking it stays empty for staff to fill in.
 - **Breakdowns:** a vehicle with an open breakdown cannot be booked until it is resolved.

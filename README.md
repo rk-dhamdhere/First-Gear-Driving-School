@@ -487,14 +487,13 @@ gitGraph
 | Phase | Covers | Backend status |
 | :--- | :--- | :--- |
 | **1. Foundation** | Login and roles, packages, onboarding, document vault, audit events | Done |
-| **2. Core operations** | Bookings, buffers, simulator slots, scorecards, RTO dates, invoices and payments, KPI exports | Done, except shift hours and parts of payroll |
+| **2. Core operations** | Bookings, buffers, simulator slots, scorecards, RTO dates, invoices and payments, KPI exports | Done, except parts of payroll |
 | **3. Automation** | Follow-ups, reminders, licence alerts, breakdown SOS, waitlist | Done |
 | **4. Differentiators** | Readiness score, proof of lesson, digital passport, simulated GPS and impact alerts, fleet health, sandbox payment links | Done |
 
 **Not built yet**
 
 - The frontend
-- Shift hours: an instructor's shift is stored, but slots do not follow it because its hours are not decided
 - Payroll beyond hourly lesson pay (fixed salary, overtime, deductions, marking a run as paid)
 
 ### 🎬 Demo story
