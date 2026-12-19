@@ -34,6 +34,7 @@ from app.models import (
     OutboxEvent,
     Reservation,
     User,
+    WaitlistOffer,
 )
 from app.models.reliability import (
     NotificationChannel,
@@ -205,6 +206,9 @@ def _reason_not_to_send(
         otp = db.get_one(OtpSession, UUID(otp_session_id), populate_existing=True)
         if otp.consumed_at is not None or otp.expires_at <= now:
             return "Not sent: the login code was used or has expired."
+    if offer_id := payload.get("waitlist_offer_id"):
+        if db.get_one(WaitlistOffer, UUID(offer_id)).expires_at <= now:
+            return "Not sent: the waitlist offer has expired."
     if lesson_id := payload.get("lesson_id"):
         still_on = db.scalar(
             select(Lesson.id)

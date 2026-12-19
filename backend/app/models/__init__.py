@@ -24,7 +24,14 @@ from app.models.reliability import (
     Notification,
     OutboxEvent,
 )
-from app.models.scheduling import Instructor, Reservation, Simulator, Vehicle
+from app.models.scheduling import (
+    Instructor,
+    Reservation,
+    Simulator,
+    Vehicle,
+    WaitlistEntry,
+    WaitlistOffer,
+)
 from app.models.training import (
     CourseSignOff,
     DrivingPassport,
@@ -76,4 +83,6 @@ __all__ = [
     "User",
     "Vehicle",
     "VehicleMaintenanceLog",
+    "WaitlistEntry",
+    "WaitlistOffer",
 ]

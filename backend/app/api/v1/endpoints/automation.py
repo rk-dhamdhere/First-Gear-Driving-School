@@ -10,13 +10,21 @@ from app.db.session import get_db
 from app.dependencies.auth import require_service_key
 from app.models.reliability import OutboxStatus
 from app.schemas.automation import ClaimResponse, DeliveryReport, OptOut
-from app.services import automation, outbox
+from app.services import automation, outbox, waitlist
 
 router = APIRouter(
     prefix="/automation",
     tags=["automation (n8n)"],
     dependencies=[Depends(require_service_key)],
 )
+
+
+# Before /jobs/{job}, which would refuse this name.
+@router.post("/jobs/waitlist-offers", summary="Offer freed lesson slots to the waitlist")
+def offer_freed_slots(db: Session = Depends(get_db)) -> dict[str, int]:
+    queued = waitlist.offer_freed_slots(db, datetime.now(UTC))
+    db.commit()
+    return {"queued": queued}
 
 
 @router.post("/jobs/{job}", summary="Queue the messages that are due")
