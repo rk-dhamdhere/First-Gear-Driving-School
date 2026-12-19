@@ -1,0 +1,94 @@
+# Phase 5 implementation status
+
+**Status: IMPLEMENTED WITH DOCUMENTED DATABASE GAPS.**
+
+The Phase 5 scheduling engine uses the existing reservation, vehicle, instructor,
+simulator, lesson, and RTO-duty models. It provides availability search, conflict-safe
+lesson and simulator booking, rescheduling, cancellation preview and cancellation,
+booking start/complete actions, schedule APIs, RTO-duty resource blocks, instructor
+profiles/schedules, weekly-off configuration, and temporary instructor unavailability
+blocks through existing reservation records.
+
+The implementation does not create or modify database-owned models or migrations.
+Missing exact shift windows, instructor eligibility, dedicated availability history,
+and persisted pickup approval are documented in `DATABASE_REQUIREMENTS.md`.
+
+# Phase 4 implementation status
+
+**Status: PARTIALLY IMPLEMENTED — Phase 4 acceptance criteria are not all met.**
+
+Implementation follows the supplied Phase 4 task and the revised architecture blueprint. This implementation did not alter database-owned models or migrations. The GitHub commits integrated while pushing already include the enrollment feature-flag snapshot migration.
+
+## Implemented
+
+- Package list/detail APIs with role-based visibility, filters, sorting, pagination, Decimal prices, owner-only configuration, validation, and audit events.
+- Enrollment creation for existing learner profiles, learner-row locking, active duplicate checks, current-schema entitlement snapshots, learner conversion, pending follow-up stop, audit event, and idempotent outbox event in one transaction.
+- Enrollment retrieval and learner history with learner ownership and instructor-assignment checks.
+- Active-to-completed/cancelled status transitions, including cancellation reason auditing.
+- Quota reporting for completed lessons, cancellations, recorded deductions, extra lessons/charges, and simulator sessions. No cancellation is automatically deducted.
+- Private document upload and retrieval using S3-compatible storage or an explicitly configured development-only local adapter; MIME/signature checks; 10 MiB limit; generated object keys; authorization; verification, rejection, re-verification, audited reason, and short-lived download links.
+- Explicit API errors when storage configuration is missing, database persistence fails, refresher eligibility cannot be checked, or consent cannot be recorded.
+- API contract, database requirements, workflow, and README documentation.
+- Validation errors return `VALIDATION_ERROR` without echoing rejected input.
+
+## Blocked by database-owned schema
+
+- Enrollment package name and full cancellation-policy snapshot (feature flags are now snapshotted).
+- Refresher eligibility, because no verified driving-licence type/indicator exists.
+- Document expiry, rejection-reason column, original filename/MIME/size in PostgreSQL, updated timestamp, enrollment link, and the additional requested document types.
+- Persistent e-signature consent model and fields. `POST /learners/{id}/signature` deliberately returns 503 `CONSENT_SCHEMA_UNAVAILABLE`; an image upload is not treated as consent.
+- A database partial unique index on active enrollment per learner. The service uses a learner row lock, but the schema owner must add a database-wide constraint.
+
+See [DATABASE_REQUIREMENTS.md](DATABASE_REQUIREMENTS.md) for precise additions and constraints. The listed unavailable behaviors are not represented as successful.
+
+## Endpoints added
+
+- `GET /packages`, `GET /packages/{package_id}`, `PATCH /packages/{package_id}`
+- `POST /enrollments`, `GET /enrollments/{enrollment_id}`, `GET /learners/{learner_id}/enrollments`, `GET /enrollments/{enrollment_id}/quota`
+- `PATCH /enrollments/{enrollment_id}/status`
+- `POST /documents/upload`, `GET /learners/{learner_id}/documents`
+- `POST /documents/{document_id}/verify`, `POST /documents/{document_id}/reject`
+- `GET /documents/{document_id}/download`
+- `POST /learners/{learner_id}/signature` (explicitly blocked until consent schema exists)
+
+## Validation
+
+- `python -m pip check`: passed.
+- `python -m compileall -q app tests`: passed.
+- `python -m pytest`: **38 passed, 88 skipped**. PostgreSQL integration tests were skipped because a migrated PostgreSQL instance was not available.
+- OpenAPI generation: passed; all required package, enrollment, quota, and document paths were present.
+- S3-compatible upload/signing was not exercised against a live provider. Local storage and signed-link behavior are unit tested.
+- One existing Starlette/httpx deprecation warning remains.
+
+## Remaining work
+
+1. Database teammate reviews and implements the requirements in `DATABASE_REQUIREMENTS.md`.
+2. Enable complete entitlement snapshots, refresher checks, expiry/rejection metadata, and e-signature consent after those migrations land.
+3. Configure and test the private production S3-compatible bucket and signed URL behavior.
+4. Run the PostgreSQL integration and concurrency tests against the agreed isolated test database.
+
+Phase 5 scheduling was not started.
+
+# Phase 6 implementation status
+
+**Status: PARTIALLY IMPLEMENTED — schema-dependent theory, simulator-results
+and attendance features are blocked.**
+
+## Implemented
+
+- Learner progress dashboard using enrollment quota, completed/cancelled lessons,
+  mock-test history, simulator completion, scorecards and advisory readiness.
+- Lesson-level skill assessment creation, retrieval and update with instructor
+  assignment and lesson-state validation.
+- Session-report submission and update using the existing `lesson_scorecards`
+  record, with public/internal separation.
+- Training history and skill performance APIs with record-level access checks.
+- Theory-history API using the existing `mock_test_attempts` model.
+- Simulator progress API using existing `simulator_sessions` completion counts.
+- Explicit 503 responses for unavailable theory, simulator-result and attendance
+  schemas instead of fake successful responses.
+
+## Missing database dependencies
+
+See `PHASE_6_DATABASE_REQUIREMENTS.md` for dedicated theory question/exam/
+attempt, simulator exercise-result and attendance structures.

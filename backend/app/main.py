@@ -1,5 +1,5 @@
 from contextlib import asynccontextmanager
-from typing import AsyncIterator
+from typing import Any, AsyncIterator
 
 from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
@@ -51,10 +51,20 @@ app.include_router(api_router)
 
 @app.exception_handler(AppException)
 async def app_exception_handler(_: Request, exc: AppException) -> JSONResponse:
+    content: dict[str, Any] = {"success": False, "message": exc.message}
+    if exc.code is not None:
+        content["error"] = {
+            "code": exc.code,
+            "message": exc.message,
+            "details": exc.details,
+        }
     return JSONResponse(
         status_code=exc.status_code,
         content=jsonable_encoder(
-            {"success": False, "message": exc.message, **exc.extra}
+            {
+                **content,
+                **exc.extra,
+            }
         ),
         headers=exc.headers,
     )
@@ -69,6 +79,14 @@ async def validation_exception_handler(
         content={
             "success": False,
             "message": "Request validation failed.",
+            "error": {
+                "code": "VALIDATION_ERROR",
+                "message": "Request validation failed.",
+                "details": [
+                    {key: error[key] for key in ("type", "loc", "msg")}
+                    for error in exc.errors()
+                ],
+            },
             # Without the rejected input, which may hold personal data.
             "details": [
                 {key: error[key] for key in ("type", "loc", "msg")}

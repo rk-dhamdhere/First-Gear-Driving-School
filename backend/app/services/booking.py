@@ -13,6 +13,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import AppException
+from app.core.config import settings
 from app.models import (
     Enrollment,
     Instructor,
@@ -29,7 +30,8 @@ from app.models.scheduling import Gender, VehicleStatus
 from app.models.training import LessonType, SessionStatus
 from app.services.automation import SCHOOL_TIMEZONE
 
-OPENS, CLOSES = time(6), time(20)
+OPENS = time.fromisoformat(settings.school_open_time)
+CLOSES = time.fromisoformat(settings.school_close_time)
 
 SLOT_STEP = timedelta(minutes=15)
 SEARCH_DAYS = 7

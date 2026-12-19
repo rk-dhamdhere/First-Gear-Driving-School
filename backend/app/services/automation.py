@@ -15,6 +15,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import AppException
+from app.core.config import settings
 from app.models import (
     AuditEvent,
     BreakdownIncident,
@@ -45,7 +46,7 @@ from app.services.outbox import notify
 from app.services.policies import add_calendar_months, follow_up_stop_reason
 from app.services.telemetry import last_ping, on_duty
 
-SCHOOL_TIMEZONE = ZoneInfo("Asia/Kolkata")
+SCHOOL_TIMEZONE = ZoneInfo(settings.school_timezone)
 FOLLOW_UP_DELAYS = {
     FollowUpStep.DAY_1: timedelta(days=1),
     FollowUpStep.WEEK_1: timedelta(days=7),

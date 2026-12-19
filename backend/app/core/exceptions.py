@@ -8,11 +8,15 @@ class AppException(Exception):
         status_code: int,
         message: str,
         headers: Mapping[str, str] | None = None,
+        *,
+        code: str | None = None,
+        details: dict[str, Any] | None = None,
         extra: Mapping[str, Any] | None = None,
     ) -> None:
         super().__init__(message)
         self.status_code = status_code
         self.message = message
         self.headers = dict(headers) if headers else None
-        # More fields for the JSON body, such as alternative slots.
+        self.code = code
+        self.details = details or {}
         self.extra = dict(extra or {})

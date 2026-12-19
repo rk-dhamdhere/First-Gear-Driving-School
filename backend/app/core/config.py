@@ -1,5 +1,7 @@
 from decimal import Decimal
 from functools import lru_cache
+from pathlib import Path
+from typing import Literal
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -12,6 +14,13 @@ class Settings(BaseSettings):
     environment: str = "development"
     debug: bool = True
     database_url: str = Field(min_length=1)
+    school_timezone: str = "Asia/Kolkata"
+    school_open_time: str = "06:00"
+    school_close_time: str = "20:00"
+    default_travel_buffer_minutes: int = Field(default=15, ge=0)
+    default_turnaround_buffer_minutes: int = Field(default=15, ge=15, le=30)
+    slot_step_minutes: int = Field(default=15, ge=5)
+    simulator_session_minutes: int = Field(default=30, gt=0)
     cors_origins: list[str] = Field(
         default_factory=lambda: [
             "http://localhost:3000",
@@ -28,13 +37,20 @@ class Settings(BaseSettings):
     # Test-mode secrets only; a webhook is refused while its secret is unset.
     razorpay_test_webhook_secret: str | None = None
     cashfree_test_client_secret: str | None = None
+    document_storage_backend: Literal["s3", "local"] = "s3"
+    document_storage_bucket: str | None = None
+    document_storage_region: str | None = None
+    document_storage_endpoint_url: str | None = None
+    document_storage_access_key_id: str | None = None
+    document_storage_secret_access_key: str | None = None
+    document_storage_local_path: Path | None = None
     # One working shift. Deactivating a user still takes effect on the next request.
     jwt_expires_minutes: int = Field(default=480, gt=0)
     # Browsers open the signed URLs, so this must be reachable from them. Unset for AWS S3.
     s3_endpoint_url: str | None = None
     s3_region: str = "us-east-1"
-    s3_access_key: str = Field(min_length=1)
-    s3_secret_key: str = Field(min_length=1)
+    s3_access_key: str | None = None
+    s3_secret_key: str | None = None
     s3_bucket: str = "firstgear-documents"
     # Added to school fees, never to government fees. Confirm with the accountant.
     gst_rate_percent: Decimal = Field(default=Decimal(18), ge=0, le=100)

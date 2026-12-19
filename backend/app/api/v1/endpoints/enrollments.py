@@ -1,73 +1,136 @@
+from uuid import UUID
+
 from fastapi import APIRouter, Depends
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import AppException
 from app.db.session import get_db
-from app.dependencies.auth import STAFF, get_current_user, learner_access
-from app.models import Enrollment, Learner, Package, User
+from app.dependencies.auth import require_roles
+from app.models import User
 from app.models.identity import UserRole
-from app.models.onboarding import EnrollmentStatus, LearnerStatus
-from app.schemas.enrollments import EnrollmentCreate, EnrollmentOut, PackageOut
-from app.services.events import record, tell
-from app.services.learners import change_status, new_enrollment
+from app.models.onboarding import EnrollmentStatus
+from app.schemas.enrollment import (
+    EnrollmentCreate,
+    EnrollmentOut,
+    EnrollmentQuota,
+    EnrollmentStatusUpdate,
+)
+from app.services import enrollment_service, quota_service
 
 router = APIRouter(tags=["enrollments"])
-
-
-@router.get("/packages", summary="List the packages on sale")
-def list_packages(
-    _: User = Depends(get_current_user), db: Session = Depends(get_db)
-) -> list[PackageOut]:
-    return db.scalars(
-        select(Package).where(Package.is_active).order_by(Package.price)
-    ).all()
+_ENROLLMENT_READERS = (
+    UserRole.OWNER,
+    UserRole.OFFICER,
+    UserRole.INSTRUCTOR,
+    UserRole.LEARNER,
+)
 
 
 @router.post(
-    "/learners/{learner_id}/enrollments", status_code=201, summary="Enroll a learner"
+    "/enrollments",
+    status_code=201,
+    response_model=EnrollmentOut,
+    summary="Enroll an existing learner in an active package",
 )
 def create_enrollment(
     body: EnrollmentCreate,
-    learner: Learner = Depends(learner_access(*STAFF)),
-    user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-) -> EnrollmentOut:
-    # Locked first, so a double click cannot enroll twice.
-    db.refresh(learner, with_for_update=True)
-    package = db.get(Package, body.package_id)
-    if package is None or not package.is_active:
-        raise AppException(404, "Package not found.")
-    if db.scalar(
-        select(Enrollment.id).where(
-            Enrollment.learner_id == learner.id,
-            Enrollment.package_id == package.id,
-            Enrollment.status == EnrollmentStatus.ACTIVE,
-        )
-    ):
-        raise AppException(409, "The learner is already enrolled in this package.")
-
-    change_status(db, user, learner, LearnerStatus.ENROLLED)
-    enrollment = new_enrollment(learner.id, package)
-    db.add(enrollment)
-    db.flush()
-    audit_id = record(
-        db, user, "enrollment.created", enrollment, {"package": package.code}
-    )
-    tell(db, audit_id, learner, "enrolled", package=package.name)
-    db.commit()
-    return enrollment
-
-
-@router.get("/learners/{learner_id}/enrollments", summary="List a learner's enrollments")
-def list_enrollments(
-    learner: Learner = Depends(
-        learner_access(*STAFF, UserRole.LEARNER, UserRole.PARENT)
+    user: User = Depends(
+        require_roles(UserRole.OWNER, UserRole.OFFICER, UserRole.LEARNER)
     ),
     db: Session = Depends(get_db),
+) -> EnrollmentOut:
+    enrollment = enrollment_service.create_enrollment(
+        db,
+        user,
+        learner_id=body.learner_id,
+        package_id=body.package_id,
+    )
+    db.commit()
+    return EnrollmentOut.model_validate(enrollment)
+
+
+@router.post(
+    "/learners/{learner_id}/enrollments",
+    status_code=201,
+    response_model=EnrollmentOut,
+    summary="Enroll a learner from the existing learner-specific route",
+)
+def create_learner_enrollment(
+    learner_id: UUID,
+    body: EnrollmentCreate,
+    user: User = Depends(require_roles(UserRole.OWNER, UserRole.OFFICER)),
+    db: Session = Depends(get_db),
+) -> EnrollmentOut:
+    if body.learner_id is not None and body.learner_id != learner_id:
+        raise AppException(
+            422, "Learner IDs do not match.", code="LEARNER_ID_MISMATCH"
+        )
+    enrollment = enrollment_service.create_enrollment(
+        db, user, learner_id=learner_id, package_id=body.package_id
+    )
+    db.commit()
+    return EnrollmentOut.model_validate(enrollment)
+
+
+@router.get(
+    "/enrollments/{enrollment_id}",
+    response_model=EnrollmentOut,
+    summary="Get an enrollment the caller is allowed to access",
+)
+def get_enrollment(
+    enrollment_id: UUID,
+    user: User = Depends(require_roles(*_ENROLLMENT_READERS)),
+    db: Session = Depends(get_db),
+) -> EnrollmentOut:
+    enrollment = enrollment_service.get_enrollment(db, user, enrollment_id)
+    return EnrollmentOut.model_validate(enrollment)
+
+
+@router.get(
+    "/learners/{learner_id}/enrollments",
+    response_model=list[EnrollmentOut],
+    summary="Get a learner's enrollment history",
+)
+def get_learner_enrollments(
+    learner_id: UUID,
+    user: User = Depends(require_roles(*_ENROLLMENT_READERS)),
+    db: Session = Depends(get_db),
 ) -> list[EnrollmentOut]:
-    return db.scalars(
-        select(Enrollment)
-        .where(Enrollment.learner_id == learner.id)
-        .order_by(Enrollment.created_at)
-    ).all()
+    enrollments = enrollment_service.get_learner_enrollments(db, user, learner_id)
+    return [EnrollmentOut.model_validate(row) for row in enrollments]
+
+
+@router.patch(
+    "/enrollments/{enrollment_id}/status",
+    response_model=EnrollmentOut,
+    summary="Complete or cancel an active enrollment",
+)
+def update_enrollment_status(
+    enrollment_id: UUID,
+    body: EnrollmentStatusUpdate,
+    user: User = Depends(require_roles(UserRole.OWNER, UserRole.OFFICER)),
+    db: Session = Depends(get_db),
+) -> EnrollmentOut:
+    enrollment = enrollment_service.update_enrollment_status(
+        db,
+        user,
+        enrollment_id,
+        EnrollmentStatus(body.status.value),
+        body.reason,
+    )
+    db.commit()
+    return EnrollmentOut.model_validate(enrollment)
+
+
+@router.get(
+    "/enrollments/{enrollment_id}/quota",
+    response_model=EnrollmentQuota,
+    summary="Read lesson and simulator quota usage",
+)
+def get_enrollment_quota(
+    enrollment_id: UUID,
+    user: User = Depends(require_roles(*_ENROLLMENT_READERS)),
+    db: Session = Depends(get_db),
+) -> EnrollmentQuota:
+    enrollment_service.get_enrollment(db, user, enrollment_id)
+    return quota_service.get_enrollment_quota(db, enrollment_id)
