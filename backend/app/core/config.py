@@ -18,6 +18,12 @@ class Settings(BaseSettings):
         ]
     )
     log_level: str = "INFO"
+    jwt_secret: str = Field(min_length=32)
+    # Sent by FastAPI to n8n webhooks.
+    n8n_webhook_secret: str = Field(min_length=32)
+    # Sent by n8n to FastAPI.
+    n8n_service_api_key: str = Field(min_length=32)
+    n8n_webhook_url: str = "http://n8n:5678/webhook/firstgear-events"
 
     model_config = SettingsConfigDict(
         env_file=".env",

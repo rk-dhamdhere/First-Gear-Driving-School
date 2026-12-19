@@ -15,7 +15,12 @@ from app.models.fleet import (
 )
 from app.models.identity import OtpSession, ParentLearnerLink, User
 from app.models.onboarding import Enrollment, Learner, LearnerDocument, Package
-from app.models.reliability import AuditEvent, Notification, OutboxEvent
+from app.models.reliability import (
+    AuditEvent,
+    FollowUpLog,
+    Notification,
+    OutboxEvent,
+)
 from app.models.scheduling import Instructor, Reservation, Simulator, Vehicle
 from app.models.training import (
     Lesson,
@@ -29,6 +34,7 @@ __all__ = [
     "AuditEvent",
     "BreakdownIncident",
     "Enrollment",
+    "FollowUpLog",
     "FuelLog",
     "Instructor",
     "InstructorTimeEntry",

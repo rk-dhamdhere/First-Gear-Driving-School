@@ -1,0 +1,408 @@
+"""Decides who gets which message. n8n only provides the clock and the delivery.
+
+Every job is safe to repeat: the idempotency key of each message stops duplicates.
+"""
+
+from collections.abc import Callable
+from datetime import UTC, date, datetime, time, timedelta
+from enum import StrEnum
+from textwrap import shorten
+from typing import Any
+from uuid import UUID
+from zoneinfo import ZoneInfo
+
+from sqlalchemy import or_, select
+from sqlalchemy.orm import Session
+
+from app.core.exceptions import AppException
+from app.models import (
+    AuditEvent,
+    BreakdownIncident,
+    Enrollment,
+    FollowUpLog,
+    Learner,
+    Lesson,
+    LessonScorecard,
+    Notification,
+    Reservation,
+    RtoCase,
+    User,
+    Vehicle,
+)
+from app.models.identity import UserRole
+from app.models.onboarding import LearnerStatus
+from app.models.reliability import (
+    FollowUpStep,
+    FollowUpStopReason,
+    NotificationStatus,
+)
+from app.models.training import RtoStatus, SessionStatus
+from app.services.outbox import notify
+from app.services.policies import add_calendar_months, follow_up_stop_reason
+
+SCHOOL_TIMEZONE = ZoneInfo("Asia/Kolkata")
+FOLLOW_UP_DELAYS = {
+    FollowUpStep.DAY_1: timedelta(days=1),
+    FollowUpStep.WEEK_1: timedelta(days=7),
+    FollowUpStep.WEEK_2: timedelta(days=14),
+}
+# Time to answer the last follow-up before the enquiry is closed.
+COLD_CLOSE_AFTER = timedelta(days=7)
+
+
+def _day(value: date) -> str:
+    return value.strftime("%d %b %Y")
+
+
+def _slot(value: datetime) -> str:
+    return value.astimezone(SCHOOL_TIMEZONE).strftime("%a %d %b, %I:%M %p")
+
+
+def _param(value: str) -> str:
+    """WhatsApp rejects line breaks and long texts in a template parameter."""
+    return shorten(value, 600, placeholder="...")
+
+
+def _active_staff(db: Session) -> list[User]:
+    return list(
+        db.scalars(
+            select(User).where(
+                User.role.in_([UserRole.OWNER, UserRole.OFFICER]), User.is_active
+            )
+        )
+    )
+
+
+def create_enquiry(db: Session, now: datetime | None = None, **fields: Any) -> Learner:
+    """Add the learner and their three follow-ups in one transaction."""
+    now = now or datetime.now(UTC)
+    learner = Learner(**fields)
+    db.add(learner)
+    db.flush()
+    db.add_all(
+        FollowUpLog(learner_id=learner.id, step=step, due_at=now + delay)
+        for step, delay in FOLLOW_UP_DELAYS.items()
+    )
+    db.flush()
+    return learner
+
+
+def opt_out(db: Session, phone: str) -> int:
+    """Covers everyone on this number: family members may share one."""
+    now = datetime.now(UTC)
+    learners = db.scalars(
+        select(Learner).where(
+            Learner.phone == phone, Learner.follow_up_opted_out_at.is_(None)
+        )
+    ).all()
+    for learner in learners:
+        learner.follow_up_opted_out_at = now
+    db.flush()
+    _stop_follow_ups(db, now)
+    return len(learners)
+
+
+def _stop_follow_ups(db: Session, now: datetime) -> None:
+    rows = db.execute(
+        select(FollowUpLog, Learner)
+        .join(Learner, Learner.id == FollowUpLog.learner_id)
+        .where(
+            FollowUpLog.notification_id.is_(None),
+            FollowUpLog.stop_reason.is_(None),
+            or_(
+                Learner.status != LearnerStatus.ENQUIRY,
+                Learner.follow_up_opted_out_at.is_not(None),
+            ),
+        )
+        .with_for_update(of=FollowUpLog)
+    ).all()
+    for log, learner in rows:
+        log.stop_reason = follow_up_stop_reason(learner)
+        log.stopped_at = now
+    db.flush()
+
+
+def run_enquiry_follow_ups(db: Session, now: datetime) -> int:
+    _stop_follow_ups(db, now)
+    due = db.execute(
+        select(FollowUpLog, Learner)
+        .join(Learner, Learner.id == FollowUpLog.learner_id)
+        .where(
+            FollowUpLog.notification_id.is_(None),
+            FollowUpLog.stop_reason.is_(None),
+            FollowUpLog.due_at <= now,
+        )
+        .order_by(FollowUpLog.due_at.desc())
+        .with_for_update(of=FollowUpLog)
+    ).all()
+    queued: set[UUID] = set()
+    for log, learner in due:
+        if learner.id in queued:
+            log.stop_reason = FollowUpStopReason.SUPERSEDED
+            log.stopped_at = now
+            continue
+        notification = notify(
+            db,
+            learner,
+            f"enquiry_{log.step.lower()}",
+            {"name": _param(learner.full_name)},
+            f"follow-up:{learner.id}:{log.step}",
+            follow_up_id=log.id,
+        )
+        if notification:
+            log.notification_id = notification.id
+            queued.add(learner.id)
+    db.flush()
+    _close_cold_enquiries(db, now)
+    return len(queued)
+
+
+def _close_cold_enquiries(db: Session, now: datetime) -> None:
+    """Only once the last follow-up really went out.
+
+    Any edit to the learner restarts the wait, so a reopened enquiry is not closed at once.
+    """
+    cutoff = now - COLD_CLOSE_AFTER
+    cold = db.scalars(
+        select(Learner)
+        .join(FollowUpLog, FollowUpLog.learner_id == Learner.id)
+        .join(Notification, Notification.id == FollowUpLog.notification_id)
+        .where(
+            Learner.status == LearnerStatus.ENQUIRY,
+            Learner.follow_up_opted_out_at.is_(None),
+            Learner.updated_at <= cutoff,
+            FollowUpLog.step == FollowUpStep.WEEK_2,
+            Notification.status.in_(
+                [NotificationStatus.SENT, NotificationStatus.DELIVERED]
+            ),
+            Notification.sent_at <= cutoff,
+        )
+        .with_for_update(of=Learner)
+    ).all()
+    for learner in cold:
+        learner.status = LearnerStatus.COLD_CLOSED
+        db.add(
+            AuditEvent(
+                action="learner.cold_closed",
+                entity_type="learner",
+                entity_id=learner.id,
+            )
+        )
+    db.flush()
+
+
+def run_licence_alerts(db: Session, now: datetime) -> int:
+    today = now.astimezone(SCHOOL_TIMEZONE).date()
+    cases = db.execute(
+        select(RtoCase, Learner)
+        .join(Enrollment, Enrollment.id == RtoCase.enrollment_id)
+        .join(Learner, Learner.id == Enrollment.learner_id)
+        .where(
+            RtoCase.ll_expiry_date >= today,
+            RtoCase.status.not_in([RtoStatus.PASSED, RtoStatus.EXPIRED]),
+        )
+    ).all()
+    staff = _active_staff(db)
+    queued = 0
+    for case, learner in cases:
+        if today >= add_calendar_months(case.ll_expiry_date, -1):
+            template = "ll_expiring"
+        elif today >= case.ll_eligibility_date and case.status in (
+            RtoStatus.WAITING,
+            RtoStatus.ELIGIBLE,
+        ):
+            template = "ll_eligible"
+        else:
+            continue
+        params = {
+            "name": _param(learner.full_name),
+            "expiry": _day(case.ll_expiry_date),
+        }
+        # The expiry date is in the key, so a renewed licence gets its own alerts.
+        key = f"{template}:{case.id}:{case.ll_expiry_date}"
+        queued += bool(notify(db, learner, template, params, f"{key}:learner"))
+        for user in staff:
+            queued += bool(
+                notify(db, user, f"{template}_staff", params, f"{key}:{user.id}")
+            )
+    return queued
+
+
+def run_lesson_reminders(db: Session, now: datetime) -> int:
+    tomorrow = datetime.combine(
+        now.astimezone(SCHOOL_TIMEZONE).date() + timedelta(days=1),
+        time.min,
+        SCHOOL_TIMEZONE,
+    )
+    rows = db.execute(
+        select(Lesson.id, Learner, Reservation.start_at, Vehicle.name)
+        .join(Learner, Learner.id == Lesson.learner_id)
+        .join(Reservation, Reservation.id == Lesson.reservation_id)
+        .join(Vehicle, Vehicle.id == Reservation.vehicle_id)
+        .where(
+            Lesson.status == SessionStatus.BOOKED,
+            Reservation.is_active,
+            Reservation.start_at >= tomorrow,
+            Reservation.start_at < tomorrow + timedelta(days=1),
+        )
+    ).all()
+    queued = 0
+    for lesson_id, learner, start_at, vehicle in rows:
+        start_utc = start_at.astimezone(UTC).isoformat()
+        queued += bool(
+            notify(
+                db,
+                learner,
+                "lesson_reminder",
+                {
+                    "name": _param(learner.full_name),
+                    "start": _slot(start_at),
+                    "vehicle": vehicle,
+                },
+                # The time is in the key, so a moved lesson gets a new reminder.
+                f"lesson-reminder:{lesson_id}:{start_utc}",
+                lesson_id=lesson_id,
+                start_at=start_utc,
+            )
+        )
+    return queued
+
+
+def run_lesson_summaries(db: Session, now: datetime) -> int:
+    # Columns, not the scorecard object: internal_note must never be loaded here.
+    rows = db.execute(
+        select(Lesson.id, Learner, Reservation.start_at, LessonScorecard.public_note)
+        .join(Lesson, Lesson.id == LessonScorecard.lesson_id)
+        .join(Learner, Learner.id == Lesson.learner_id)
+        .join(Reservation, Reservation.id == Lesson.reservation_id)
+        .where(
+            Lesson.status == SessionStatus.COMPLETED,
+            LessonScorecard.public_note.regexp_match(r"\S"),
+            # Catches up after a short outage without sending old notes.
+            LessonScorecard.updated_at >= now - timedelta(days=2),
+        )
+    ).all()
+    queued = 0
+    for lesson_id, learner, start_at, public_note in rows:
+        queued += bool(
+            notify(
+                db,
+                learner,
+                "lesson_summary",
+                {
+                    "name": _param(learner.full_name),
+                    "start": _slot(start_at),
+                    "note": _param(public_note),
+                },
+                f"lesson-summary:{lesson_id}",
+            )
+        )
+    return queued
+
+
+class Job(StrEnum):
+    ENQUIRY_FOLLOW_UPS = "enquiry-follow-ups"
+    LICENCE_ALERTS = "licence-alerts"
+    LESSON_REMINDERS = "lesson-reminders"
+    LESSON_SUMMARIES = "lesson-summaries"
+
+
+JOBS: dict[Job, Callable[[Session, datetime], int]] = {
+    Job.ENQUIRY_FOLLOW_UPS: run_enquiry_follow_ups,
+    Job.LICENCE_ALERTS: run_licence_alerts,
+    Job.LESSON_REMINDERS: run_lesson_reminders,
+    Job.LESSON_SUMMARIES: run_lesson_summaries,
+}
+
+
+def report_breakdown(
+    db: Session,
+    reporter: User,
+    vehicle_id: UUID,
+    description: str,
+    location: str | None = None,
+) -> BreakdownIncident:
+    """Alert the office only. Learners hear nothing until confirm_breakdown()."""
+    vehicle = db.get(Vehicle, vehicle_id)
+    if vehicle is None:
+        raise AppException(404, "Vehicle not found.")
+    incident = BreakdownIncident(
+        vehicle_id=vehicle.id,
+        reported_by_user_id=reporter.id,
+        occurred_at=datetime.now(UTC),
+        location=location,
+        description=description,
+    )
+    db.add(incident)
+    db.flush()
+    for user in _active_staff(db):
+        notify(
+            db,
+            user,
+            "breakdown_staff",
+            {
+                "vehicle": vehicle.name,
+                "location": _param(location or "") or "not given",
+                "details": _param(description),
+            },
+            f"breakdown:{incident.id}:{user.id}",
+        )
+    return incident
+
+
+def confirm_breakdown(
+    db: Session, actor: User, incident_id: UUID, reservation_ids: list[UUID]
+) -> int:
+    """Tell the chosen learners what their booking says now."""
+    incident = db.get(BreakdownIncident, incident_id)
+    if incident is None:
+        raise AppException(404, "Breakdown not found.")
+    rows = db.execute(
+        select(Lesson.id, Learner, Reservation, Vehicle.name)
+        .join(Learner, Learner.id == Lesson.learner_id)
+        .join(Reservation, Reservation.id == Lesson.reservation_id)
+        .join(Vehicle, Vehicle.id == Reservation.vehicle_id)
+        .where(
+            Reservation.id.in_(reservation_ids),
+            Reservation.is_active,
+            Reservation.start_at > datetime.now(UTC),
+            Lesson.status == SessionStatus.BOOKED,
+        )
+    ).all()
+    if len(rows) != len(set(reservation_ids)):
+        raise AppException(409, "Every booking must be an upcoming, active lesson.")
+
+    db.add(
+        AuditEvent(
+            actor_user_id=actor.id,
+            action="breakdown.confirmed",
+            entity_type="breakdown_incident",
+            entity_id=incident.id,
+            details={"reservation_ids": [str(value) for value in reservation_ids]},
+        )
+    )
+    queued = 0
+    for lesson_id, learner, reservation, vehicle in rows:
+        start_utc = reservation.start_at.astimezone(UTC).isoformat()
+        params = {
+            "name": _param(learner.full_name),
+            "start": _slot(reservation.start_at),
+        }
+        template = "breakdown_delay"
+        if reservation.vehicle_id != incident.vehicle_id:
+            template = "breakdown_new_vehicle"
+            params["vehicle"] = vehicle
+        queued += bool(
+            notify(
+                db,
+                learner,
+                template,
+                params,
+                # One message per confirmed change: a new car or time sends again.
+                f"breakdown:{incident.id}:{reservation.id}"
+                f":{reservation.vehicle_id}:{start_utc}",
+                lesson_id=lesson_id,
+                start_at=start_utc,
+            )
+        )
+    return queued

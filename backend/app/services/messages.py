@@ -1,0 +1,56 @@
+"""Message texts by template name.
+
+WhatsApp only lets a business start a chat with a template approved by Meta, so
+create each of these there with the same name, text and named parameters.
+"""
+
+MESSAGES = {
+    "enquiry_day_1": (
+        "Hi {name}, thank you for your enquiry at FirstGear Driving School."
+        " Would you like to book a trial lesson? Reply STOP to end these messages."
+    ),
+    "enquiry_week_1": (
+        "Hi {name}, trial lesson slots are open at FirstGear Driving School this week."
+        " Reply to pick a time, or STOP to end these messages."
+    ),
+    "enquiry_week_2": (
+        "Hi {name}, this is our last reminder about your FirstGear enquiry."
+        " Reply if you still want to learn, or STOP to end these messages."
+    ),
+    "ll_eligible": (
+        "Hi {name}, your learner's licence is now 30 days old, so you can take the"
+        " RTO driving test. It expires on {expiry}. Contact us to book the test."
+    ),
+    "ll_expiring": (
+        "Hi {name}, your learner's licence expires on {expiry}."
+        " Contact us soon to book your RTO driving test before then."
+    ),
+    "ll_eligible_staff": (
+        "{name} can now take the RTO driving test. Their learner's licence expires"
+        " on {expiry}. Please book a slot."
+    ),
+    "ll_expiring_staff": (
+        "The learner's licence of {name} expires on {expiry}."
+        " Please book the test or plan a renewal."
+    ),
+    "lesson_reminder": (
+        "Hi {name}, a reminder of your driving lesson on {start}, in {vehicle}."
+        " Contact us if you cannot make it."
+    ),
+    "lesson_summary": (
+        "Hi {name}, here is your instructor's note on your lesson of {start}:"
+        " {note} See you at the next one."
+    ),
+    "breakdown_staff": (
+        "SOS: {vehicle} has broken down. Location: {location}. Details: {details}."
+        " Please confirm which learners to inform."
+    ),
+    "breakdown_delay": (
+        "Hi {name}, the car for your lesson at {start} has broken down."
+        " Please wait for our call before you travel. We are sorry for the trouble."
+    ),
+    "breakdown_new_vehicle": (
+        "Hi {name}, because of a breakdown your lesson is now in {vehicle}, at {start}."
+        " We are sorry for the trouble."
+    ),
+}

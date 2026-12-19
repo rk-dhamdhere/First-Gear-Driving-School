@@ -1,6 +1,6 @@
 # FirstGear API
 
-Backend foundation for the FirstGear driving school management system. This phase provides a versioned FastAPI application, PostgreSQL connectivity infrastructure, centralized errors and logging, health checks, and the Phase 1 and 2 database tables. It does not define authentication or business workflows.
+Backend foundation for the FirstGear driving school management system. This phase provides a versioned FastAPI application, PostgreSQL connectivity infrastructure, centralized errors and logging, health checks, the Phase 1 and 2 database tables, and the Phase 3 automation API for n8n. There is no login yet: staff endpoints accept tokens, but nothing issues them.
 
 ## Technology stack
 
@@ -64,7 +64,13 @@ DEBUG=true
 DATABASE_URL=postgresql+psycopg://firstgear:change-me@localhost:5433/firstgear
 CORS_ORIGINS=["http://localhost:3000","http://localhost:5173"]
 LOG_LEVEL=INFO
+JWT_SECRET=change-me
+N8N_WEBHOOK_SECRET=change-me
+N8N_SERVICE_API_KEY=change-me
+N8N_WEBHOOK_URL=http://localhost:5678/webhook/firstgear-events
 ```
+
+The three secrets are required and need at least 32 characters. Copy them from the root `.env`.
 
 From the host, the Compose database is at `localhost:5433`; use the `POSTGRES_PASSWORD` from the root `.env`. Inside the Compose network it is `postgres:5432`, which the root `.env` already sets for the container. Do not put production credentials in source control. `DATABASE_URL` must use the `postgresql+psycopg` SQLAlchemy driver.
 
@@ -88,6 +94,20 @@ The server listens at `http://127.0.0.1:8000` by default.
 
 The database health endpoint runs `SELECT 1` and returns HTTP 503 with a safe message if PostgreSQL is unavailable.
 
+## Automation
+
+`app/services/automation.py` decides which messages are due, and `app/services/outbox.py` delivers them through n8n. The delivery contract and workflow setup are in [`automation/n8n/README.md`](../automation/n8n/README.md).
+
+| Endpoints | Who | Authentication |
+| :--- | :--- | :--- |
+| `/api/v1/automation/*` | n8n | `X-Service-Key` header |
+| `/api/v1/enquiries`, `/api/v1/outbox/*`, `/api/v1/breakdowns/{id}/confirm` | Officers and owners | `Authorization: Bearer` token |
+| `/api/v1/breakdowns` | Officers, owners and instructors | `Authorization: Bearer` token |
+
+The login endpoint must issue HS256 tokens signed with `JWT_SECRET`, with `sub` (the user ID) and `exp`.
+
+Create enquiries with `create_enquiry()`, not by adding a `Learner` directly, or they get no follow-ups. Converting a learner needs no extra step: changing `status` stops them.
+
 ## Tests
 
 Run the test suite from `backend`:
@@ -96,7 +116,7 @@ Run the test suite from `backend`:
 python -m pytest
 ```
 
-`tests/test_schema.py` needs a migrated PostgreSQL and is skipped when none is reachable. It rolls back everything it writes. The other tests do not need a database.
+`tests/test_schema.py` and `tests/test_automation.py` need a migrated PostgreSQL and are skipped when none is reachable. They roll back everything they write. The other tests do not need a database.
 
 ## Alembic and seed data
 
