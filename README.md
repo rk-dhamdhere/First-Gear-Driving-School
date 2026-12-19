@@ -465,7 +465,7 @@ docker compose up -d --build
 | Service | Address |
 | :--- | :--- |
 | API docs | http://localhost:8000/docs |
-| API health | http://localhost:8000/health |
+| API + database health | http://localhost:8000/api/v1/health/db |
 | n8n | http://localhost:5678 |
 | PostgreSQL | `localhost:5433` |
 

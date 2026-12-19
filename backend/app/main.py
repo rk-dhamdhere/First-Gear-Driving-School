@@ -1,20 +1,97 @@
-from fastapi import FastAPI
-from pydantic_settings import BaseSettings
-from sqlalchemy import create_engine, text
+from contextlib import asynccontextmanager
+from typing import AsyncIterator
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from app.api.router import api_router
+from app.core.config import settings
+from app.core.exceptions import AppException
+from app.core.logging import configure_logging, get_logger
+from app.db.session import engine
+
+configure_logging(settings.log_level)
+logger = get_logger(__name__)
 
 
-class Settings(BaseSettings):
-    database_url: str
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    logger.info("Starting %s", settings.app_name)
+    try:
+        yield
+    finally:
+        logger.info("Shutting down %s", settings.app_name)
+        engine.dispose()
 
 
-engine = create_engine(
-    Settings().database_url, pool_pre_ping=True, connect_args={"connect_timeout": 3}
+app = FastAPI(
+    title=settings.app_name,
+    version=settings.app_version,
+    description="Backend API foundation for the FirstGear driving school management system.",
+    docs_url="/docs",
+    redoc_url="/redoc",
+    openapi_url="/openapi.json",
+    lifespan=lifespan,
 )
-app = FastAPI(title="FirstGear API")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_credentials="*" not in settings.cors_origins,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(api_router)
 
 
-@app.get("/health")
-def health():
-    with engine.connect() as conn:
-        conn.execute(text("SELECT 1"))
-    return {"status": "ok"}
+@app.exception_handler(AppException)
+async def app_exception_handler(_: Request, exc: AppException) -> JSONResponse:
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"success": False, "message": exc.message},
+        headers=exc.headers,
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(
+    _: Request, exc: RequestValidationError
+) -> JSONResponse:
+    return JSONResponse(
+        status_code=422,
+        content={
+            "success": False,
+            "message": "Request validation failed.",
+            "details": exc.errors(include_input=False),
+        },
+    )
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_exception_handler(
+    _: Request, exc: StarletteHTTPException
+) -> JSONResponse:
+    message = exc.detail if isinstance(exc.detail, str) else "Request failed."
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"success": False, "message": message},
+        headers=exc.headers,
+    )
+
+
+@app.exception_handler(Exception)
+async def unexpected_exception_handler(
+    _: Request, _exc: Exception
+) -> JSONResponse:
+    logger.exception("Unexpected server error")
+    return JSONResponse(
+        status_code=500,
+        content={
+            "success": False,
+            "message": "An internal server error occurred.",
+        },
+    )
