@@ -1,0 +1,96 @@
+name: firstgear
+
+services:
+  postgres:
+    # Not alpine: its libc sorts all capitals before lowercase. Debian release pinned because it sets the sort rules.
+    image: postgres:16-trixie
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?copy .env.example to .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env}
+      POSTGRES_DB: ${POSTGRES_DB:?copy .env.example to .env}
+    ports:
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      # TCP, because the temporary server used during init only listens on the socket
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    # Development: live code, and Alembic can write migrations. 1000 is the usual first user on Linux.
+    user: "1000:1000"
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    volumes:
+      - ./backend:/app
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?copy .env.example to .env}
+      JWT_SECRET: ${JWT_SECRET:?copy .env.example to .env}
+      N8N_WEBHOOK_SECRET: ${N8N_WEBHOOK_SECRET:?copy .env.example to .env}
+      N8N_SERVICE_API_KEY: ${N8N_SERVICE_API_KEY:?copy .env.example to .env}
+      RAZORPAY_TEST_WEBHOOK_SECRET: ${RAZORPAY_TEST_WEBHOOK_SECRET:-}
+      CASHFREE_TEST_CLIENT_SECRET: ${CASHFREE_TEST_CLIENT_SECRET:-}
+      # The first address is for browsers, the second for the backend itself.
+      S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:-http://localhost:9000}
+      DOCUMENT_STORAGE_ENDPOINT_URL: ${DOCUMENT_STORAGE_ENDPOINT_URL:-http://minio:9000}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?add it from .env.example to .env}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?add it from .env.example to .env}
+      GST_RATE_PERCENT: ${GST_RATE_PERCENT:-18}
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/db', timeout=4)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # Learner documents. The backend only signs URLs; browsers upload here directly.
+  minio:
+    # MinIO no longer publishes its own images. Pinned, because only `latest` is free.
+    image: cgr.dev/chainguard/minio@sha256:e4d7e793dd1057d6b5c1157100022f00b3f78ca562aded06e88a6c32f75cb9a6
+    restart: unless-stopped
+    # MinIO serves each top-level folder as a bucket, so this creates the bucket.
+    entrypoint: ["sh", "-c", "mkdir -p /data/firstgear-documents && exec minio server /data"]
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:?add it from .env.example to .env}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:?add it from .env.example to .env}
+    ports:
+      - "127.0.0.1:9000:9000"
+    volumes:
+      - minio_data:/data
+
+  # Workflows call FastAPI at http://backend:8000. n8n gets no database credentials.
+  n8n:
+    image: n8nio/n8n:3.6.8
+    restart: unless-stopped
+    environment:
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?copy .env.example to .env}
+      WEBHOOK_URL: http://localhost:5678/
+      GENERIC_TIMEZONE: Asia/Kolkata
+      TZ: Asia/Kolkata
+    ports:
+      - "127.0.0.1:5678:5678"
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./automation/n8n:/workflows
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5678/healthz/readiness').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+volumes:
+  postgres_data:
+  minio_data:
+  n8n_data:

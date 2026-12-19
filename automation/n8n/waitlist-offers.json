@@ -1,0 +1,81 @@
+{
+  "id": "fgWaitlistOffers",
+  "name": "FirstGear: Waitlist slot offers",
+  "nodes": [
+    {
+      "id": "read-me",
+      "name": "Read me",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -300
+      ],
+      "parameters": {
+        "content": "## Waitlist slot offers\nWhen a lesson is cancelled, FastAPI offers its slot to the learner who has waited longest. An offer lasts 30 minutes, then the next learner is asked.\n\n**Message delivery** sends the offer. Running this twice never offers a slot twice.",
+        "height": 220,
+        "width": 420
+      }
+    },
+    {
+      "id": "every-5-minutes",
+      "name": "Every 5 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "*/5 6-21 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "offer-freed-slots",
+      "name": "Offer freed slots",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:8000/api/v1/automation/jobs/waitlist-offers",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "connections": {
+    "Every 5 minutes": {
+      "main": [
+        [
+          {
+            "node": "Offer freed slots",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata"
+  }
+}
