@@ -68,3 +68,27 @@ See [DATABASE_REQUIREMENTS.md](DATABASE_REQUIREMENTS.md) for precise additions a
 4. Run the PostgreSQL integration and concurrency tests against the agreed isolated test database.
 
 Phase 5 scheduling was not started.
+
+# Phase 6 implementation status
+
+**Status: PARTIALLY IMPLEMENTED — schema-dependent theory, simulator-results
+and attendance features are blocked.**
+
+## Implemented
+
+- Learner progress dashboard using enrollment quota, completed/cancelled lessons,
+  mock-test history, simulator completion, scorecards and advisory readiness.
+- Lesson-level skill assessment creation, retrieval and update with instructor
+  assignment and lesson-state validation.
+- Session-report submission and update using the existing `lesson_scorecards`
+  record, with public/internal separation.
+- Training history and skill performance APIs with record-level access checks.
+- Theory-history API using the existing `mock_test_attempts` model.
+- Simulator progress API using existing `simulator_sessions` completion counts.
+- Explicit 503 responses for unavailable theory, simulator-result and attendance
+  schemas instead of fake successful responses.
+
+## Missing database dependencies
+
+See `PHASE_6_DATABASE_REQUIREMENTS.md` for dedicated theory question/exam/
+attempt, simulator exercise-result and attendance structures.

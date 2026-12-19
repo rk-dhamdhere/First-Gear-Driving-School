@@ -21,6 +21,7 @@ from app.api.v1.endpoints.readiness import router as readiness_router
 from app.api.v1.endpoints.reservations import router as reservations_router
 from app.api.v1.endpoints.rto_cases import router as rto_cases_router
 from app.api.v1.endpoints.scorecards import router as scorecards_router
+from app.api.v1.endpoints.training import router as training_router
 
 api_router = APIRouter(prefix="/api/v1")
 api_router.include_router(health_router)
@@ -33,6 +34,7 @@ api_router.include_router(fleet_router)
 api_router.include_router(reservations_router)
 api_router.include_router(rto_cases_router)
 api_router.include_router(scorecards_router)
+api_router.include_router(training_router)
 api_router.include_router(billing_router)
 api_router.include_router(enquiries_router)
 api_router.include_router(packages_router)
