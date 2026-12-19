@@ -88,5 +88,5 @@ class BillingOut(BaseModel):
     invoiced: Decimal
     # Payments after refunds.
     received: Decimal
-    # Uses agreed price before invoicing; negative when net payments exceed it.
+    # From the agreed price and the invoices; negative when net payments exceed it.
     due: Decimal

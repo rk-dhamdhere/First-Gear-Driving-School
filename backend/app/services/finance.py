@@ -298,21 +298,17 @@ def _money(db: Session, statement: Any) -> Decimal:
 
 
 def current_enrollment_balance(db: Session, enrollment: Enrollment) -> Decimal:
-    invoices = db.scalars(
-        select(Invoice).where(Invoice.enrollment_id == enrollment.id)
-    ).all()
-    if invoices:
-        payable = sum(
-            (
-                invoice.school_fee_amount
-                + invoice.gst_amount
-                + invoice.govt_licence_fee_amount
-                for invoice in invoices
-            ),
-            Decimal("0.00"),
-        )
-    else:
-        payable = enrollment.agreed_price
+    course, government = db.execute(
+        select(
+            func.coalesce(func.sum(Invoice.school_fee_amount + Invoice.gst_amount), 0),
+            func.coalesce(func.sum(Invoice.govt_licence_fee_amount), 0),
+        ).where(Invoice.enrollment_id == enrollment.id)
+    ).one()
+    # Invoices can cover part of the course, so the agreed price stays payable. They pass
+    # it through GST and extra lessons. Government fees are never part of it.
+    # shortcut: an extra invoiced before the course is payable only once invoices pass the
+    # agreed price, give invoices a type if that order becomes common.
+    payable = max(enrollment.agreed_price, course) + government
     payments = db.scalars(
         select(Payment).where(Payment.enrollment_id == enrollment.id)
     ).all()
