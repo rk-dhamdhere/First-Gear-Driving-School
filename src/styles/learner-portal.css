@@ -1,0 +1,508 @@
+.learner-profile-switcher {
+  display: grid;
+  min-width: 9.5rem;
+  gap: 2px;
+  padding-left: 0.9rem;
+  border-left: 1px solid #e8e9eb;
+}
+
+.learner-profile-switcher > span {
+  color: #777a80;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.learner-profile-switcher select {
+  max-width: 11rem;
+  border: 0;
+  outline: 0;
+  color: #28352d;
+  background: transparent;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.learner-consent-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0.9rem 1rem 0;
+  padding: 0.85rem 1rem;
+  border: 1px solid #eadcae;
+  border-radius: 0.75rem;
+  color: #594a20;
+  background: #fff9e8;
+}
+
+.learner-consent-banner strong {
+  font-size: 0.75rem;
+}
+
+.learner-consent-banner p {
+  margin: 0.2rem 0 0;
+  font-size: 0.68rem;
+  line-height: 1.5;
+}
+
+.learner-consent-banner button {
+  flex: 0 0 auto;
+  min-height: 2.2rem;
+  padding: 0.45rem 0.8rem;
+  border: 0;
+  border-radius: 0.55rem;
+  color: white;
+  background: #315d43;
+  font: inherit;
+  font-size: 0.68rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.learner-portal-page {
+  display: grid;
+  width: min(100%, 56rem);
+  gap: 1rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 2rem;
+  color: #26352c;
+}
+
+.learner-portal-state {
+  padding: 2rem 1rem;
+  color: #69766d;
+  font-size: 0.8rem;
+}
+
+.learner-portal-state--error {
+  color: #a23830;
+}
+
+.learner-portal-heading {
+  margin-bottom: 0.25rem;
+}
+
+.learner-portal-eyebrow {
+  margin: 0 0 0.45rem;
+  color: #548064;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.learner-portal-heading h1 {
+  margin: 0;
+  font-size: clamp(1.7rem, 6vw, 2.25rem);
+  font-weight: 800;
+  letter-spacing: -0.06em;
+}
+
+.learner-portal-heading > p:last-child {
+  margin: 0.45rem 0 0;
+  color: #77837b;
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.learner-portal-profile-card,
+.learner-portal-progress,
+.learner-portal-lessons {
+  border: 1px solid #e2e9e4;
+  border-radius: 0.9rem;
+  background: white;
+  box-shadow: 0 4px 14px #1c302408;
+}
+
+.learner-portal-profile-card {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 1rem;
+}
+
+.learner-portal-avatar {
+  display: grid;
+  width: 2.7rem;
+  height: 2.7rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  color: #2e6944;
+  background: #e8f3eb;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.learner-portal-profile-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.learner-portal-profile-copy > span {
+  color: #829087;
+  font-size: 0.55rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.learner-portal-profile-copy h2 {
+  overflow: hidden;
+  margin: 0.15rem 0;
+  font-size: 0.95rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.learner-portal-profile-copy p {
+  margin: 0;
+  color: #7a877f;
+  font-size: 0.67rem;
+}
+
+.learner-portal-profile-status {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.38rem 0.55rem;
+  border-radius: 999px;
+  color: #39744c;
+  background: #eff8f1;
+  font-size: 0.59rem;
+  font-weight: 750;
+}
+
+.learner-portal-profile-status i {
+  width: 0.35rem;
+  height: 0.35rem;
+  border-radius: 50%;
+  background: #55a26b;
+}
+
+.learner-portal-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.learner-portal-metrics article {
+  display: grid;
+  min-width: 0;
+  gap: 0.35rem;
+  padding: 0.85rem;
+  border: 1px solid #e5eae6;
+  border-radius: 0.8rem;
+  background: #fff;
+}
+
+.learner-portal-metrics article > span {
+  display: grid;
+  width: 1.8rem;
+  height: 1.8rem;
+  place-items: center;
+  border-radius: 0.55rem;
+  color: #39724c;
+  background: #eff7f0;
+}
+
+.learner-portal-metrics small {
+  overflow: hidden;
+  color: #7a877f;
+  font-size: 0.58rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.learner-portal-metrics strong {
+  overflow: hidden;
+  font-size: clamp(0.82rem, 3vw, 1.1rem);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.learner-portal-progress,
+.learner-portal-lessons {
+  padding: 1rem;
+}
+
+.learner-portal-progress header,
+.learner-portal-lessons > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.learner-portal-progress header > span,
+.learner-portal-lessons > header > div {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.learner-portal-progress header > span {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.73rem;
+  font-weight: 750;
+}
+
+.learner-portal-progress header > span svg,
+.learner-portal-lessons > header > svg {
+  color: #4f805e;
+}
+
+.learner-portal-progress header > strong {
+  color: #39724c;
+  font-size: 0.85rem;
+}
+
+.learner-portal-progress-track {
+  height: 0.45rem;
+  overflow: hidden;
+  margin-top: 0.85rem;
+  border-radius: 999px;
+  background: #eaf0eb;
+}
+
+.learner-portal-progress-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #4a9360;
+}
+
+.learner-portal-progress > p,
+.learner-portal-lessons > header p {
+  margin: 0.45rem 0 0;
+  color: #7b8880;
+  font-size: 0.62rem;
+}
+
+.learner-portal-lessons > header {
+  margin-bottom: 0.7rem;
+}
+
+.learner-portal-lessons h2 {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.learner-portal-lesson {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid #edf0ee;
+}
+
+.learner-portal-lesson > div {
+  display: grid;
+  gap: 0.22rem;
+}
+
+.learner-portal-lesson strong {
+  font-size: 0.7rem;
+}
+
+.learner-portal-lesson span {
+  color: #79867f;
+  font-size: 0.62rem;
+}
+
+.learner-portal-empty {
+  margin: 0;
+  padding: 0.85rem 0 0.2rem;
+  border-top: 1px solid #edf0ee;
+  color: #79867f;
+  font-size: 0.68rem;
+}
+
+.learner-portal-privacy {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding: 0.75rem;
+  border: 1px solid #e3ebe5;
+  border-radius: 0.7rem;
+  color: #607368;
+  background: #f1f7f2;
+}
+
+.learner-portal-privacy svg {
+  flex: 0 0 auto;
+  color: #4c805a;
+}
+
+.learner-portal-privacy p {
+  margin: 0;
+  font-size: 0.62rem;
+  line-height: 1.5;
+}
+
+.learner-portal-parent-phone {
+  margin: -0.4rem 0 0;
+  color: #8a948e;
+  font-size: 0.58rem;
+  text-align: center;
+}
+
+.learner-passport-card {
+  display: grid;
+  min-width: 0;
+  gap: 0.7rem;
+  padding: 1rem;
+  border: 1px solid #e2e9e4;
+  border-radius: 0.9rem;
+  background: #fff;
+  box-shadow: 0 4px 14px #1c302408;
+}
+
+.learner-passport-card > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+}
+
+.learner-passport-card > header > div {
+  min-width: 0;
+}
+
+.learner-passport-card > header p {
+  margin: 0 0 0.2rem;
+  color: #568064;
+  font-size: 0.52rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.learner-passport-card h2 {
+  margin: 0;
+  color: #2e4033;
+  font-size: 0.83rem;
+  letter-spacing: -0.025em;
+}
+
+.learner-passport-description,
+.learner-passport-expiry,
+.learner-passport-permission {
+  margin: 0;
+  color: #748178;
+  font-size: 0.62rem;
+  line-height: 1.5;
+}
+
+.learner-passport-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border-radius: 0.6rem;
+  padding: 0.55rem 0.65rem;
+  color: #69766d;
+  background: #f7f9f7;
+  font-size: 0.62rem;
+}
+
+.learner-passport-status strong {
+  color: #55655a;
+  font-size: 0.62rem;
+}
+
+.learner-passport-status strong.is-active {
+  color: #39724c;
+}
+
+.learner-passport-status strong.is-expired,
+.learner-passport-status strong.is-revoked {
+  color: #9a5d28;
+}
+
+.learner-passport-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  color: #526357;
+  font-size: 0.63rem;
+  line-height: 1.45;
+}
+
+.learner-passport-consent input {
+  width: 1rem;
+  height: 1rem;
+  flex: 0 0 auto;
+  margin: 0.05rem 0 0;
+  accent-color: #4a9360;
+}
+
+.learner-passport-url {
+  overflow-wrap: anywhere;
+  border-radius: 0.5rem;
+  padding: 0.55rem;
+  color: #44574a;
+  background: #f4f7f4;
+  font-size: 0.57rem;
+}
+
+.learner-passport-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.learner-passport-actions button {
+  min-height: 2rem;
+  border: 1px solid #4a8059;
+  border-radius: 0.55rem;
+  padding: 0.4rem 0.7rem;
+  color: #fff;
+  background: #4a8059;
+  font: inherit;
+  font-size: 0.62rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.learner-passport-actions button.is-secondary {
+  border-color: #e3e9e4;
+  color: #596a5e;
+  background: #fff;
+}
+
+.learner-passport-actions button:disabled {
+  border-color: #dfe6e0;
+  color: #939c95;
+  background: #edf1ed;
+  cursor: not-allowed;
+}
+
+@media (max-width: 390px) {
+  .learner-profile-switcher {
+    min-width: 7.5rem;
+    padding-left: 0.5rem;
+  }
+
+  .learner-profile-switcher select {
+    max-width: 8rem;
+    font-size: 0.66rem;
+  }
+
+  .learner-consent-banner {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .learner-passport-card {
+    padding: 0.85rem;
+  }
+
+  .learner-passport-actions button {
+    flex: 1;
+  }
+}
