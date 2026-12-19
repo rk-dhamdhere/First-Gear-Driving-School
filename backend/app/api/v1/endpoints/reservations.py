@@ -3,7 +3,7 @@ from typing import Any, NamedTuple
 from uuid import UUID
 
 from fastapi import APIRouter, Depends
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import AppException
@@ -51,6 +51,7 @@ from app.services.booking import (
     check_booking,
     find_free_slots,
     flush_booking,
+    lessons_left,
 )
 from app.services.events import record, tell
 from app.services.learners import change_status
@@ -184,14 +185,7 @@ def _lesson_type(
         if enrollment.extra_lesson_rate is None:
             raise AppException(409, "This package has no rate for extra lessons.")
         return LessonType.EXTRA
-    used = db.scalar(
-        select(func.count()).where(
-            Lesson.enrollment_id == enrollment.id,
-            Lesson.lesson_type != LessonType.EXTRA,
-            or_(Lesson.status != SessionStatus.CANCELLED, Lesson.quota_deducted),
-        )
-    )
-    if used >= enrollment.lesson_quota:
+    if lessons_left(db, enrollment) <= 0:
         raise AppException(409, "All lessons in this package are used or booked.")
     return LessonType.REFRESHER if package.vehicle_type is None else LessonType.COURSE
 

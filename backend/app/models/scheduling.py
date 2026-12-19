@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date, datetime, time
 from decimal import Decimal
 from enum import StrEnum
 from uuid import UUID
@@ -9,9 +9,11 @@ from sqlalchemy import (
     Computed,
     Enum,
     ForeignKey,
+    Index,
     Numeric,
     SmallInteger,
     String,
+    UniqueConstraint,
     text,
 )
 from sqlalchemy.dialects.postgresql import TSTZRANGE, ExcludeConstraint, Range
@@ -164,3 +166,44 @@ class Reservation(Base):
     is_active: Mapped[bool] = mapped_column(server_default=text("true"))
     created_at: Mapped[CreatedAt]
     updated_at: Mapped[UpdatedAt]
+
+
+class WaitlistEntry(Base):
+    """A learner who wants a lesson at a busy time of day. The oldest is asked first."""
+
+    __tablename__ = "waitlist_entries"
+    __table_args__ = (
+        CheckConstraint("to_time > from_time", name="times_in_order"),
+        Index(
+            "uq_waitlist_entries_open",
+            "enrollment_id",
+            unique=True,
+            postgresql_where=text("closed_at IS NULL"),
+        ),
+    )
+
+    id: Mapped[UuidPk]
+    enrollment_id: Mapped[UUID] = mapped_column(ForeignKey("enrollments.id"))
+    # School time. A slot matches when its start is within these, both included.
+    from_time: Mapped[time]
+    to_time: Mapped[time]
+    # Set when the learner takes an offer or leaves.
+    closed_at: Mapped[datetime | None]
+    created_at: Mapped[CreatedAt]
+
+
+class WaitlistOffer(Base):
+    """An offer holds nothing: the first confirmed booking gets the slot."""
+
+    __tablename__ = "waitlist_offers"
+    __table_args__ = (UniqueConstraint("entry_id", "reservation_id"),)
+
+    id: Mapped[UuidPk]
+    entry_id: Mapped[UUID] = mapped_column(ForeignKey("waitlist_entries.id"))
+    # The cancelled booking that freed the slot.
+    reservation_id: Mapped[UUID] = mapped_column(
+        ForeignKey("reservations.id"), index=True
+    )
+    expires_at: Mapped[datetime]
+    accepted_at: Mapped[datetime | None]
+    created_at: Mapped[CreatedAt]

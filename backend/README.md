@@ -111,6 +111,36 @@ The login endpoint must issue HS256 tokens signed with `JWT_SECRET`, with `sub` 
 
 Create enquiries with `create_enquiry()`, not by adding a `Learner` directly, or they get no follow-ups. Converting a learner needs no extra step: changing `status` stops them.
 
+## Waitlist
+
+| Endpoints | Who |
+| :--- | :--- |
+| `POST`, `GET /learners/{id}/waitlist`, `DELETE /learners/{id}/waitlist/{entry_id}` | Officers, owners, the learner and their parents |
+| `POST /learners/{id}/waitlist/offers/{offer_id}/accept` | The same |
+| `POST /automation/jobs/waitlist-offers` | n8n |
+
+A learner waits for a time of day, such as 07:00 to 08:00. When a lesson is cancelled, the job offers its slot to the learner who has waited longest and can take it. The offer lasts 30 minutes, then the next learner is asked. It does not hold the slot: the first confirmed booking wins, and accepting too late gives `409`. Only cancelled lessons free a slot, not moved ones.
+
+## Owner KPIs
+
+Owners only. Dates are whole days in school time, both included. Without dates, the range is this month until today.
+
+| Endpoint | Returns |
+| :--- | :--- |
+| `GET /owner/kpis?start_date=&end_date=` | The same report for the `selected` dates, `today`, `this_week` (from Monday) and `this_month` |
+| `GET /owner/kpis/export?format=csv&start_date=&end_date=` | A file with the selected dates, as `csv` or `pdf`. Each export adds a `kpis.exported` audit event |
+
+| KPI | How it is worked out |
+| :--- | :--- |
+| Collected, refunded | Payments and adjustments made in the period, with GST and government fees |
+| School fees, GST, government fees | From the invoices issued in the period, because a payment is not split between them |
+| Outstanding | Unpaid invoices of all learners at the end of the period, however old. One learner's advance does not reduce another's dues |
+| Cost per km | Fuel and maintenance costs ÷ distance between the first and last odometer reading in the period |
+| First-try pass rate | Learners who passed their first RTO test ÷ learners whose first test was in the period, by test date |
+| Enquiry conversion | Learners who have enrolled since ÷ enquiries received in the period |
+
+A rate or cost without a denominator is `null`, and "N/A" in the files.
+
 ## Differentiators (Phase 4)
 
 All paths start with `/api/v1`. Field details are in the Swagger UI.

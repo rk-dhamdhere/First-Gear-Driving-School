@@ -13,6 +13,7 @@ from app.api.v1.endpoints.health import router as health_router
 from app.api.v1.endpoints.learners import router as learners_router
 from app.api.v1.endpoints.lesson_proofs import router as lesson_proofs_router
 from app.api.v1.endpoints.outbox import router as outbox_router
+from app.api.v1.endpoints.owner_kpis import router as owner_kpis_router
 from app.api.v1.endpoints.parents import router as parents_router
 from app.api.v1.endpoints.passports import router as passports_router
 from app.api.v1.endpoints.payments import router as payments_router
@@ -20,6 +21,7 @@ from app.api.v1.endpoints.readiness import router as readiness_router
 from app.api.v1.endpoints.reservations import router as reservations_router
 from app.api.v1.endpoints.rto_cases import router as rto_cases_router
 from app.api.v1.endpoints.scorecards import router as scorecards_router
+from app.api.v1.endpoints.waitlist import router as waitlist_router
 
 api_router = APIRouter(prefix="/api/v1")
 api_router.include_router(health_router)
@@ -30,6 +32,7 @@ api_router.include_router(documents_router)
 api_router.include_router(enrollments_router)
 api_router.include_router(fleet_router)
 api_router.include_router(reservations_router)
+api_router.include_router(waitlist_router)
 api_router.include_router(rto_cases_router)
 api_router.include_router(scorecards_router)
 api_router.include_router(billing_router)
@@ -40,5 +43,6 @@ api_router.include_router(readiness_router)
 api_router.include_router(passports_router)
 api_router.include_router(fleet_monitoring_router)
 api_router.include_router(payments_router)
+api_router.include_router(owner_kpis_router)
 api_router.include_router(automation_router)
 api_router.include_router(outbox_router)

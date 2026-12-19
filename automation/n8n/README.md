@@ -8,6 +8,7 @@ FastAPI decides who gets which message and when to stop. n8n provides the clock 
 | `enquiry-follow-ups.json` | Hourly, 10:00 to 19:00 | Queues Day 1, Week 1 and Week 2 follow-ups; closes enquiries with no answer |
 | `licence-alerts.json` | 09:00, 12:00 and 15:00 | Queues learner's licence eligibility and expiry alerts |
 | `lesson-updates.json` | Reminders hourly, 16:00 to 20:00; summaries every 10 minutes, 07:00 to 21:50 | Queues day-before reminders and post-lesson notes |
+| `waitlist-offers.json` | Every 5 minutes, 06:00 to 21:55 | Offers the slot of a cancelled lesson to the learner who has waited longest; asks the next one after 30 minutes |
 | `whatsapp-opt-out.json` | On each WhatsApp message | Stops follow-ups for a number that replies STOP |
 
 ## Set up
