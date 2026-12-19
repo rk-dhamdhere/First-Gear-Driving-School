@@ -196,6 +196,8 @@ def test_bad_tokens_and_deactivated_users_are_rejected(
 PUBLIC = {
     "/api/v1/health",
     "/api/v1/health/db",
+    "/api/v1/health/live",
+    "/api/v1/health/ready",
     "/api/v1/auth/otp/request",
     "/api/v1/auth/otp/verify",
     # The secret token is the key; the gateway signs its webhook.

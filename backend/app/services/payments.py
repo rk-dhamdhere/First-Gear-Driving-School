@@ -12,15 +12,17 @@ from decimal import Decimal, InvalidOperation
 from typing import Any, NamedTuple
 from uuid import UUID
 
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.exceptions import AppException
 from app.core.logging import get_logger
-from app.models import AuditEvent, Enrollment, Payment, PaymentLink, User
+from app.models import AuditEvent, Enrollment, Learner, Payment, PaymentLink, User
 from app.models.finance import PaymentMethod, PaymentProvider
 from app.schemas.differentiators import WebhookResult
+from app.services.finance import current_enrollment_balance
 
 logger = get_logger(__name__)
 
@@ -39,8 +41,17 @@ def create_link(
     provider: PaymentProvider,
     amount: Decimal,
 ) -> PaymentLink:
-    if db.get(Enrollment, enrollment_id) is None:
+    enrollment = db.get(Enrollment, enrollment_id)
+    if enrollment is None:
         raise AppException(404, "Enrollment not found.")
+    db.scalar(
+        select(Learner)
+        .where(Learner.id == enrollment.learner_id)
+        .with_for_update()
+    )
+    balance = current_enrollment_balance(db, enrollment)
+    if amount > balance:
+        raise AppException(409, f"Payment link exceeds the outstanding balance of {balance}.")
     link = PaymentLink(
         enrollment_id=enrollment_id,
         provider=provider,
@@ -120,8 +131,14 @@ def reconcile(
     _check_signature(provider, headers, body)
     try:
         received = PARSERS[provider](json.loads(body))
-        if received and not (received.amount.is_finite() and received.amount > 0):
-            raise ValueError("amount")
+        if received:
+            if not (received.amount.is_finite() and received.amount > 0):
+                raise ValueError("amount")
+            if (
+                received.amount != received.amount.quantize(Decimal("0.01"))
+                or received.amount > Decimal("99999999.99")
+            ):
+                raise ValueError("amount precision")
     except (ValueError, KeyError, TypeError, InvalidOperation) as exc:
         raise AppException(400, "Unexpected webhook content.") from exc
     if received is None:
@@ -131,6 +148,65 @@ def reconcile(
     if link is None or received.currency != "INR":
         # Answered with 200, as a retry would not help, but a person should look.
         logger.error("%s payment %s matches no link", provider, received.txn_id)
+        return WebhookResult.IGNORED
+
+    db.execute(
+        select(
+            func.pg_advisory_xact_lock(
+                func.hashtext(f"payment-webhook:{provider.value}:{received.txn_id}")
+            )
+        )
+    )
+    if db.scalar(
+        select(AuditEvent.id).where(
+            AuditEvent.action == "payment.reconciliation_exception",
+            AuditEvent.details["provider_txn_id"].astext == received.txn_id,
+        )
+    ):
+        return WebhookResult.DUPLICATE
+
+    enrollment = db.get(Enrollment, link.enrollment_id)
+    if enrollment is None:
+        logger.error("%s payment %s refers to a missing enrollment", provider, received.txn_id)
+        return WebhookResult.IGNORED
+    learner = db.scalar(
+        select(Learner)
+        .where(Learner.id == enrollment.learner_id)
+        .with_for_update()
+    )
+    if learner is None:
+        logger.error("%s payment %s refers to a missing learner", provider, received.txn_id)
+        return WebhookResult.IGNORED
+
+    if db.scalar(
+        select(Payment.id).where(Payment.provider_txn_id == received.txn_id)
+    ):
+        return WebhookResult.DUPLICATE
+
+    balance = current_enrollment_balance(db, enrollment)
+    if received.amount > balance:
+        db.add(
+            AuditEvent(
+                action="payment.reconciliation_exception",
+                entity_type="payment_link",
+                entity_id=link.id,
+                details={
+                    "provider": provider.value,
+                    "payment_link_id": str(link.id),
+                    "provider_txn_id": received.txn_id,
+                    "requested": str(link.amount),
+                    "received": str(received.amount),
+                    "available_balance": str(balance),
+                    "reason": "PAYMENT_EXCEEDS_BALANCE",
+                },
+            )
+        )
+        db.flush()
+        logger.error(
+            "%s payment %s exceeds the outstanding balance; recorded for reconciliation",
+            provider,
+            received.txn_id,
+        )
         return WebhookResult.IGNORED
 
     # The unique provider_txn_id decides, so even simultaneous replays add one payment.
@@ -159,6 +235,7 @@ def reconcile(
                 "provider": provider,
                 "sandbox": True,
                 "payment_link_id": str(link.id),
+                "provider_txn_id": received.txn_id,
                 # The payment holds what arrived, even if it is not what we asked for.
                 "requested": str(link.amount),
                 "received": str(received.amount),

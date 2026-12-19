@@ -1,18 +1,25 @@
+import asyncio
 from contextlib import asynccontextmanager
 from typing import Any, AsyncIterator
+from uuid import uuid4
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
+from fastapi.concurrency import run_in_threadpool
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.security import HTTPAuthorizationCredentials
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.router import api_router
+from app.api.v1.endpoints.fleet_monitoring import POLICY_VIOLATION, SIGN_IN_SECONDS
 from app.core.config import settings
 from app.core.exceptions import AppException
 from app.core.logging import configure_logging, get_logger
-from app.db.session import engine
+from app.db.session import engine, SessionLocal
+from app.dependencies.auth import get_current_user
+from app.models import User
 
 configure_logging(settings.log_level)
 logger = get_logger(__name__)
@@ -38,6 +45,14 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+@app.middleware("http")
+async def correlation_id_middleware(request: Request, call_next: Any) -> Any:
+    correlation_id = request.headers.get("X-Correlation-ID") or str(uuid4())
+    request.state.correlation_id = correlation_id
+    response = await call_next(request)
+    response.headers["X-Correlation-ID"] = correlation_id
+    return response
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
@@ -47,6 +62,34 @@ app.add_middleware(
 )
 
 app.include_router(api_router)
+
+
+def _socket_user(token: str) -> User:
+    with SessionLocal() as db:
+        return get_current_user(
+            HTTPAuthorizationCredentials(scheme="Bearer", credentials=token), db
+        )
+
+
+@app.websocket("/ws/notifications")
+async def notifications_socket(websocket: WebSocket) -> None:
+    """The first message must be {"token": "<access token>"}, like the live map."""
+    await websocket.accept()
+    try:
+        try:
+            hello = await asyncio.wait_for(websocket.receive_json(), SIGN_IN_SECONDS)
+            token = str(hello["token"])
+        except (TimeoutError, ValueError, KeyError, TypeError):
+            await websocket.close(POLICY_VIOLATION, "Send your token first.")
+            return
+        user = await run_in_threadpool(_socket_user, token)
+        await websocket.send_json({"type": "connected", "role": user.role})
+        while True:
+            await websocket.receive_text()
+    except AppException as exc:
+        await websocket.close(POLICY_VIOLATION, exc.message)
+    except WebSocketDisconnect:
+        pass
 
 
 @app.exception_handler(AppException)

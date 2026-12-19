@@ -186,6 +186,39 @@ All paths start with `/api/v1`. Field details are in the Swagger UI.
 - **Not available:** `cost_per_km`, `km_logged` and `health_score` are null when the records behind them are missing. Show "N/A".
 - **Payment links:** sandbox only. The API does not call the gateway: create a UPI-only link in its test dashboard, with the returned `id` as `reference_id` (Razorpay) or `link_id` (Cashfree). A webhook stays off until `RAZORPAY_TEST_WEBHOOK_SECRET` or `CASHFREE_TEST_CLIENT_SECRET` is set, and always in production.
 
+## Phase 11 and 12: automation and advanced integration
+
+Notification reads, unread counts, read/all acknowledgement operations, notification
+template discovery, workflow execution visibility for staff,
+role-authorized dashboard/search views, explainable scheduling suggestions,
+operational alerts, and liveness/readiness/integration health are available through
+`/api/v1`.
+
+Notification preferences and persisted notification templates require database-owned
+tables and are reported as HTTP 503 rather than stored in memory or fabricated.
+Production WebSocket delivery requires a shared multi-instance event broker; the
+authenticated `/ws/notifications` connection currently supplies a session-aware
+connection endpoint without claiming broker-backed fan-out. Its first message must be
+`{"token": "<access token>"}`, as for the live map.
+
+## Phase 9 and 10: finance, payroll, analytics
+
+The backend adds paginated payment and invoice reads, learner-authorized payment
+and receipt retrieval, payment-balance checks, sandbox gateway reconciliation
+reporting, monthly draft payroll from completed lessons with verified proof events, owner payroll
+approval, and owner-only financial/operational analytics. All period filters use
+the configured school timezone. See the [API contract](docs/API_CONTRACT.md) for
+roles, endpoints, and metric definitions.
+
+No expense API, installment schedule, explicit payment/refund lifecycle,
+invoice allocation, or payroll payment recording is enabled because the current
+database schema has no durable representation for those workflows. Details and
+recommended schema structures are in
+[Phase 9 and 10 database requirements](docs/PHASE_9_10_DATABASE_REQUIREMENTS.md).
+Gateway processing remains signed, test-mode webhook reconciliation only; the
+backend does not create live Razorpay/Cashfree orders or claim that a refund or
+salary transfer has been sent.
+
 ## Tests
 
 Run the test suite from `backend`:

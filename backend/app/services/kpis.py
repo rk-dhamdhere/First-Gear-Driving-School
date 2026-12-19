@@ -83,7 +83,7 @@ def _courses(db: Session, start_at: datetime, end_at: datetime) -> list[CourseIn
     return courses
 
 
-def _outstanding(db: Session, end_at: datetime) -> Decimal:
+def outstanding_dues(db: Session, end_at: datetime) -> Decimal:
     """Per learner, like their bill, so one learner's advance hides no other's debt."""
     total = (
         Invoice.school_fee_amount + Invoice.gst_amount + Invoice.govt_licence_fee_amount
@@ -183,7 +183,7 @@ def kpi_report(db: Session, start: date, end: date) -> KpiReport:
     return KpiReport(
         start_date=start,
         end_date=end,
-        revenue=Revenue(**totals, outstanding=_outstanding(db, end_at)),
+        revenue=Revenue(**totals, outstanding=outstanding_dues(db, end_at)),
         courses=courses,
         vehicles=_vehicles(db, start, end),
         first_try_pass_rate=_first_try_pass_rate(db, start_at, end_at),

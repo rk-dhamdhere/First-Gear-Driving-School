@@ -103,6 +103,36 @@ def test_refunds_stay_within_the_payment(till: Till) -> None:
     assert till.adjust(payment, "-0.01").status_code == 409
 
 
+def test_payment_cannot_exceed_the_agreed_or_invoiced_balance(
+    till: Till,
+) -> None:
+    agreed = str(till.desk.enrollment.agreed_price)
+    assert till.pay(agreed).status_code == 201
+    assert till.pay("0.01").status_code == 409
+
+
+def test_uninvoiced_billing_uses_the_enrollment_agreement_for_due(
+    till: Till,
+) -> None:
+    bill = till.billing().json()
+
+    assert bill["invoiced"] == "0.00"
+    assert bill["due"] == str(till.desk.enrollment.agreed_price)
+
+
+def test_payment_receipt_is_retrievable_by_authorized_staff(till: Till) -> None:
+    payment = till.pay("125.50", "UPI", reference="upi-ref-123").json()
+    receipt = till.desk.api.get(
+        f"{API}/receipts/{payment['id']}",
+        headers=till.desk.headers,
+    )
+
+    assert receipt.status_code == 200
+    assert receipt.json()["payment_id"] == payment["id"]
+    assert receipt.json()["amount"] == "125.50"
+    assert receipt.json()["receipt_number"].startswith("FG-R-")
+
+
 def test_simultaneous_refunds_cannot_exceed_the_payment(till: Till) -> None:
     payment = till.pay(1000).json()
 

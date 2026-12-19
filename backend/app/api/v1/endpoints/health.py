@@ -5,6 +5,12 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
+from fastapi import Depends
+from app.dependencies.auth import require_roles
+from app.models.identity import UserRole
+from app.models import OutboxEvent
+from app.models.reliability import OutboxStatus
+from sqlalchemy import func, select
 
 from app.core.config import settings
 from app.core.exceptions import AppException
@@ -61,3 +67,40 @@ def database_health_check(db: Session = Depends(get_db)) -> dict[str, str]:
         ) from exc
 
     return {"status": "healthy", "database": "connected"}
+
+
+@router.get("/live", summary="Liveness probe")
+def live() -> dict[str, str]:
+    return {"status": "alive"}
+
+
+@router.get("/ready", summary="Readiness probe")
+def ready(db: Session = Depends(get_db)) -> dict[str, str]:
+    try:
+        db.execute(text("SELECT 1"))
+    except SQLAlchemyError:
+        raise AppException(503, "Database is unavailable.")
+    return {"status": "ready", "database": "connected"}
+
+
+@router.get("/integrations", summary="Integration health for authorized administrators")
+def integrations(
+    db: Session = Depends(get_db),
+    _: object = Depends(require_roles(UserRole.OWNER)),
+) -> dict[str, object]:
+    failed = db.scalar(
+        select(func.count()).select_from(OutboxEvent).where(
+            OutboxEvent.status == OutboxStatus.FAILED
+        )
+    ) or 0
+    pending = db.scalar(
+        select(func.count()).select_from(OutboxEvent).where(
+            OutboxEvent.status == OutboxStatus.PENDING
+        )
+    ) or 0
+    return {
+        "database": "required",
+        "n8n": "configured" if settings.n8n_webhook_url else "not_configured",
+        "storage": settings.document_storage_backend,
+        "outbox": {"pending": pending, "failed": failed},
+    }
