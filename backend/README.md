@@ -1,6 +1,6 @@
 # FirstGear API
 
-Backend foundation for the FirstGear driving school management system. This phase provides a versioned FastAPI application, PostgreSQL connectivity infrastructure, centralized errors and logging, and health checks. It does not define business tables, authentication, or business workflows.
+Backend foundation for the FirstGear driving school management system. This phase provides a versioned FastAPI application, PostgreSQL connectivity infrastructure, centralized errors and logging, health checks, and the Phase 1 foundation tables. It does not define authentication or business workflows.
 
 ## Technology stack
 
@@ -18,13 +18,13 @@ backend/
 ├── app/
 │   ├── api/                 # Versioned API routers and endpoints
 │   ├── core/                # Settings, logging, and exceptions
-│   ├── db/                  # Declarative base and session factory
+│   ├── db/                  # Declarative base, session factory, and seed script
 │   ├── dependencies/
-│   ├── models/              # No business models in this phase
+│   ├── models/              # SQLAlchemy models; import new ones in __init__.py
 │   ├── schemas/
 │   ├── services/
 │   └── main.py
-├── alembic/                 # Migration infrastructure; no migrations yet
+├── alembic/                 # Migrations
 ├── tests/
 ├── .env.example
 ├── alembic.ini
@@ -61,12 +61,12 @@ APP_NAME=FirstGear API
 APP_VERSION=1.0.0
 ENVIRONMENT=development
 DEBUG=true
-DATABASE_URL=postgresql+psycopg://postgres:password@localhost:5432/firstgear
+DATABASE_URL=postgresql+psycopg://firstgear:change-me@localhost:5433/firstgear
 CORS_ORIGINS=["http://localhost:3000","http://localhost:5173"]
 LOG_LEVEL=INFO
 ```
 
-Set `DATABASE_URL` to your PostgreSQL connection details and create the `firstgear` database in PostgreSQL before checking the database health endpoint. Do not put production credentials in source control. `DATABASE_URL` must use the `postgresql+psycopg` SQLAlchemy driver.
+From the host, the Compose database is at `localhost:5433`; use the `POSTGRES_PASSWORD` from the root `.env`. Inside the Compose network it is `postgres:5432`, which the root `.env` already sets for the container. Do not put production credentials in source control. `DATABASE_URL` must use the `postgresql+psycopg` SQLAlchemy driver.
 
 ## Run the API
 
@@ -96,18 +96,24 @@ Run the test suite from `backend`:
 python -m pytest
 ```
 
-Database health tests use a dependency override; running tests does not require PostgreSQL.
+`tests/test_schema.py` needs a migrated PostgreSQL and is skipped when none is reachable. It rolls back everything it writes. The other tests do not need a database.
 
-## Alembic (future schema work)
+## Alembic and seed data
 
-The Alembic environment reads `DATABASE_URL` from application settings and uses the SQLAlchemy declarative metadata. No migrations are included or run in this phase. After the database schema owner and backend team agree on schema ownership, a future revision can be generated with:
+Alembic reads `DATABASE_URL` from application settings and compares against the models in `app/models`. Create the tables and add the four packages (safe to repeat; existing packages are left as they are):
+
+```powershell
+alembic upgrade head
+python -m app.db.seed
+```
+
+After changing a model:
 
 ```powershell
 alembic revision --autogenerate -m "describe the approved schema change"
-alembic upgrade head
 ```
 
-Review every generated migration before applying it. Do not generate or run migrations against the teammate-managed schema without explicit coordination.
+Review every generated migration before applying it. Autogenerate does not emit triggers, extensions, exclusion constraints, or enum type drops; add those by hand. Coordinate schema changes with the database owner.
 
 ## Troubleshooting
 

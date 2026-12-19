@@ -79,7 +79,7 @@ One React codebase serves **four role-tailored interfaces**, all backed by a sin
 | 🪪 **Car + Licence** | ₹10,500 | Car Learner + licence form help, RTO test booking, school car on test day |
 | 🔁 **Refresher** | ₹700 / lesson | 1 × 60 min lesson for existing licence holders |
 
-Package entitlements (lesson count, duration, simulator requirement, price, extra-lesson rate) are **configurable** and **snapshotted at enrollment**, so a later price change never rewrites an existing learner's contract. Extra lessons default to ₹450.
+Package entitlements (lesson count, duration, simulator requirement, price, extra-lesson rate) are **configurable** and **snapshotted at enrollment**, so a later price change never rewrites an existing learner's contract. Extra lessons cost ₹450 on the car packages and ₹700 on Refresher; Two-Wheeler has no set rate.
 
 ### The learner journey
 
@@ -287,9 +287,9 @@ sequenceDiagram
 ```mermaid
 erDiagram
     LEARNERS ||--o{ ENROLLMENTS : "enrolls in"
-    LEARNERS ||--o{ LEARNER_GUARDIANS : "linked to"
-    USERS ||--o{ LEARNER_GUARDIANS : "parent account"
-    LEARNERS ||--o{ DOCUMENTS : "owns"
+    LEARNERS ||--o{ PARENT_LEARNER_LINKS : "consents to"
+    USERS ||--o{ PARENT_LEARNER_LINKS : "parent account"
+    LEARNERS ||--o{ LEARNER_DOCUMENTS : "owns"
     LEARNERS ||--o{ FOLLOW_UPS : "receives"
     PACKAGES ||--o{ ENROLLMENTS : "snapshotted into"
     ENROLLMENTS ||--o{ LESSONS : "consumes quota"
@@ -310,8 +310,8 @@ erDiagram
     LEARNERS {
         uuid id PK
         text full_name
-        text phone UK
-        enum status "ENQUIRY TRIAL ENROLLED COLD CLOSED"
+        text phone "shared by family"
+        enum status "ENQUIRY TRIAL ENROLLED COLD_CLOSED"
         enum vehicle_pref
         bool wants_woman_instructor
         text pickup_location
@@ -320,8 +320,12 @@ erDiagram
         uuid id PK
         uuid learner_id FK
         uuid package_id FK
-        jsonb entitlement_snapshot
-        int lessons_remaining
+        int lesson_quota "snapshot"
+        int lesson_duration_min "snapshot"
+        int simulator_quota "snapshot"
+        numeric agreed_price "snapshot"
+        numeric extra_lesson_rate "snapshot"
+        bool allow_late_cancel_deduction "snapshot"
         enum status "ACTIVE COMPLETED CANCELLED"
     }
     RESERVATIONS {
@@ -348,7 +352,7 @@ erDiagram
     }
 ```
 
-Cross-cutting tables not drawn above: `users` and roles, `audit_events`, `outbox_events`, `notifications`, `payroll_runs`, `waitlist_entries` (Phase 3) and `vehicle_telemetry` (feature branch).
+Cross-cutting tables not drawn above: `otp_sessions`, `audit_events`, `outbox_events`, `notifications`, `payroll_runs`, `waitlist_entries` (Phase 3) and `vehicle_telemetry` (feature branch).
 
 ### Lifecycles (validated server-side)
 
@@ -432,6 +436,7 @@ First-Gear-Driving-School/
 │   ├── app/
 │   │   ├── api/             # routers per domain (learners, bookings, rto, billing, fleet)
 │   │   ├── core/            # config, security, RBAC
+│   │   ├── db/              # session, base, seed.py (packages)
 │   │   ├── models/          # SQLAlchemy models
 │   │   ├── schemas/         # Pydantic schemas
 │   │   ├── services/        # business rules (scheduling, quota, GST, payroll)
@@ -442,7 +447,6 @@ First-Gear-Driving-School/
 ├── automation/
 │   └── n8n/                 # exported workflow JSON + credentials template
 ├── database/
-│   ├── seed/                # demo learners, fleet, packages
 │   └── docs/                # ERD and constraint notes
 ├── docs/
 │   └── assets/              # README illustrations
@@ -453,13 +457,15 @@ First-Gear-Driving-School/
 ## ⚡ Getting Started
 
 > [!NOTE]
-> The local stack currently runs PostgreSQL, n8n and the FastAPI backend. The frontend, MinIO and migrations will be added as they land.
+> The local stack currently runs PostgreSQL, n8n and the FastAPI backend. The frontend and MinIO will be added as they land.
 
 ```bash
 git clone https://github.com/rk-dhamdhere/First-Gear-Driving-School.git
 cd First-Gear-Driving-School
 cp .env.example .env               # then replace every change-me value in .env
 docker compose up -d --build
+docker compose exec backend alembic upgrade head
+docker compose exec backend python -m app.db.seed
 ```
 
 | Service | Address |
