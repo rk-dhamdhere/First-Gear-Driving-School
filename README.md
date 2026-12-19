@@ -1,26 +1,8 @@
 <div align="center">
 
-<img src="docs/assets/banner.svg" alt="FirstGear Driving School Management System" width="100%"/>
-
-<br/>
+# FirstGear Driving School Management System
 
 **The digital backbone for a driving school that has outgrown WhatsApp and a whiteboard timetable.**
-
-<br/>
-
-![Status](https://img.shields.io/badge/status-architecture%20%26%20design-F5B301?style=flat-square)
-![Phase](https://img.shields.io/badge/phase-1%20%E2%80%94%20foundation-0B1F3A?style=flat-square)
-![Hackathon](https://img.shields.io/badge/built%20for-hackathon-14B8A6?style=flat-square)
-![License](https://img.shields.io/badge/license-TBD-lightgrey?style=flat-square)
-
-![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-0F172A?style=for-the-badge&logo=tailwindcss&logoColor=38BDF8)
-![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
-![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
-![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-D71F00?style=for-the-badge&logo=sqlalchemy&logoColor=white)
-![n8n](https://img.shields.io/badge/n8n-EA4B71?style=for-the-badge&logo=n8n&logoColor=white)
-![WhatsApp](https://img.shields.io/badge/WhatsApp_Cloud_API-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)
 
 [Problem](#-the-problem) · [Solution](#-what-we-are-building) · [Features](#-feature-map) · [Architecture](#-architecture) · [Automation](#-automation-layer-n8n) · [Data model](#-data-layer-postgresql) · [Security](#-security--reliability) · [Roadmap](#-roadmap--progress) · [Team](#-team)
 
@@ -35,17 +17,11 @@
 We are building **one role-based platform** that takes a learner from the first phone call to the day they drive away with a licence, while giving the office a conflict-free timetable, the instructors a mobile workflow and the owner a live view of revenue, dues, fleet costs and pass rates.
 
 > [!NOTE]
-> The project is in the **architecture and design phase**. Every visual in this README is a concept illustration of the planned system, not a screenshot of built software.
+> The database, API and n8n workflows are built for most of this plan. The frontend is not in this repository yet. See [Roadmap & Progress](#-roadmap--progress) for what is missing.
 
 ---
 
 ## 🔥 The Problem
-
-<div align="center">
-<img src="docs/assets/before-after.svg" alt="Today versus with FirstGear" width="100%"/>
-</div>
-
-<br/>
 
 The problem statement follows one ordinary month at the school. Each scene is a real failure today:
 
@@ -62,12 +38,6 @@ The problem statement follows one ordinary month at the school. Each scene is a 
 
 ## 🚀 What We Are Building
 
-<div align="center">
-<img src="docs/assets/roles.svg" alt="Four role-specific interfaces" width="100%"/>
-</div>
-
-<br/>
-
 One React codebase serves **four role-tailored interfaces**, all backed by a single FastAPI service and one PostgreSQL source of truth.
 
 ### Course packages
@@ -83,9 +53,7 @@ Package entitlements (lesson count, duration, simulator requirement, price, extr
 
 ### The learner journey
 
-<div align="center">
-<img src="docs/assets/learner-journey.svg" alt="Learner journey from enquiry to licence" width="100%"/>
-</div>
+Enquiry → trial lesson (optional) → enrollment → lessons and theory → learner's licence wait → RTO test → licence.
 
 ---
 
@@ -117,15 +85,9 @@ Core requirements ship on `main`. Agreed enhancements are isolated on `feature/*
 
 </details>
 
-### A look at the timetable
+### The timetable
 
-<div align="center">
-<img src="docs/assets/timetable-preview.svg" alt="Concept preview of the resource calendar during the 7 AM rush" width="100%"/>
-</div>
-
-<br/>
-
-The Officer Desk renders cars, scooters and simulators as columns (or toggles to instructors). Each lesson is followed by a shaded turnaround buffer, RTO Duty blocks lock **both** the instructor and the learner's practice car, and a breakdown moves affected lessons to an idle car after a conflict check. If two bookings race for the same slot, PostgreSQL rejects the loser and the API returns **HTTP 409** with alternatives.
+The Officer Desk will show cars, scooters and simulators as columns (or toggles to instructors). Each lesson is followed by a shaded turnaround buffer, RTO Duty blocks lock **both** the instructor and the learner's practice car, and a breakdown moves affected lessons to an idle car after a conflict check. If two bookings race for the same slot, PostgreSQL rejects the loser and the API returns **HTTP 409** with alternatives.
 
 ---
 
@@ -153,14 +115,14 @@ flowchart LR
     subgraph Data["🗄️ Data"]
         direction TB
         PG[("PostgreSQL<br/>EXCLUDE USING gist · JSONB")]
-        S3[("S3 / R2 / MinIO<br/>documents · invoices")]
+        S3[("S3 / R2 / MinIO<br/>documents")]
     end
 
     subgraph Auto["🔁 Automation & external"]
         direction TB
         N8N["n8n workflows"]
-        WA["WhatsApp Cloud API · Gmail"]
-        PAY["Razorpay / Cashfree"]
+        WA["WhatsApp Cloud API"]
+        PAY["Razorpay / Cashfree (sandbox)"]
         GPS["GPS / OBD-II (simulated)"]
     end
 
@@ -168,7 +130,7 @@ flowchart LR
     AUTH --> RULES --> PG
     RULES --> OUTBOX --> PG
     API -->|signed URLs| S3
-    OUTBOX -->|signed webhooks| N8N
+    OUTBOX -->|webhook + secret| N8N
     N8N -->|service API key| API
     N8N --> WA
     PAY -->|verified webhooks| API
@@ -186,8 +148,8 @@ flowchart LR
 | **Database** | PostgreSQL | Exclusion constraints for zero double-booking, JSONB skill rubrics, append-only audit log |
 | **Automation** | n8n | Time-based and event-driven workflows for messaging, follow-ups and alerts |
 | **Realtime** | WebSockets, GPS / OBD-II (simulated for demo) | Live owner map, distance, speed, fine tracing |
-| **Storage** | S3 / Cloudflare R2 / MinIO | IDs, address proofs, photos, e-signatures, vehicle papers, GST PDFs |
-| **Messaging & payments** | WhatsApp Cloud API, Gmail, Razorpay / Cashfree | Reminders, OTPs, progress updates, optional UPI payment links |
+| **Storage** | S3 / Cloudflare R2 / MinIO | IDs, address proofs, photos and e-signatures |
+| **Messaging & payments** | WhatsApp Cloud API, Razorpay / Cashfree (sandbox) | Reminders, OTPs, progress updates, optional UPI payment links |
 
 ---
 
@@ -202,13 +164,14 @@ sequenceDiagram
     participant API as FastAPI
     participant DB as PostgreSQL
     participant N as n8n
-    participant WA as WhatsApp / Gmail
+    participant WA as WhatsApp
 
     U->>API: Book lesson
     API->>DB: BEGIN · insert reservation · insert outbox event · COMMIT
     API-->>U: 201 Created
-    API->>N: POST webhook (event_id, idempotency key, HMAC)
-    N->>N: Skip if event_id already processed
+    API->>N: POST webhook (event_id, idempotency key, secret header)
+    N->>API: Claim the message (service key)
+    API-->>N: Message, or "already claimed, do not send"
     N->>WA: Send approved template message
     WA-->>N: Delivery status
     N->>API: Report delivery status (service key)
@@ -216,18 +179,20 @@ sequenceDiagram
     Note over N,API: Failures retry with backoff, then surface<br/>in the notification centre with a manual retry
 ```
 
-### Planned workflows
+### Workflows
 
-| # | Workflow | Trigger | Action | Stops when |
-| :-: | :--- | :--- | :--- | :--- |
-| 1 | **Enquiry follow-up** | New `ENQUIRY` | WhatsApp at Day 1, Week 1, Week 2 | Trial/enrollment booked, opt-out, or archived Cold/Closed |
-| 2 | **Lesson reminder** | Daily schedule | Day-before reminder to learner (and linked parent) | Lesson cancelled |
-| 3 | **Post-lesson summary** | Scorecard saved | Public note + skills to learner and parent | Never includes internal instructor notes |
-| 4 | **LL eligibility & expiry** | Daily scan | Alert at issue + 30 days and one month before expiry | Test passed or LL renewed |
-| 5 | **Breakdown notice** | SOS → officer confirms reassignment | Updated car / time to affected learners | Sent once per confirmed change |
-| 6 | **Test-booking balance** | Test booking confirmed | Request pending balance (desk or UPI link) | Payment reconciled via verified webhook |
-| 7 | **Service & insurance due** | Daily scan | Reminder to officer before due dates | Service logged / policy renewed |
-| 8 | **Waitlist offer** *(Phase 3)* | Peak slot freed | Expiring offer to next opted-in learner | First confirmed booking wins |
+Import files and setup steps are in [`automation/n8n`](automation/n8n/README.md).
+
+| Workflow | Trigger | Action | Stops when | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| **Enquiry follow-up** | New `ENQUIRY` | WhatsApp at Day 1, Week 1, Week 2 | Trial/enrollment booked, opt-out, or archived Cold/Closed | Ready |
+| **Lesson reminder** | Hourly, 16:00 to 20:00 | Day-before reminder to the learner | Lesson cancelled | Ready |
+| **Post-lesson summary** | Scorecard saved | Public note to the learner, never the internal one | Sent once per lesson | Ready |
+| **LL eligibility & expiry** | Three scans a day | Alert at issue + 30 days and one month before expiry | Test passed or LL renewed | Ready |
+| **Breakdown notice** | SOS, then officer confirms reassignment | Updated car or time to affected learners | Sent once per confirmed change | Ready (sent by `message-delivery`) |
+| **Waitlist offer** | Lesson cancelled | 30-minute offer to the next waiting learner | First confirmed booking wins | Ready |
+| **Test-booking balance** | Test booking confirmed | Request pending balance (desk or UPI link) | Payment reconciled via verified webhook | Planned |
+| **Service & insurance due** | Daily scan | Reminder to officer before due dates | Service logged / policy renewed | Planned |
 
 Reliability rules: event IDs and idempotency keys, bounded retries with backoff, failure logs, a manual retry button, stored consent and delivery status, and no duplicate payments or messages on replay.
 
@@ -248,16 +213,13 @@ Reliability rules: event IDs and idempotency keys, bounded retries with backoff,
 ```sql
 CREATE EXTENSION IF NOT EXISTS btree_gist;
 
--- `during` covers the lesson plus its turnaround buffer
+-- occupied_range covers the booking plus its travel buffer
 ALTER TABLE reservations
-  ADD CONSTRAINT no_resource_overlap
-  EXCLUDE USING gist (resource_id WITH =, during WITH &&)
-  WHERE (status IN ('BOOKED', 'IN_PROGRESS'));
+  ADD CONSTRAINT ex_reservations_vehicle_id_overlap
+  EXCLUDE USING gist (vehicle_id WITH =, occupied_range WITH &&)
+  WHERE (is_active);
 
-ALTER TABLE reservations
-  ADD CONSTRAINT no_instructor_overlap
-  EXCLUDE USING gist (instructor_id WITH =, during WITH &&)
-  WHERE (instructor_id IS NOT NULL AND status IN ('BOOKED', 'IN_PROGRESS'));
+-- The same constraint exists for instructor_id and simulator_id
 ```
 
 ```mermaid
@@ -279,42 +241,46 @@ sequenceDiagram
     API-->>B: 409 Conflict + 3 alternative slots
 ```
 
-### Draft entity-relationship model
+### Entity-relationship model
 
-> [!IMPORTANT]
-> This is the **working draft** for Phase 1. Table and column names will be finalised during schema prep and frozen before the `v1.0-core` tag.
+The main tables and columns. The models in [`backend/app/models`](backend/app/models) have all of them.
 
 ```mermaid
 erDiagram
-    LEARNERS ||--o{ ENROLLMENTS : "enrolls in"
-    LEARNERS ||--o{ PARENT_LEARNER_LINKS : "consents to"
+    USERS ||--o| INSTRUCTORS : "is"
+    USERS ||--o| LEARNERS : "logs in as"
     USERS ||--o{ PARENT_LEARNER_LINKS : "parent account"
+    LEARNERS ||--o{ PARENT_LEARNER_LINKS : "consents to"
     LEARNERS ||--o{ LEARNER_DOCUMENTS : "owns"
-    LEARNERS ||--o{ FOLLOW_UPS : "receives"
+    LEARNERS ||--o{ FOLLOW_UP_LOGS : "receives"
+    LEARNERS ||--o{ ENROLLMENTS : "enrolls in"
     PACKAGES ||--o{ ENROLLMENTS : "snapshotted into"
     ENROLLMENTS ||--o{ LESSONS : "consumes quota"
-    ENROLLMENTS ||--o{ PAYMENTS : "paid by"
+    ENROLLMENTS ||--o{ SIMULATOR_SESSIONS : "consumes quota"
     ENROLLMENTS ||--o{ INVOICES : "billed by"
-    INVOICES ||--|{ INVOICE_LINES : "school fee / govt fee"
-    ENROLLMENTS ||--o| LL_RECORDS : "tracks"
-    LL_RECORDS ||--o{ RTO_TESTS : "attempts"
-    RESOURCES ||--o{ RESERVATIONS : "occupied by"
+    ENROLLMENTS ||--o{ PAYMENTS : "paid by"
+    PAYMENTS ||--o{ PAYMENT_ADJUSTMENTS : "corrected by"
+    ENROLLMENTS ||--o{ RTO_CASES : "tracks"
+    ENROLLMENTS ||--o{ WAITLIST_ENTRIES : "waits with"
+    WAITLIST_ENTRIES ||--o{ WAITLIST_OFFERS : "is offered"
+    VEHICLES ||--o{ RESERVATIONS : "occupied by"
+    SIMULATORS ||--o{ RESERVATIONS : "occupied by"
     INSTRUCTORS ||--o{ RESERVATIONS : "assigned to"
     RESERVATIONS ||--o| LESSONS : "realises"
-    LESSONS ||--o| SCORECARDS : "logged as"
-    RESOURCES ||--o{ VEHICLE_EVENTS : "service / fuel / breakdown"
-    RESOURCES ||--o{ FINES : "incurs"
-    INSTRUCTORS ||--o{ TIME_ENTRIES : "works"
-    USERS ||--o| INSTRUCTORS : "is"
+    RESERVATIONS ||--o| SIMULATOR_SESSIONS : "realises"
+    LESSONS ||--o| LESSON_SCORECARDS : "logged as"
+    VEHICLES ||--o{ FUEL_LOGS : "uses"
+    VEHICLES ||--o{ VEHICLE_MAINTENANCE_LOGS : "serviced in"
+    VEHICLES ||--o{ BREAKDOWN_INCIDENTS : "breaks down in"
+    VEHICLES ||--o{ TRAFFIC_FINES : "incurs"
 
     LEARNERS {
         uuid id PK
+        uuid user_id FK
         text full_name
         text phone "shared by family"
         enum status "ENQUIRY TRIAL ENROLLED COLD_CLOSED"
-        enum vehicle_pref
         bool wants_woman_instructor
-        text pickup_location
     }
     ENROLLMENTS {
         uuid id PK
@@ -324,39 +290,42 @@ erDiagram
         int lesson_duration_min "snapshot"
         int simulator_quota "snapshot"
         numeric agreed_price "snapshot"
-        numeric extra_lesson_rate "snapshot"
-        bool allow_late_cancel_deduction "snapshot"
-        bool includes_road_signs "snapshot"
-        bool includes_theory_classes "snapshot"
-        bool includes_home_pickup "snapshot"
-        bool includes_licence_help "snapshot"
         enum status "ACTIVE COMPLETED CANCELLED"
     }
     RESERVATIONS {
         uuid id PK
-        uuid resource_id FK
+        enum reservation_type "LESSON SIMULATOR RTO_DUTY MAINTENANCE INSTRUCTOR_OFF"
+        uuid vehicle_id FK
         uuid instructor_id FK
-        tstzrange during
-        enum kind "LESSON SIMULATOR RTO_DUTY MAINTENANCE"
-        enum status
+        uuid simulator_id FK
+        tstzrange occupied_range "with buffer"
+        bool is_active
     }
-    LL_RECORDS {
+    RTO_CASES {
         uuid id PK
-        date issue_date
-        date eligible_from "issue + 30 days"
-        date expiry_date "verified"
-        enum rto_status
+        uuid enrollment_id FK
+        enum status
+        date ll_issue_date
+        date ll_eligibility_date "issue + 30 days"
+        date ll_expiry_date
+        uuid assigned_practice_vehicle_id FK
     }
     PAYMENTS {
         uuid id PK
+        uuid enrollment_id FK
         numeric amount
-        enum mode "CASH CARD UPI"
-        text reference
+        enum method "CASH CARD UPI"
+        text idempotency_key
+    }
+    PAYMENT_ADJUSTMENTS {
+        uuid id PK
         uuid adjusts_payment_id FK
+        numeric amount "signed"
+        text reason
     }
 ```
 
-Cross-cutting tables not drawn above: `otp_sessions`, `audit_events`, `outbox_events`, `notifications`, `payroll_runs`, `waitlist_entries` (Phase 3) and `vehicle_telemetry` (feature branch).
+Not drawn: `otp_sessions`, `audit_events`, `outbox_events`, `notifications`, `payroll_runs`, `instructor_time_entries`, `mock_test_attempts` and the Phase 4 tables.
 
 ### Lifecycles (validated server-side)
 
@@ -427,41 +396,38 @@ Lessons move `BOOKED → IN_PROGRESS → COMPLETED` or `CANCELLED / NO_SHOW`, re
 | :--- | :--- |
 | Enquiry conversion | enrolled enquiries ÷ eligible enquiries in the cohort (denominator shown) |
 | First-try pass rate | first-attempt passes ÷ learners with a recorded first attempt in the period |
-| Cost per km | vehicle operating costs ÷ verified distance in the same period (N/A when distance is 0) |
+| Cost per km | fuel and maintenance costs ÷ odometer distance in the same period (N/A when distance is 0) |
 | Revenue | collected, outstanding, refunded and government fees reported separately |
 
 ---
 
-## 📁 Repository Structure *(planned)*
+## 📁 Repository Structure
 
 ```text
 First-Gear-Driving-School/
 ├── backend/                 # FastAPI service
 │   ├── app/
-│   │   ├── api/             # routers per domain (learners, bookings, rto, billing, fleet)
-│   │   ├── core/            # config, security, RBAC
-│   │   ├── db/              # session, base, seed.py (packages)
+│   │   ├── api/             # versioned routers and endpoints
+│   │   ├── core/            # settings, logging, errors
+│   │   ├── db/              # session, base, seed.py (packages, sample fleet)
+│   │   ├── dependencies/    # login and role checks
 │   │   ├── models/          # SQLAlchemy models
 │   │   ├── schemas/         # Pydantic schemas
-│   │   ├── services/        # business rules (scheduling, quota, GST, payroll)
-│   │   └── events/          # outbox + webhook delivery
+│   │   └── services/        # business rules, outbox delivery
 │   ├── alembic/             # migrations
 │   └── tests/
-├── frontend/                # React + Tailwind PWA (owner, officer, instructor, learner)
 ├── automation/
-│   └── n8n/                 # exported workflow JSON + credentials template
-├── database/
-│   └── docs/                # ERD and constraint notes
-├── docs/
-│   └── assets/              # README illustrations
-├── docker-compose.yml       # postgres, minio, n8n, api, web
+│   └── n8n/                 # exported workflow JSON, without credentials
+├── docker/
+│   └── postgres/            # database extensions
+├── docker-compose.yml       # postgres, minio, n8n, backend
 └── README.md
 ```
 
 ## ⚡ Getting Started
 
 > [!NOTE]
-> The local stack currently runs PostgreSQL, MinIO, n8n and the FastAPI backend. The frontend will be added as it lands.
+> The local stack currently runs PostgreSQL, MinIO, n8n and the FastAPI backend. The frontend will be added as it lands. API details, local login and tests are in [`backend/README.md`](backend/README.md).
 
 ```bash
 git clone https://github.com/rk-dhamdhere/First-Gear-Driving-School.git
@@ -494,16 +460,16 @@ gitGraph
     branch feature/enquiry-followups
     commit id: "n8n follow-ups"
     checkout main
-    branch feature/rto-validity-tracker
-    commit id: "LL countdown"
+    branch feature/phase4-differentiators
+    commit id: "readiness score"
     checkout dev
     merge feature/enquiry-followups
-    merge feature/rto-validity-tracker
+    merge feature/phase4-differentiators
     commit id: "alembic merge heads"
 ```
 
 - **`main`** holds the core specification only, tagged `v1.0-core` once tested.
-- **`feature/*`**, one per enhancement: `enquiry-followups`, `recurring-slots-buffers`, `rto-validity-tracker`, `gps-incident-alerts`, `breakdown-sos`, `upi-payment-links`.
+- **`feature/*`**, one per enhancement, such as `feature/enquiry-followups` or `feature/phase4-differentiators`.
 - **`dev`** integrates verified features for end-to-end demos.
 - **Alembic:** freeze the core schema before branching; after merging, run `alembic heads` and create an `alembic merge` revision when needed; never rewrite applied migrations; test upgrades from empty and from the previous release.
 
@@ -511,23 +477,27 @@ gitGraph
 
 ## 🗺 Roadmap & Progress
 
-| Area | Progress |
+| Area | Status |
 | :--- | :--- |
-| Architecture & blueprint | ![100%](https://img.shields.io/badge/-100%25-14B8A6?style=flat-square) |
-| Figma flows | ![0%](https://img.shields.io/badge/-0%25-lightgrey?style=flat-square) |
-| Database | ![0%](https://img.shields.io/badge/-0%25-lightgrey?style=flat-square) |
-| Backend | ![0%](https://img.shields.io/badge/-0%25-lightgrey?style=flat-square) |
-| Automation (n8n) | ![0%](https://img.shields.io/badge/-0%25-lightgrey?style=flat-square) |
-| Frontend | ![0%](https://img.shields.io/badge/-0%25-lightgrey?style=flat-square) |
+| Database | Built: 39 tables with migrations |
+| Backend | Built, except the parts listed below |
+| Automation (n8n) | 6 workflows ready to import; not yet tested with a real WhatsApp account |
+| Frontend | Not started in this repository |
 
-- [ ] **Phase 1 — Foundation:** auth & RBAC, package configuration, learner onboarding, document vault, audit events
-  <br/>*Accept when:* roles cannot reach unauthorised records; enrollment reuses the profile and snapshots entitlements
-- [ ] **Phase 2 — Core operations:** calendar, shifts, buffers, simulator slots, progress, RTO dates, payment registry, payroll, KPI exports
-  <br/>*Accept when:* concurrent bookings cannot overlap; quota and expiry rules pass boundary tests; owner can reconcile and approve payroll
-- [ ] **Phase 3 — Automation:** n8n follow-ups, reminders, expiry alerts, notification centre, breakdown SOS, waitlist
-  <br/>*Accept when:* retries never duplicate events; SOS needs confirmed reassignment; waitlist cannot double-book
-- [ ] **Phase 4 — Differentiators:** readiness score, proof of lesson, digital passport, simulated GPS / impact alerts, optional fleet health and payment gateway
-  <br/>*Accept when:* scores show their inputs; codes expire; links can be revoked; simulations are labelled; webhooks reconcile once
+| Phase | Covers | Backend status |
+| :--- | :--- | :--- |
+| **1. Foundation** | Login and roles, packages, onboarding, document vault, audit events | Done |
+| **2. Core operations** | Bookings, buffers, simulator slots, scorecards, RTO dates, invoices and payments, KPI exports | Done, except payroll, shift hours and recurring lessons |
+| **3. Automation** | Follow-ups, reminders, licence alerts, breakdown SOS, waitlist | Done, except service and insurance reminders |
+| **4. Differentiators** | Readiness score, proof of lesson, digital passport, simulated GPS and impact alerts, fleet health, sandbox payment links | Done |
+
+**Not built yet**
+
+- The frontend
+- Payroll, shift hours and recurring lessons
+- API endpoints to record mock tests, simulator completion, fuel, vehicle service and traffic fines (their tables exist)
+- Service and insurance reminders
+- Blocking a broken-down vehicle: it can still be booked until its status is changed
 
 ### 🎬 Demo story
 
@@ -565,8 +535,8 @@ GPS and payment integrations stay simulated or sandboxed wherever real hardware 
 | Member | Role | Focus |
 | :--- | :--- | :--- |
 | **Rishikesh Dhamdhere** · [@rk-dhamdhere](https://github.com/rk-dhamdhere) | Automation & Database | n8n workflows, PostgreSQL schema, constraints, Alembic migrations |
-| *Teammate* | Backend | FastAPI services, business rules, RBAC |
-| *Teammate* | Frontend | React + Tailwind interfaces, resource calendar |
+| **Shubham Jadhav** · [@shubham-19-git](https://github.com/shubham-19-git) | Backend | FastAPI services, business rules, RBAC |
+| **Sohan Darde** · [@sohandarde](https://github.com/sohandarde) | Frontend | React + Tailwind interfaces, resource calendar |
 | *Teammate* | Design | Figma flows and design system |
 
 ---
