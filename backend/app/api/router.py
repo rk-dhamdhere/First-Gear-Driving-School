@@ -13,6 +13,7 @@ from app.api.v1.endpoints.health import router as health_router
 from app.api.v1.endpoints.learners import router as learners_router
 from app.api.v1.endpoints.lesson_proofs import router as lesson_proofs_router
 from app.api.v1.endpoints.outbox import router as outbox_router
+from app.api.v1.endpoints.notifications import router as notifications_router
 from app.api.v1.endpoints.owner_kpis import router as owner_kpis_router
 from app.api.v1.endpoints.packages import router as packages_router
 from app.api.v1.endpoints.parents import router as parents_router
@@ -50,3 +51,4 @@ api_router.include_router(payments_router)
 api_router.include_router(owner_kpis_router)
 api_router.include_router(automation_router)
 api_router.include_router(outbox_router)
+api_router.include_router(notifications_router)

@@ -92,3 +92,32 @@ and attendance features are blocked.**
 
 See `PHASE_6_DATABASE_REQUIREMENTS.md` for dedicated theory question/exam/
 attempt, simulator exercise-result and attendance structures.
+
+# Phase 8 implementation status
+
+**Status: PARTIALLY IMPLEMENTED — advanced fleet structures are database-blocked.**
+
+## Implemented
+
+- Vehicle search/detail/update/status/odometer APIs using existing vehicle fields.
+- Operational status transitions limited to existing `ACTIVE`, `MAINTENANCE`
+  and `RETIRED` statuses.
+- Vehicle availability checks reuse active reservations and existing reservation
+  exclusion constraints; compliance uses existing insurance, PUC and service
+  due dates.
+- Maintenance record and fuel record APIs using existing fleet models.
+- Breakdown listing, resolution and replacement reassignment APIs.
+- Audit events for vehicle registration, updates, status, odometer, maintenance,
+  fuel and breakdown actions.
+- Phase 8 database dependency report.
+
+## Blocked by database-owned schema
+
+- Vehicle status-history table and allocation lifecycle.
+- Maintenance status/start-completion lifecycle.
+- Insurance and PUC policy tables.
+- Fitness, permit and registration document structures.
+- Vehicle inspection and checklist structures.
+- Branch, manufacturer, purchase, chassis/engine and allocation fields.
+
+See `PHASE_8_DATABASE_REQUIREMENTS.md`.

@@ -173,6 +173,10 @@ All paths start with `/api/v1`. Field details are in the Swagger UI.
 | | `GET /impact-alerts` | Officers, owners, and instructors for their own |
 | | `POST /impact-alerts/{id}/review` | The instructor in the vehicle |
 | Fleet health | `GET /fleet/health?days=90` | Officers and owners |
+| Vehicle records | `GET /fleet/vehicles`, `POST /fleet/vehicles/{id}/odometer`, `POST /fleet/fuel-records` | Officers, owners and instructors |
+| | Other changes under `/fleet/vehicles`, `/fleet/maintenance`, reading fuel records | Officers and owners |
+| Replacement car | `POST /breakdowns/{id}/replace-vehicle`, then `/confirm` to tell the learner | Officers and owners |
+| In-app notifications | `GET /notifications`, `POST /notifications/{id}/read`, `/acknowledge` | The person or role they are for |
 | Payment links | `POST /enrollments/{id}/payment-links` | Officers and owners |
 | | `POST /webhooks/payments/{RAZORPAY or CASHFREE}` | The gateway, by signature |
 

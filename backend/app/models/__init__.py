@@ -21,6 +21,7 @@ from app.models.onboarding import Enrollment, Learner, LearnerDocument, Package
 from app.models.reliability import (
     AuditEvent,
     FollowUpLog,
+    InternalNotification,
     Notification,
     OutboxEvent,
 )
@@ -55,6 +56,7 @@ __all__ = [
     "FuelLog",
     "ImpactAlert",
     "Instructor",
+    "InternalNotification",
     "InstructorTimeEntry",
     "Invoice",
     "Learner",

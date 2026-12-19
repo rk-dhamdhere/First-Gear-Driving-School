@@ -479,7 +479,7 @@ gitGraph
 
 | Area | Status |
 | :--- | :--- |
-| Database | Built: 39 tables with migrations |
+| Database | Built: 40 tables with migrations |
 | Backend | Built, except the parts listed below |
 | Automation (n8n) | 6 workflows ready to import; not yet tested with a real WhatsApp account |
 | Frontend | Not started in this repository |
@@ -495,7 +495,8 @@ gitGraph
 
 - The frontend
 - Payroll, shift hours and recurring lessons
-- API endpoints to record mock tests, fuel, vehicle service and traffic fines (their tables exist)
+- API endpoints to record mock tests and traffic fines (their tables exist)
+- In-app notifications: they can be read, but nothing creates them yet
 - Service and insurance reminders
 - Blocking a broken-down vehicle: it can still be booked until its status is changed
 
