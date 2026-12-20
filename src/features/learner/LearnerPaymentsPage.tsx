@@ -1,10 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
-  ArrowDownLeft,
   Banknote,
   Check,
-  Clock3,
   CreditCard,
   Download,
   FileText,
@@ -17,7 +15,8 @@ import { api } from '@/lib/api'
 import { PageQueryState } from '@/components/shared/PageQueryState'
 import { canAccessAction, getAccessRole, isLearnerAuthorized } from '@/lib/permissions'
 import { PermissionDenied } from '@/components/shared/PermissionDenied'
-import type { MockPayment } from '@/mocks/types'
+import { prettyDate } from '@/lib/time'
+import type { Invoice, Payment } from '@/types/domain'
 import { useLearnerPortalStore } from '@/stores/learnerPortalStore'
 import { useRoleStore } from '@/stores/roleStore'
 import '@/styles/learner-payments.css'
@@ -28,68 +27,50 @@ const currency = new Intl.NumberFormat('en-IN', {
   maximumFractionDigits: 0,
 })
 
-const modeLabels: Record<MockPayment['method'], string> = {
+const exact = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })
+
+const modeLabels: Record<Payment['method'], string> = {
   UPI: 'UPI',
   CASH: 'Cash',
-  BANK_TRANSFER: 'Bank transfer',
+  CARD: 'Card',
 }
 
-function prettyDate(date: string) {
-  return new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
-    .format(new Date(`${date}T12:00:00`))
-}
+const paymentReference = (payment: Payment) => payment.reference ?? payment.id.slice(0, 8).toUpperCase()
+const netAmount = (payment: Payment) => payment.adjustments.reduce((sum, item) => sum + Number(item.amount), Number(payment.amount))
 
-function paymentReference(payment: MockPayment) {
-  return payment.id.replace('payment-', 'FG-REC-').toUpperCase()
-}
-
-function PaymentModeIcon({ mode }: { mode: MockPayment['method'] }) {
+function PaymentModeIcon({ mode }: { mode: Payment['method'] }) {
   if (mode === 'CASH') return <Banknote aria-hidden="true" size={15} />
-  if (mode === 'BANK_TRANSFER') return <ArrowDownLeft aria-hidden="true" size={15} />
+  if (mode === 'CARD') return <CreditCard aria-hidden="true" size={15} />
   return <WalletCards aria-hidden="true" size={15} />
 }
 
 export default function LearnerPaymentsPage() {
   const account = useLearnerPortalStore((state) => state.account)
   const activeRole = useRoleStore((state) => state.activeRole)
-  const [receipt, setReceipt] = useState<MockPayment | null>(null)
-  const [notice, setNotice] = useState('')
+  const [receipt, setReceipt] = useState<Payment | null>(null)
+  const [invoice, setInvoice] = useState<Invoice | null>(null)
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: ['learner-payments', account?.learnerId],
     queryFn: async () => {
-      const [learners, packages, payments] = await Promise.all([
-        api.getLearners(),
-        api.getPackages(),
-        api.getPayments(),
-      ])
-      const learnerId = account && isLearnerAuthorized(account, account.learnerId) ? account.learnerId : ''
-      return {
-        learners: learners.filter((learner) => learner.id === learnerId),
-        packages,
-        payments: payments.filter((payment) => payment.learnerId === learnerId),
-      }
+      const [learner, progress] = await Promise.all([api.getLearnerRecord(account?.learnerId ?? ''), api.getProgress(account?.learnerId ?? '')])
+      return { learner, courseName: progress.package_name ?? 'No course yet' }
     },
-    staleTime: 30_000,
+    enabled: Boolean(account),
   })
 
-  const learner = account && isLearnerAuthorized(account, account.learnerId)
-    ? data?.learners.find((item) => item.id === account.learnerId)
-    : undefined
-  const course = data?.packages.find((item) => item.id === learner?.packageId)
-  const payments = useMemo(
-    () => (data?.payments ?? [])
-      .filter((payment) => payment.learnerId === learner?.id)
-      .sort((left, right) => `${right.date} ${right.id}`.localeCompare(`${left.date} ${left.id}`)),
-    [data?.payments, learner?.id],
-  )
-  const paid = payments
-    .filter((payment) => payment.status === 'PAID')
-    .reduce((total, payment) => total + payment.amount, 0)
-  const courseFee = course?.price ?? 0
-  const balance = Math.max(courseFee - paid, 0)
-  const paidProgress = courseFee > 0 ? Math.min((paid / courseFee) * 100, 100) : 0
-  const receiptSchoolFee = receipt ? receipt.amount / 1.18 : 0
-  const receiptGst = receipt ? receipt.amount - receiptSchoolFee : 0
+  const learner = account && isLearnerAuthorized(account, account.learnerId) ? data?.learner : undefined
+  const courseName = data?.courseName
+  const payments = learner?.billing?.payments ?? []
+  const invoices = learner?.billing?.invoices ?? []
+  const paid = Number(learner?.billing?.received ?? 0)
+  const balance = Number(learner?.billing?.due ?? 0)
+  const billed = paid + balance
+  const paidProgress = billed > 0 ? Math.min((paid / billed) * 100, 100) : 0
+
+  function close() {
+    setReceipt(null)
+    setInvoice(null)
+  }
 
   const pageState = (isPending || isError || !data) && <PageQueryState
     className="learner-payments-page"
@@ -110,7 +91,7 @@ export default function LearnerPaymentsPage() {
         <div>
           <p>YOUR ACCOUNT</p>
           <h1>Payments</h1>
-          <span>{course?.name ?? 'Course details pending'} · {learner.name}</span>
+          <span>{courseName} · {learner.name}</span>
         </div>
         <span className="learner-payments-secure"><LockKeyhole size={13} /> Secure account</span>
       </header>
@@ -120,8 +101,8 @@ export default function LearnerPaymentsPage() {
           <span className="learner-payments-summary-icon"><ReceiptText size={19} /></span>
           <span className={`learner-payments-course-status${balance > 0 ? ' is-due' : ' is-clear'}`}>{balance > 0 ? 'BALANCE DUE' : 'ALL CLEAR'}</span>
         </div>
-        <p>COURSE FEE</p>
-        <h2>{currency.format(courseFee)}</h2>
+        <p>TOTAL DUE SO FAR</p>
+        <h2>{currency.format(billed)}</h2>
         <div className="learner-payments-balance">
           <div><span>Paid</span><strong>{currency.format(paid)}</strong></div>
           <div><span>Pending</span><strong>{currency.format(balance)}</strong></div>
@@ -137,41 +118,29 @@ export default function LearnerPaymentsPage() {
           <i style={{ width: `${paidProgress}%` }} />
         </div>
         <div className="learner-payments-progress-label"><span>{Math.round(paidProgress)}% paid</span><span>{currency.format(balance)} remaining</span></div>
-        <button
-          className="learner-payments-pay-button"
-          disabled={balance <= 0}
-          onClick={() => setNotice('UPI balance payment will be available in a future release. No payment has been initiated.')}
-          type="button"
-        >
-          <CreditCard size={16} /> Pay balance <span>PHASE-2</span>
-        </button>
-        {notice && <p className="learner-payments-notice" role="status">{notice}<button aria-label="Dismiss message" onClick={() => setNotice('')} type="button"><X size={14} /></button></p>}
+        {balance > 0 && <p className="learner-payments-notice">Pay by cash, card or UPI at the FirstGear office. Your payment appears here once it is recorded.</p>}
       </section>
 
       <section className="learner-payments-history">
         <header>
-          <div><h2>Payment history</h2><p>Receipts for completed payments are ready to view.</p></div>
+          <div><h2>Payment history</h2><p>Every payment the office has recorded for you.</p></div>
           <span>{payments.length}</span>
         </header>
         {payments.length ? (
           <div className="learner-payments-list">
             {payments.map((payment) => (
               <article className="learner-payment-row" key={payment.id}>
-                <span className={`learner-payment-icon learner-payment-icon--${payment.status.toLowerCase()}`}>
-                  {payment.status === 'PAID' ? <Check size={17} /> : <Clock3 size={17} />}
-                </span>
+                <span className="learner-payment-icon learner-payment-icon--paid"><Check size={17} /></span>
                 <div className="learner-payment-copy">
-                  <strong>{currency.format(payment.amount)}</strong>
-                  <span><PaymentModeIcon mode={payment.method} />{modeLabels[payment.method]} · {prettyDate(payment.date)}</span>
+                  <strong>{currency.format(netAmount(payment))}</strong>
+                  <span><PaymentModeIcon mode={payment.method} />{modeLabels[payment.method]} · {prettyDate(payment.paid_at)}</span>
                   <small>{paymentReference(payment)}</small>
                 </div>
                 <div className="learner-payment-row-actions">
-                  <span className={`learner-payment-status learner-payment-status--${payment.status.toLowerCase()}`}>{payment.status === 'PAID' ? 'Paid' : payment.status === 'OVERDUE' ? 'Overdue' : 'Pending'}</span>
-                  {payment.status === 'PAID' && (
-                    <button aria-label={`View receipt ${paymentReference(payment)}`} onClick={() => setReceipt(payment)} type="button">
-                      <FileText size={14} /> Receipt
-                    </button>
-                  )}
+                  <span className="learner-payment-status learner-payment-status--paid">{payment.adjustments.length ? 'Adjusted' : 'Paid'}</span>
+                  <button aria-label={`View receipt ${paymentReference(payment)}`} onClick={() => setReceipt(payment)} type="button">
+                    <FileText size={14} /> Receipt
+                  </button>
                 </div>
               </article>
             ))}
@@ -185,34 +154,54 @@ export default function LearnerPaymentsPage() {
         )}
       </section>
 
-      {receipt && course && (
-        <div className="learner-payments-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setReceipt(null) }}>
+      {invoices.length > 0 && (
+        <section className="learner-payments-history">
+          <header><div><h2>Invoices</h2><p>GST invoices issued by the office.</p></div><span>{invoices.length}</span></header>
+          <div className="learner-payments-list">
+            {invoices.map((item) => (
+              <article className="learner-payment-row" key={item.id}>
+                <span className="learner-payment-icon learner-payment-icon--paid"><ReceiptText size={17} /></span>
+                <div className="learner-payment-copy"><strong>{currency.format(Number(item.total_amount))}</strong><span>{prettyDate(item.issued_at)}</span><small>{item.invoice_number}</small></div>
+                <div className="learner-payment-row-actions"><button aria-label={`View invoice ${item.invoice_number}`} onClick={() => setInvoice(item)} type="button"><FileText size={14} /> Invoice</button></div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {(receipt || invoice) && (
+        <div className="learner-payments-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) close() }}>
           <section aria-labelledby="learner-receipt-title" aria-modal="true" className="learner-payments-receipt-dialog" role="dialog">
             <header className="learner-payments-receipt-dialog-header">
-              <div><p>PAYMENT RECEIPT</p><h2 id="learner-receipt-title">Receipt details</h2></div>
-              <button aria-label="Close receipt" onClick={() => setReceipt(null)} type="button"><X size={18} /></button>
+              <div><p>{receipt ? 'PAYMENT RECEIPT' : 'TAX INVOICE'}</p><h2 id="learner-receipt-title">{receipt ? 'Receipt' : 'Invoice'} details</h2></div>
+              <button aria-label="Close" onClick={close} type="button"><X size={18} /></button>
             </header>
             <article className="learner-payments-invoice">
               <header className="learner-payments-invoice-brand">
                 <span>FG</span>
-                <div><strong>FirstGear Driving School</strong><small>GST TAX INVOICE · DEMO</small></div>
-                <div className="learner-payments-invoice-number"><small>RECEIPT NO.</small><strong>{paymentReference(receipt)}</strong></div>
+                <div><strong>FirstGear Driving School</strong><small>{receipt ? 'PAYMENT RECEIPT' : 'GST TAX INVOICE'}</small></div>
+                <div className="learner-payments-invoice-number"><small>{receipt ? 'RECEIPT NO.' : 'INVOICE NO.'}</small><strong>{receipt ? paymentReference(receipt) : invoice?.invoice_number}</strong></div>
               </header>
               <div className="learner-payments-invoice-meta">
-                <div><small>BILL TO</small><strong>{learner.name}</strong><span>{course.name}</span></div>
-                <div><small>PAYMENT DATE</small><strong>{prettyDate(receipt.date)}</strong><span>{modeLabels[receipt.method]}</span></div>
+                <div><small>BILL TO</small><strong>{learner.name}</strong><span>{courseName}</span></div>
+                {receipt
+                  ? <div><small>PAYMENT DATE</small><strong>{prettyDate(receipt.paid_at)}</strong><span>{modeLabels[receipt.method]}</span></div>
+                  : invoice && <div><small>INVOICE DATE</small><strong>{prettyDate(invoice.issued_at)}</strong></div>}
               </div>
               <div className="learner-payments-invoice-lines">
                 <div className="learner-payments-invoice-line learner-payments-invoice-line--head"><span>Description</span><span>Amount</span></div>
-                <div className="learner-payments-invoice-line"><span>School fee <small>Driving course · demo amount before GST</small></span><strong>{currency.format(receiptSchoolFee)}</strong></div>
-                <div className="learner-payments-invoice-line"><span>GST on school fee <small>18% demo breakdown</small></span><strong>{currency.format(receiptGst)}</strong></div>
-                <div className="learner-payments-invoice-line"><span>Government licence fee <small>No tax · not recorded in demo ledger</small></span><strong>{currency.format(0)}</strong></div>
+                {receipt && <div className="learner-payments-invoice-line"><span>Payment received</span><strong>{exact.format(Number(receipt.amount))}</strong></div>}
+                {receipt?.adjustments.map((item) => <div className="learner-payments-invoice-line" key={item.id}><span>Adjustment <small>{item.reason}</small></span><strong>{exact.format(Number(item.amount))}</strong></div>)}
+                {invoice && <>
+                  <div className="learner-payments-invoice-line"><span>School fee <small>Before GST</small></span><strong>{exact.format(Number(invoice.school_fee_amount))}</strong></div>
+                  <div className="learner-payments-invoice-line"><span>GST on school fee</span><strong>{exact.format(Number(invoice.gst_amount))}</strong></div>
+                  <div className="learner-payments-invoice-line"><span>Government licence fee <small>No GST</small></span><strong>{exact.format(Number(invoice.govt_licence_fee_amount))}</strong></div>
+                </>}
               </div>
-              <div className="learner-payments-invoice-total"><span>Amount received</span><strong>{currency.format(receipt.amount)}</strong></div>
-              <p className="learner-payments-invoice-note">The sample splits the recorded school-fee payment into a demo 18% GST amount. Government fees, if applicable, are separate and are not recorded here. This is not a statutory tax document.</p>
+              <div className="learner-payments-invoice-total"><span>{receipt ? 'Amount received' : 'Invoice total'}</span><strong>{exact.format(receipt ? netAmount(receipt) : Number(invoice?.total_amount))}</strong></div>
             </article>
             <footer className="learner-payments-receipt-actions">
-              <button className="learner-payments-close-button" onClick={() => setReceipt(null)} type="button">Close</button>
+              <button className="learner-payments-close-button" onClick={close} type="button">Close</button>
               <button className="learner-payments-download-button" onClick={() => window.print()} type="button"><Download size={15} /> Download / print PDF</button>
             </footer>
           </section>

@@ -1,4 +1,4 @@
-import type { LessonStatus } from '@/mocks/types'
+import type { LessonStatus } from '@/types/domain'
 import '@/styles/lesson-status.css'
 
 const labels: Record<LessonStatus, string> = {

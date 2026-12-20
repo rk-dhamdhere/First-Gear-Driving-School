@@ -426,10 +426,16 @@ def test_passport_needs_consent_and_sign_off_and_can_be_revoked(
 
     revoke = f"{API}/passports/{created['id']}/revoke"
     stranger = add_user(db, UserRole.LEARNER, "+919800000305")
+    links = f"{API}/enrollments/{course.enrollment.id}/passports"
+    mine = client.get(links, headers=token(course.learner.id))
+    assert [row["id"] for row in mine.json()] == [created["id"]]
+    assert created["token"] not in mine.text
+    assert client.get(links, headers=token(stranger.id)).json() == []
     assert client.post(revoke, headers=token(stranger.id)).status_code == 404
     assert client.get(link).status_code == 200
     assert client.post(revoke, headers=token(course.learner.id)).status_code == 204
     assert client.get(link).status_code == 404
+    assert client.get(links, headers=token(course.learner.id)).json() == []
 
 
 def test_passport_expires(client: TestClient, db: Session, course: Course) -> None:

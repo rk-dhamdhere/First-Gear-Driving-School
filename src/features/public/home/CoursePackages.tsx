@@ -1,15 +1,17 @@
 import { ArrowRight, Bike, CarFront } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { coursePackages } from '@/config/coursePackages'
 import { publicSite } from '@/config/publicSite'
 import { Card, Carousel, Ribbon } from '@/components/design-system/components'
+import { CoursesStatus } from '@/features/public/courses/CoursesStatus'
+import { useCourses } from '@/features/public/courses/useCourses'
 
 function getVehicleIcon(vehicle: 'bike' | 'car') {
   return vehicle === 'bike' ? Bike : CarFront
 }
 
 function CoursePackages() {
-  const fresherCards = coursePackages.fresher.map((course) => {
+  const { data: courses, error, refetch } = useCourses()
+  const fresherCards = courses?.filter((course) => course.category === 'beginner').map((course) => {
     const VehicleIcon = getVehicleIcon(course.vehicle)
 
     return (
@@ -35,7 +37,7 @@ function CoursePackages() {
     )
   })
 
-  const refresherCards = coursePackages.refresher.map((course, index) => {
+  const refresherCards = courses?.filter((course) => course.category === 'refresher').map((course, index) => {
     const VehicleIcon = getVehicleIcon(course.vehicle)
 
     return (
@@ -49,8 +51,8 @@ function CoursePackages() {
         <div className="public-refresher-tile">
           <span className="public-refresher-kicker">REFRESHER · {course.vehicle.toUpperCase()}</span>
           <div className="public-refresher-duration">
-            <span>{course.hours}</span>
-            <small>{course.unit}</small>
+            <span>{course.durationLabel.split(' ')[0]}</span>
+            <small>hr</small>
           </div>
           <VehicleIcon aria-hidden="true" className="public-refresher-vehicle" />
         </div>
@@ -84,11 +86,11 @@ function CoursePackages() {
               <h3>Start with the fundamentals.</h3>
             </div>
           </div>
-          <Carousel
+          {fresherCards ? <Carousel
             items={fresherCards}
             label="Complete fresher courses"
             variant="horizontal"
-          />
+          /> : <CoursesStatus error={error} onRetry={refetch} />}
         </div>
 
         <div className="public-package-group public-refresher-group">

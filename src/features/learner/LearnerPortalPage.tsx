@@ -1,25 +1,31 @@
-import { useMemo } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { BookOpen, CalendarDays, CreditCard, GraduationCap, ShieldCheck } from 'lucide-react'
 import { LessonStatusBadge } from '@/components/shared/LessonStatusBadge'
 import { LearnerPassportCard } from '@/features/learner/LearnerPassportCard'
 import { PageQueryState } from '@/components/shared/PageQueryState'
 import { api } from '@/lib/api'
 import { canAccessAction, getAccessRole, isLearnerAuthorized } from '@/lib/permissions'
+import { prettyDate, prettyTime, schoolTime } from '@/lib/time'
 import { PermissionDenied } from '@/components/shared/PermissionDenied'
 import { useLearnerPortalStore } from '@/stores/learnerPortalStore'
 import { useRoleStore } from '@/stores/roleStore'
+import type { Lesson } from '@/types/domain'
 import '@/styles/learner-portal.css'
 
 const currency = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 })
 
-function formatLessonDate(date: string, time: string) {
-  return `${new Date(`${date}T12:00:00`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })} · ${time}`
-}
 
-function lessonsInPackage(detail: string) {
-  const count = detail.match(/(\d+)\s+lessons?/i)?.[1]
-  return count ? Number(count) : 1
+/** The learner reads this code to the instructor, which starts or ends the lesson. */
+function LessonCode({ lesson }: { lesson: Lesson }) {
+  const phase = lesson.status === 'BOOKED' ? 'START' : 'END'
+  const code = useMutation({ mutationFn: () => api.getProofCode(lesson.lessonId, phase) })
+  return (
+    <div className="learner-portal-code">
+      {code.data && <p role="status">Read this to your instructor: <strong>{code.data.code}</strong> <span>It works until {prettyTime(schoolTime(code.data.expires_at))}.</span></p>}
+      {code.error && <p role="alert">{code.error.message}</p>}
+      <button disabled={code.isPending} onClick={() => code.mutate()} type="button">{code.data ? 'New code' : phase === 'START' ? 'Show start code' : 'Show end code'}</button>
+    </div>
+  )
 }
 
 export default function LearnerPortalPage() {
@@ -29,40 +35,27 @@ export default function LearnerPortalPage() {
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: ['learner-portal-home', account?.learnerId],
     queryFn: async () => {
-      const [learners, packages, lessons, payments, today] = await Promise.all([
-        api.getLearners(),
-        api.getPackages(),
-        api.getCurrentWeekLessons(),
-        api.getPayments(),
-        api.getToday(),
+      const learnerId = account?.learnerId ?? ''
+      const [learner, progress, lessons] = await Promise.all([
+        api.getLearnerRecord(learnerId), api.getProgress(learnerId), api.getUpcomingLessons(),
       ])
-      const learnerId = account && isLearnerAuthorized(account, account.learnerId) ? account.learnerId : ''
-      return {
-        learners: learners.filter((learner) => learner.id === learnerId),
-        packages,
-        lessons: lessons.filter((lesson) => lesson.learnerId === learnerId),
-        payments: payments.filter((payment) => payment.learnerId === learnerId),
-        today,
-      }
+      return { learner, courseName: progress.package_name, lessons: lessons.filter((lesson) => lesson.learnerId === learnerId), loadedAt: Date.now() }
     },
+    enabled: Boolean(account),
+    // The instructor starts and ends lessons on another phone.
+    refetchInterval: 30_000,
   })
 
-  const learner = account && isLearnerAuthorized(account, account.learnerId)
-    ? data?.learners.find((item) => item.id === account.learnerId)
-    : undefined
-  const course = data?.packages.find((item) => item.id === learner?.packageId)
-  const learnerLessons = useMemo(
-    () => data?.lessons.filter((lesson) => lesson.learnerId === learner?.id) ?? [],
-    [data?.lessons, learner?.id],
-  )
-  const completedLessons = learnerLessons.filter((lesson) => lesson.status === 'COMPLETED').length
-  const quota = course ? lessonsInPackage(course.detail) : 0
-  const upcomingLessons = learnerLessons
-    .filter((lesson) => (lesson.status === 'BOOKED' || lesson.status === 'IN_PROGRESS') && lesson.date >= (data?.today ?? ''))
-    .sort((left, right) => `${left.date} ${left.startTime}`.localeCompare(`${right.date} ${right.startTime}`))
-  const outstanding = data?.payments
-    .filter((payment) => payment.learnerId === learner?.id && payment.status !== 'PAID')
-    .reduce((sum, payment) => sum + payment.amount, 0) ?? 0
+  const learner = account && isLearnerAuthorized(account, account.learnerId) ? data?.learner : undefined
+  const completedLessons = learner?.quota?.completed_lessons ?? 0
+  const quota = learner?.quota?.total_lessons ?? 0
+  const upcomingLessons = (data?.lessons ?? [])
+    .filter((lesson) => lesson.status === 'IN_PROGRESS' || (lesson.status === 'BOOKED' && Date.parse(lesson.endAt) >= (data?.loadedAt ?? 0)))
+    .sort((left, right) => Date.parse(left.startAt) - Date.parse(right.startAt))
+  // Like the server: from 15 minutes before the start, and only for the learner.
+  const needsCode = (lesson: Lesson) => account?.type === 'learner'
+    && (lesson.status === 'IN_PROGRESS' || Date.parse(lesson.startAt) - 15 * 60_000 <= (data?.loadedAt ?? 0))
+  const outstanding = Number(learner?.billing?.due ?? 0)
   const progress = quota ? Math.min(100, Math.round(completedLessons / quota * 100)) : 0
   const isParentView = account?.type === 'parent' && viewingProfile === 'account'
 
@@ -94,7 +87,7 @@ export default function LearnerPortalPage() {
         <div className="learner-portal-profile-copy">
           <span>{isParentView ? 'LINKED LEARNER' : 'LEARNER PROFILE'}</span>
           <h2>{learner.name}</h2>
-          <p>{course?.name ?? 'Course details pending'} · {learner.area}, Pune</p>
+          <p>{data?.courseName ?? 'No course yet'} · {learner.area}</p>
         </div>
         <span className="learner-portal-profile-status"><i />{learner.status === 'ENROLLED' ? 'Enrolled' : learner.status === 'TRIAL' ? 'Trial' : 'Getting started'}</span>
       </section>
@@ -105,7 +98,7 @@ export default function LearnerPortalPage() {
         <article><span><CreditCard size={16} /></span><small>Outstanding dues</small><strong>{outstanding ? currency.format(outstanding) : 'All clear'}</strong></article>
       </section>
 
-      <LearnerPassportCard learnerId={learner.id} parentView={isParentView} />
+      <LearnerPassportCard enrollmentId={learner.enrollment?.id ?? null} />
 
       {!isParentView && (
         <section className="learner-portal-progress" aria-label="Course progress">
@@ -116,11 +109,12 @@ export default function LearnerPortalPage() {
       )}
 
       <section className="learner-portal-lessons">
-        <header><div><h2>{isParentView ? 'Learner’s next lessons' : 'Your next lessons'}</h2><p>Booked sessions from this week’s schedule.</p></div><CalendarDays size={17} /></header>
+        <header><div><h2>{isParentView ? 'Learner’s next lessons' : 'Your next lessons'}</h2><p>Booked sessions over the next few weeks.</p></div><CalendarDays size={17} /></header>
         {upcomingLessons.length ? upcomingLessons.slice(0, 3).map((lesson) => (
           <article className="learner-portal-lesson" key={lesson.id}>
-            <div><strong>{formatLessonDate(lesson.date, lesson.startTime)}</strong><span>{lesson.durationMinutes} min driving lesson</span></div>
+            <div><strong>{`${prettyDate(lesson.date, { weekday: 'short', day: 'numeric', month: 'short' })} · ${prettyTime(lesson.startTime)}`}</strong><span>{lesson.durationMinutes} min driving lesson</span></div>
             <LessonStatusBadge status={lesson.status} compact />
+            {needsCode(lesson) && <LessonCode key={lesson.status} lesson={lesson} />}
           </article>
         )) : <p className="learner-portal-empty">No upcoming lessons are booked yet.</p>}
       </section>

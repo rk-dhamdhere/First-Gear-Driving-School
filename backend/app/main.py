@@ -13,13 +13,17 @@ from fastapi.security import HTTPAuthorizationCredentials
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.router import api_router
-from app.api.v1.endpoints.fleet_monitoring import POLICY_VIOLATION, SIGN_IN_SECONDS
+from app.api.v1.endpoints.fleet_monitoring import (
+    POLICY_VIOLATION,
+    PUSH_SECONDS,
+    SIGN_IN_SECONDS,
+)
+from app.api.v1.endpoints.notifications import inbox_state
 from app.core.config import settings
 from app.core.exceptions import AppException
 from app.core.logging import configure_logging, get_logger
 from app.db.session import engine, SessionLocal
 from app.dependencies.auth import get_current_user
-from app.models import User
 
 configure_logging(settings.log_level)
 logger = get_logger(__name__)
@@ -64,16 +68,22 @@ app.add_middleware(
 app.include_router(api_router)
 
 
-def _socket_user(token: str) -> User:
+def _inbox(token: str) -> tuple[str, Any]:
+    # Signed in again on every check, so an expired token or a removed user is cut off.
     with SessionLocal() as db:
-        return get_current_user(
+        user = get_current_user(
             HTTPAuthorizationCredentials(scheme="Bearer", credentials=token), db
         )
+        return user.role, inbox_state(db, user)
 
 
 @app.websocket("/ws/notifications")
 async def notifications_socket(websocket: WebSocket) -> None:
-    """The first message must be {"token": "<access token>"}, like the live map."""
+    """Says when the inbox changed; the app then reads it through the API.
+
+    The first message must be {"token": "<access token>"}, like the live map.
+    shortcut: a small query per open app every 5 s, use LISTEN/NOTIFY for hundreds of users.
+    """
     await websocket.accept()
     try:
         try:
@@ -82,10 +92,18 @@ async def notifications_socket(websocket: WebSocket) -> None:
         except (TimeoutError, ValueError, KeyError, TypeError):
             await websocket.close(POLICY_VIOLATION, "Send your token first.")
             return
-        user = await run_in_threadpool(_socket_user, token)
-        await websocket.send_json({"type": "connected", "role": user.role})
+        role, seen = await run_in_threadpool(_inbox, token)
+        await websocket.send_json({"type": "connected", "role": role})
         while True:
-            await websocket.receive_text()
+            try:
+                # Waits by listening, so a closed connection is noticed.
+                await asyncio.wait_for(websocket.receive_text(), PUSH_SECONDS)
+                continue
+            except TimeoutError:
+                _, state = await run_in_threadpool(_inbox, token)
+            if state != seen:
+                seen = state
+                await websocket.send_json({"type": "notifications"})
     except AppException as exc:
         await websocket.close(POLICY_VIOLATION, exc.message)
     except WebSocketDisconnect:

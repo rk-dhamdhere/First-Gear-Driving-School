@@ -1,18 +1,7 @@
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import {
-  ArrowDownRight,
-  ArrowUpRight,
-  CalendarDays,
-  ChevronDown,
-  Download,
-  FileDown,
-  Gauge,
-  Check,
-  TrendingUp,
-  Wallet,
-  X,
-} from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
+import { ArrowUpRight, CalendarDays, Check, Download, Gauge, TrendingUp, Wallet, X } from 'lucide-react'
 import {
   Bar,
   BarChart,
@@ -29,275 +18,85 @@ import {
   YAxis,
 } from 'recharts'
 import { api } from '@/lib/api'
-import { Can } from '@/components/shared/Can'
-import { PermissionDenied } from '@/components/shared/PermissionDenied'
+import { saveFile } from '@/lib/http'
+import { addDays, prettyDate, schoolDate } from '@/lib/time'
 import { PageQueryState } from '@/components/shared/PageQueryState'
-import { useLessonsWithStatus } from '@/hooks/useLessonsWithStatus'
-import type { MockEnquiry, MockLearner, MockPackage, MockPayment, MockVehicle } from '@/mocks/types'
+import type { Rate } from '@/types/domain'
 import '@/styles/owner-overview.css'
 
 type DateRange = { startDate: string; endDate: string }
-type ExportFormat = 'CSV' | 'PDF'
-type RevenuePoint = { date: string; label: string; revenue: number }
-type CourseIncome = { id: string; name: string; income: number; share: number }
-type DueRecord = { learnerId: string; learnerName: string; courseName: string; amount: number; status: 'OVERDUE' | 'PENDING' }
 
 const chartColors = ['#177a58', '#e7a84c', '#5686a5', '#9477ae', '#db7666', '#7da587']
 const currency = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 })
-const emptyPayments: MockPayment[] = []
-const emptyLearners: MockLearner[] = []
-const emptyPackages: MockPackage[] = []
-const emptyEnquiries: MockEnquiry[] = []
-const emptyVehicles: MockVehicle[] = []
-
-function localDate(date = new Date()) {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-}
-
-function dateOffset(date: string, days: number) {
-  const [year, month, day] = date.split('-').map(Number)
-  const result = new Date(year, month - 1, day, 12)
-  result.setDate(result.getDate() + days)
-  return localDate(result)
-}
-
-function dateRangeDays(range: DateRange) {
-  const [startYear, startMonth, startDay] = range.startDate.split('-').map(Number)
-  const [endYear, endMonth, endDay] = range.endDate.split('-').map(Number)
-  const start = new Date(startYear, startMonth - 1, startDay, 12)
-  const end = new Date(endYear, endMonth - 1, endDay, 12)
-  const count = Math.round((end.getTime() - start.getTime()) / 86_400_000)
-  return Array.from({ length: Math.max(count + 1, 0) }, (_, index) => {
-    const date = new Date(start)
-    date.setDate(start.getDate() + index)
-    return localDate(date)
-  })
-}
-
-function prettyDate(date: string) {
-  return new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
-    .format(new Date(`${date}T12:00:00`))
-}
-
-function dateLabel(date: string) {
-  return new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' })
-    .format(new Date(`${date}T12:00:00`))
-}
-
-function mondayOf(date: string) {
-  const [year, month, day] = date.split('-').map(Number)
-  const monday = new Date(year, month - 1, day, 12)
-  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7))
-  return localDate(monday)
-}
-
-function csvCell(value: string | number) {
-  return `"${String(value).replaceAll('"', '""')}"`
-}
-
-function conversionAt(index: number, enquiryDate: string) {
-  if (index % 3 !== 0 && index !== 4) return null
-  return dateOffset(enquiryDate, 2 + (index % 4))
-}
-
-function passAttempts(today: string) {
-  return Array.from({ length: 12 }, (_, index) => ({
-    date: dateOffset(today, -index * 7),
-    passedFirstTry: index % 4 !== 0,
-  }))
-}
+const rateText = (rate: Rate) => rate.percent === null ? 'N/A' : `${Math.round(Number(rate.percent))}%`
 
 export default function OwnerOverviewPage() {
-  const paymentsQuery = useQuery({ queryKey: ['owner-overview-payments'], queryFn: api.getPayments, staleTime: 30_000 })
-  const learnersQuery = useQuery({ queryKey: ['owner-overview-learners'], queryFn: api.getLearners, staleTime: 30_000 })
-  const packagesQuery = useQuery({ queryKey: ['owner-overview-packages'], queryFn: api.getPackages, staleTime: 30_000 })
-  const enquiriesQuery = useQuery({ queryKey: ['owner-overview-enquiries'], queryFn: api.getEnquiries, staleTime: 30_000 })
-  const lessonsQuery = useQuery({ queryKey: ['owner-overview-lessons'], queryFn: api.getCurrentWeekLessons, staleTime: 30_000 })
-  const vehiclesQuery = useQuery({ queryKey: ['owner-overview-vehicles'], queryFn: api.getVehicles, staleTime: 30_000 })
-  const todayQuery = useQuery({ queryKey: ['owner-overview-today'], queryFn: api.getToday, staleTime: 30_000 })
-
-  const fallbackToday = localDate()
-  const [range, setRange] = useState<DateRange>({
-    startDate: dateOffset(fallbackToday, -29),
-    endDate: fallbackToday,
-  })
+  const today = schoolDate()
+  const [range, setRange] = useState<DateRange>({ startDate: addDays(today, -29), endDate: today })
   const [rangePreset, setRangePreset] = useState<'7' | '30' | '90' | 'custom'>('30')
-  const [exportMenuOpen, setExportMenuOpen] = useState(false)
-  const [exportFormat, setExportFormat] = useState<ExportFormat | null>(null)
-  const [exportRange, setExportRange] = useState<DateRange>(range)
   const [notice, setNotice] = useState('')
-
-  const loading = paymentsQuery.isPending || learnersQuery.isPending || packagesQuery.isPending
-    || enquiriesQuery.isPending || lessonsQuery.isPending || vehiclesQuery.isPending || todayQuery.isPending
-  const failed = paymentsQuery.isError || learnersQuery.isError || packagesQuery.isError
-    || enquiriesQuery.isError || lessonsQuery.isError || vehiclesQuery.isError || todayQuery.isError
-  const error = paymentsQuery.error ?? learnersQuery.error ?? packagesQuery.error ?? enquiriesQuery.error
-    ?? lessonsQuery.error ?? vehiclesQuery.error ?? todayQuery.error
-  const payments = paymentsQuery.data ?? emptyPayments
-  const learners = learnersQuery.data ?? emptyLearners
-  const packages = packagesQuery.data ?? emptyPackages
-  const enquiries = enquiriesQuery.data ?? emptyEnquiries
-  const lessons = useLessonsWithStatus(lessonsQuery.data)
-  const vehicles = vehiclesQuery.data ?? emptyVehicles
-  const today = todayQuery.data ?? fallbackToday
-
-  const learnersById = useMemo(() => new Map(learners.map((learner) => [learner.id, learner])), [learners])
-  const packagesById = useMemo(() => new Map(packages.map((course) => [course.id, course])), [packages])
-  const paidInRange = useMemo(() => payments.filter((payment) =>
-    payment.status === 'PAID' && payment.date >= range.startDate && payment.date <= range.endDate), [payments, range])
-  const revenueByDay = useMemo(() => {
-    const totals = new Map<string, number>()
-    for (const payment of paidInRange) totals.set(payment.date, (totals.get(payment.date) ?? 0) + payment.amount)
-    return dateRangeDays(range).map((date): RevenuePoint => ({
-      date,
-      label: dateLabel(date),
-      revenue: totals.get(date) ?? 0,
-    }))
-  }, [paidInRange, range])
-  const dailyRevenue = paidInRange.filter((payment) => payment.date === range.endDate)
-    .reduce((sum, payment) => sum + payment.amount, 0)
-  const weekStart = [range.startDate, mondayOf(range.endDate)].sort().at(-1) ?? range.startDate
-  const weeklyRevenue = paidInRange.filter((payment) => payment.date >= weekStart && payment.date <= range.endDate)
-    .reduce((sum, payment) => sum + payment.amount, 0)
-  const monthStart = `${range.endDate.slice(0, 7)}-01`
-  const monthlyRevenue = paidInRange.filter((payment) => payment.date >= (monthStart > range.startDate ? monthStart : range.startDate) && payment.date <= range.endDate)
-    .reduce((sum, payment) => sum + payment.amount, 0)
-  const courseIncome = useMemo<CourseIncome[]>(() => {
-    const totals = new Map<string, number>()
-    for (const payment of paidInRange) {
-      const courseId = learnersById.get(payment.learnerId)?.packageId ?? 'unknown'
-      totals.set(courseId, (totals.get(courseId) ?? 0) + payment.amount)
-    }
-    const total = [...totals.values()].reduce((sum, amount) => sum + amount, 0)
-    return packages.map((course) => ({
-      id: course.id,
-      name: course.name,
-      income: totals.get(course.id) ?? 0,
-      share: total ? (totals.get(course.id) ?? 0) / total * 100 : 0,
-    })).filter((course) => course.income > 0).sort((left, right) => right.income - left.income)
-  }, [learnersById, packages, paidInRange])
-  const dueRecords = useMemo<DueRecord[]>(() => {
-    const records = learners.filter((learner) => learner.status === 'ENROLLED').map((learner) => {
-      const course = packagesById.get(learner.packageId)
-      const paid = payments.filter((payment) => payment.learnerId === learner.id && payment.status === 'PAID')
-        .reduce((sum, payment) => sum + payment.amount, 0)
-      const balance = Math.max((course?.price ?? 0) - paid, 0)
-      const dueStatus = payments.some((payment) => payment.learnerId === learner.id && payment.status === 'OVERDUE')
-        ? 'OVERDUE' as const
-        : 'PENDING' as const
-      return {
-        learnerId: learner.id,
-        learnerName: learner.name,
-        courseName: course?.name ?? 'Course not assigned',
-        amount: balance,
-        status: dueStatus,
+  const isValid = Boolean(range.startDate && range.endDate) && range.startDate <= range.endDate && addDays(range.startDate, 365) >= range.endDate
+  const overview = useQuery({
+    queryKey: ['owner-overview', range],
+    enabled: isValid,
+    placeholderData: (previous) => previous,
+    queryFn: async () => {
+      const [kpis, trend, learners] = await Promise.all([
+        api.getKpis(range.startDate, range.endDate), api.getDailyCollections(range.startDate, range.endDate), api.getLearnerRecords(),
+      ])
+      const totals = new Map(trend.map((row) => [row.period.slice(0, 10), Number(row.amount)]))
+      const daily: { label: string; revenue: number }[] = []
+      for (let date = range.startDate; date <= range.endDate; date = addDays(date, 1)) {
+        daily.push({ label: prettyDate(date, { day: 'numeric', month: 'short' }), revenue: totals.get(date) ?? 0 })
       }
-    })
-    return records.filter((record) => record.amount > 0).sort((left, right) => right.amount - left.amount).slice(0, 5)
-  }, [learners, packagesById, payments])
-  const totalDues = useMemo(() => learners
-    .filter((learner) => learner.status === 'ENROLLED')
-    .reduce((total, learner) => {
-      const course = packagesById.get(learner.packageId)
-      const paid = payments.filter((payment) => payment.learnerId === learner.id && payment.status === 'PAID')
-        .reduce((sum, payment) => sum + payment.amount, 0)
-      return total + Math.max((course?.price ?? 0) - paid, 0)
-    }, 0), [learners, packagesById, payments])
-  const conversionRows = useMemo(() => enquiries.map((enquiry, index) => ({
-    date: enquiry.receivedAt,
-    convertedAt: conversionAt(index, enquiry.receivedAt),
-  })).filter((row) => row.date >= range.startDate && row.date <= range.endDate), [enquiries, range])
-  const conversions = conversionRows.filter((row) => row.convertedAt && row.convertedAt <= today).length
-  const attempts = useMemo(() => passAttempts(today).filter((attempt) =>
-    attempt.date >= range.startDate && attempt.date <= range.endDate), [range, today])
-  const firstTryPasses = attempts.filter((attempt) => attempt.passedFirstTry).length
-  const firstTryRate = attempts.length ? firstTryPasses / attempts.length * 100 : 0
-  const costPerKm = useMemo(() => {
-    const vehicleTypes = new Map(vehicles.map((vehicle) => [vehicle.id, vehicle.type]))
-    const completed = lessons.filter((lesson) => lesson.status === 'COMPLETED' && lesson.date >= range.startDate && lesson.date <= range.endDate)
-    const estimatedKm = completed.reduce((sum, lesson) => sum + (vehicleTypes.get(lesson.vehicleId) === 'SCOOTER' ? 9 : 22), 0)
-    const estimatedOperatingCost = completed.reduce((sum, lesson) =>
-      sum + (vehicleTypes.get(lesson.vehicleId) === 'SCOOTER' ? 40 : 240), 0)
-    return estimatedKm ? estimatedOperatingCost / estimatedKm : 0
-  }, [lessons, range, vehicles])
-  const exportRows = payments.filter((payment) => payment.status === 'PAID'
-    && payment.date >= exportRange.startDate && payment.date <= exportRange.endDate)
-  const exportTotal = exportRows.reduce((sum, payment) => sum + payment.amount, 0)
+      return { kpis, daily, learners }
+    },
+  })
+  const exportReport = useMutation({
+    mutationFn: async (format: 'csv' | 'pdf') => saveFile(await api.exportKpis(format, range.startDate, range.endDate), `firstgear-kpis-${range.startDate}-to-${range.endDate}.${format}`),
+    onSuccess: (_, format) => setNotice(`${format.toUpperCase()} report downloaded. The export is in the audit trail.`),
+  })
 
-  function applyPreset(preset: '7' | '30' | '90' | 'custom') {
-    setRangePreset(preset)
-    if (preset === 'custom') return
-    setRange({ startDate: dateOffset(today, -(Number(preset) - 1)), endDate: today })
-  }
-
-  function updateRange(next: DateRange) {
-    setRange(next)
-    setRangePreset('custom')
-  }
-
-  function openExport(format: ExportFormat) {
-    setExportFormat(format)
-    setExportRange(range)
-    setExportMenuOpen(false)
-  }
-
-  function exportReport(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (!exportFormat || exportRange.startDate > exportRange.endDate) return
-    if (exportFormat === 'CSV') {
-      const rows = payments.filter((payment) => payment.status === 'PAID'
-        && payment.date >= exportRange.startDate && payment.date <= exportRange.endDate)
-      const headings = ['Date', 'Learner', 'Course', 'Amount (INR)', 'Reference']
-      const lines = [
-        headings.map(csvCell).join(','),
-        ...rows.map((payment) => {
-          const learner = learnersById.get(payment.learnerId)
-          const course = learner ? packagesById.get(learner.packageId) : undefined
-          return [payment.date, learner?.name ?? 'Unknown learner', course?.name ?? 'Course not assigned', payment.amount, payment.id]
-            .map(csvCell).join(',')
-        }),
-      ]
-      const blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8' })
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = `firstgear-revenue-${exportRange.startDate}-to-${exportRange.endDate}.csv`
-      link.click()
-      window.setTimeout(() => URL.revokeObjectURL(url), 1_000)
-      setNotice(`CSV export prepared for ${prettyDate(exportRange.startDate)} – ${prettyDate(exportRange.endDate)}. Export access is logged (demo).`)
-      setExportFormat(null)
-      return
-    }
-    setRange(exportRange)
-    setRangePreset('custom')
-    setNotice(`PDF report prepared for ${prettyDate(exportRange.startDate)} – ${prettyDate(exportRange.endDate)}. Export access is logged (demo).`)
-    setExportFormat(null)
-    window.setTimeout(() => window.print(), 150)
-  }
-
-  const pageState = (loading || failed) && <PageQueryState
+  const { data } = overview
+  if (!data) return <PageQueryState
     className="owner-overview-page"
-    error={failed ? error ?? new Error('Owner analytics are unavailable.') : undefined}
+    error={overview.error}
     errorTitle="Could not load owner analytics"
-    isPending={loading}
+    isPending={overview.isPending}
     loadingLabel="Loading owner analytics"
-    onRetry={() => { void Promise.all([paymentsQuery.refetch(), learnersQuery.refetch(), packagesQuery.refetch(), enquiriesQuery.refetch(), lessonsQuery.refetch(), vehiclesQuery.refetch(), todayQuery.refetch()]) }}
+    onRetry={() => { void overview.refetch() }}
   />
-  if (pageState) return pageState
+
+  const { selected, today: todayReport, this_week: week, this_month: month } = data.kpis
+  const courseTotal = selected.courses.reduce((sum, course) => sum + Math.max(Number(course.net_collected), 0), 0)
+  const courseIncome = selected.courses
+    .map((course) => ({ id: course.package_id, name: course.name, income: Number(course.net_collected), share: courseTotal ? Number(course.net_collected) / courseTotal * 100 : 0 }))
+    .filter((course) => course.income > 0).sort((left, right) => right.income - left.income)
+  const dueRecords = data.learners.filter((learner) => Number(learner.billing?.due) > 0)
+    .sort((left, right) => Number(right.billing?.due) - Number(left.billing?.due)).slice(0, 5)
+  // Only vehicles with a known distance count, so cost and distance cover the same ones.
+  const measured = selected.vehicles.filter((vehicle) => vehicle.distance_km)
+  const distance = measured.reduce((sum, vehicle) => sum + (vehicle.distance_km ?? 0), 0)
+  const cost = measured.reduce((sum, vehicle) => sum + Number(vehicle.running_cost), 0)
+  const { enquiry_conversion: conversion, first_try_pass_rate: passRate } = selected
+
+  function applyPreset(preset: typeof rangePreset) {
+    setRangePreset(preset)
+    if (preset !== 'custom') setRange({ startDate: addDays(today, 1 - Number(preset)), endDate: today })
+  }
+
+  function updateRange(next: Partial<DateRange>) {
+    setRange({ ...range, ...next })
+    setRangePreset('custom')
+  }
 
   return (
     <main className="owner-overview-page">
       <header className="owner-overview-heading">
         <div><p className="owner-overview-eyebrow">OWNER WORKSPACE / ANALYTICS</p><h1>Overview</h1><p>Revenue, conversion, and fleet efficiency at a glance.</p></div>
-        <div className="owner-overview-actions">
-          <Can action="school.revenue.view"><div className="owner-export-wrap">
-            <button type="button" className="owner-export-button" aria-expanded={exportMenuOpen} aria-haspopup="menu" onClick={() => setExportMenuOpen((open) => !open)}><Download size={15} /> Export <ChevronDown size={14} /></button>
-            {exportMenuOpen && <div className="owner-export-menu" role="menu"><button type="button" role="menuitem" onClick={() => openExport('CSV')}><FileDown size={15} /><span>Export CSV<small>Revenue transactions</small></span></button><button type="button" role="menuitem" onClick={() => openExport('PDF')}><FileDown size={15} /><span>Export PDF<small>Analytics snapshot</small></span></button><p>Export access is logged (demo).</p></div>}
-          </div></Can>
-        </div>
+        <div className="owner-overview-actions">{(['csv', 'pdf'] as const).map((format) => (
+          <button type="button" className="owner-export-button" disabled={!isValid || exportReport.isPending} key={format} onClick={() => exportReport.mutate(format)}><Download size={15} /> {format.toUpperCase()}</button>
+        ))}</div>
       </header>
 
       <section className="owner-filter-bar">
@@ -306,27 +105,28 @@ export default function OwnerOverviewPage() {
         </div>
         <div className="owner-date-range">
           <CalendarDays size={15} />
-          <label>From<input type="date" aria-label="Date range from" max={range.endDate} value={range.startDate} onChange={(event) => updateRange({ ...range, startDate: event.target.value })} /></label>
+          <label>From<input type="date" aria-label="Date range from" max={range.endDate} value={range.startDate} onChange={(event) => updateRange({ startDate: event.target.value })} /></label>
           <span>to</span>
-          <label>To<input type="date" aria-label="Date range to" min={range.startDate} max={today} value={range.endDate} onChange={(event) => updateRange({ ...range, endDate: event.target.value })} /></label>
+          <label>To<input type="date" aria-label="Date range to" min={range.startDate} max={today} value={range.endDate} onChange={(event) => updateRange({ endDate: event.target.value })} /></label>
         </div>
       </section>
 
-      {notice && <div className="owner-overview-notice" role="status"><CheckIcon /><span>{notice}</span><button aria-label="Dismiss update" type="button" onClick={() => setNotice('')}><X size={15} /></button></div>}
+      {!isValid && <p className="owner-export-error" role="alert">Choose a start date before the end date, at most one year apart.</p>}
+      {(overview.error ?? exportReport.error) && <p className="owner-export-error" role="alert">{(overview.error ?? exportReport.error)?.message}</p>}
+      {notice && <div className="owner-overview-notice" role="status"><Check className="owner-notice-check" size={14} /><span>{notice}</span><button aria-label="Dismiss update" type="button" onClick={() => setNotice('')}><X size={15} /></button></div>}
 
-      <Can action="school.revenue.view" fallback={<PermissionDenied description="Revenue summaries are restricted to owner accounts." title="Financial data restricted" />}>
       <section className="owner-revenue-cards" aria-label="Revenue summary">
-        <RevenueCard label="Daily revenue" value={currency.format(dailyRevenue)} detail={prettyDate(range.endDate)} icon={<ArrowUpRight size={17} />} trend="positive" />
-        <RevenueCard label="Weekly revenue" value={currency.format(weeklyRevenue)} detail={`Week to ${prettyDate(range.endDate)}`} icon={<TrendingUp size={17} />} trend="positive" />
-        <RevenueCard label="Monthly revenue" value={currency.format(monthlyRevenue)} detail={`Month to ${prettyDate(range.endDate)}`} icon={<Wallet size={17} />} trend="neutral" />
+        <RevenueCard label="Today" value={currency.format(Number(todayReport.revenue.net_collected))} detail={prettyDate(today)} icon={<ArrowUpRight size={17} />} trend="positive" />
+        <RevenueCard label="This week" value={currency.format(Number(week.revenue.net_collected))} detail={`Since ${prettyDate(week.start_date)}`} icon={<TrendingUp size={17} />} trend="positive" />
+        <RevenueCard label="This month" value={currency.format(Number(month.revenue.net_collected))} detail={`Since ${prettyDate(month.start_date)}`} icon={<Wallet size={17} />} trend="neutral" />
       </section>
 
       <section className="owner-chart-grid">
         <article className="owner-chart-card owner-revenue-chart">
-          <header className="owner-card-heading"><div><h2>Revenue over time</h2><p>Collected payments · {prettyDate(range.startDate)} – {prettyDate(range.endDate)}</p></div><span className="owner-chart-legend"><i /> Revenue</span></header>
+          <header className="owner-card-heading"><div><h2>Collections over time</h2><p>Payments taken, before refunds · {prettyDate(range.startDate)} – {prettyDate(range.endDate)}</p></div><span className="owner-chart-legend"><i /> Revenue</span></header>
           <div className="owner-line-chart">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={revenueByDay} margin={{ top: 12, right: 12, left: 0, bottom: 0 }}>
+              <LineChart data={data.daily} margin={{ top: 12, right: 12, left: 0, bottom: 0 }}>
                 <CartesianGrid stroke="#edf1ee" vertical={false} />
                 <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: '#89958e', fontSize: 9 }} minTickGap={25} />
                 <YAxis axisLine={false} tickLine={false} tick={{ fill: '#89958e', fontSize: 9 }} tickFormatter={(value: number) => value >= 1000 ? `₹${Math.round(value / 1000)}k` : `₹${value}`} width={48} />
@@ -335,10 +135,10 @@ export default function OwnerOverviewPage() {
               </LineChart>
             </ResponsiveContainer>
           </div>
-          {!paidInRange.length && <p className="owner-chart-empty">No collected payments in this date range.</p>}
+          {!data.daily.some((day) => day.revenue) && <p className="owner-chart-empty">No collected payments in this date range.</p>}
         </article>
         <article className="owner-chart-card owner-course-chart">
-          <header className="owner-card-heading"><div><h2>Course-wise income</h2><p>Share of collected revenue in range</p></div></header>
+          <header className="owner-card-heading"><div><h2>Course-wise income</h2><p>Share of collections, after refunds</p></div></header>
           <div className="owner-donut-wrap">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
@@ -354,7 +154,7 @@ export default function OwnerOverviewPage() {
           {!courseIncome.length && <p className="owner-chart-empty">No course income in this date range.</p>}
         </article>
         <article className="owner-chart-card owner-course-bar-card">
-          <header className="owner-card-heading"><div><h2>Income by course</h2><p>Collected fees by package</p></div></header>
+          <header className="owner-card-heading"><div><h2>Income by course</h2><p>Collections after refunds, by package</p></div></header>
           <div className="owner-bar-chart">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={courseIncome} margin={{ top: 7, right: 10, left: 0, bottom: 2 }}>
@@ -370,52 +170,32 @@ export default function OwnerOverviewPage() {
           {!courseIncome.length && <p className="owner-chart-empty">No course income in this date range.</p>}
         </article>
       </section>
-      </Can>
+
 
       <section className="owner-kpi-grid" aria-label="Business metrics">
-        <MetricCard title="Pending dues" value={currency.format(totalDues)} detail="Outstanding across enrolled learners" icon={<Wallet size={17} />} tone="amber">
-          <div className="owner-mini-indicator"><span>{dueRecords.length} learners in top dues table</span><ArrowDownRight size={14} /></div>
+        <MetricCard title="Pending dues" value={currency.format(Number(selected.revenue.outstanding))} detail={`Owed on ${prettyDate(selected.end_date)}`} icon={<Wallet size={17} />} tone="amber">
+          <div className="owner-mini-indicator"><span>{currency.format(Number(selected.revenue.net_collected))} collected in range</span></div>
         </MetricCard>
-        <MetricCard title="Enquiry conversion" value={`${conversionRows.length ? (conversions / conversionRows.length * 100).toFixed(0) : 0}%`} detail={`${conversions} / ${conversionRows.length} enquiries converted`} icon={<ArrowUpRight size={17} />} tone="green">
-          <div className="owner-ratio-track"><i style={{ width: `${conversionRows.length ? conversions / conversionRows.length * 100 : 0}%` }} /></div>
+        <MetricCard title="Enquiry conversion" value={rateText(conversion)} detail={`${conversion.numerator} of ${conversion.denominator} enquiries enrolled`} icon={<ArrowUpRight size={17} />} tone="green">
+          <div className="owner-ratio-track"><i style={{ width: `${conversion.percent ?? 0}%` }} /></div>
         </MetricCard>
-        <MetricCard title="First-try pass rate" value={`${firstTryRate.toFixed(0)}%`} detail={`${firstTryPasses} / ${attempts.length} first attempts passed`} icon={<TrendingUp size={17} />} tone="blue">
-          <div className="owner-ratio-track owner-ratio-track--blue"><i style={{ width: `${firstTryRate}%` }} /></div>
+        <MetricCard title="First-try pass rate" value={rateText(passRate)} detail={`${passRate.numerator} of ${passRate.denominator} first RTO tests passed`} icon={<TrendingUp size={17} />} tone="blue">
+          <div className="owner-ratio-track owner-ratio-track--blue"><i style={{ width: `${passRate.percent ?? 0}%` }} /></div>
         </MetricCard>
-        <Can action="fleet.cost.view" fallback={<PermissionDenied description="Vehicle operating costs are restricted to owner accounts." title="Fleet cost data restricted" />}>
-        <MetricCard title="Cost / km" value={currency.format(costPerKm)} detail="Estimated operating cost per lesson kilometre" icon={<Gauge size={17} />} tone="violet">
-          <div className="owner-cost-detail">{lessons.filter((lesson) => lesson.status === 'COMPLETED' && lesson.date >= range.startDate && lesson.date <= range.endDate).length} completed lessons in range</div>
+        <MetricCard title="Cost / km" value={distance ? `₹${(cost / distance).toFixed(2)}` : 'N/A'} detail={distance ? `${distance.toLocaleString('en-IN')} km from odometer readings` : 'No distance recorded in this range'} icon={<Gauge size={17} />} tone="violet">
+          <div className="owner-cost-detail">{measured.length} of {selected.vehicles.length} vehicles with a distance</div>
         </MetricCard>
-        </Can>
       </section>
 
-      <Can action="school.revenue.view" fallback={<PermissionDenied description="Learner balance summaries are restricted to owner accounts." title="Financial data restricted" />}>
       <section className="owner-dues-card">
-        <header className="owner-card-heading"><div><h2>Top pending dues</h2><p>Largest outstanding learner balances</p></div><a href="/officer/payments">Open payments</a></header>
+        <header className="owner-card-heading"><div><h2>Top pending dues</h2><p>Largest learner balances right now</p></div><Link to="/officer/payments">Open payments</Link></header>
         <div className="owner-dues-table-scroll">
-          <table className="owner-dues-table"><thead><tr><th>Learner</th><th>Course</th><th>Outstanding</th><th>Status</th></tr></thead><tbody>
-            {dueRecords.map((record) => <tr key={record.learnerId}><td><strong>{record.learnerName}</strong></td><td>{record.courseName}</td><td>{currency.format(record.amount)}</td><td><span className={`owner-due-status owner-due-status--${record.status.toLowerCase()}`}>{record.status === 'OVERDUE' ? 'Overdue' : 'Pending'}</span></td></tr>)}
-            {!dueRecords.length && <tr><td className="owner-table-empty" colSpan={4}>No pending learner balances.</td></tr>}
+          <table className="owner-dues-table"><thead><tr><th>Learner</th><th>Course</th><th>Outstanding</th></tr></thead><tbody>
+            {dueRecords.map((learner) => <tr key={learner.id}><td><strong>{learner.name}</strong></td><td>{learner.course?.name ?? 'Course no longer sold'}</td><td>{currency.format(Number(learner.billing?.due))}</td></tr>)}
+            {!dueRecords.length && <tr><td className="owner-table-empty" colSpan={3}>No pending learner balances.</td></tr>}
           </tbody></table>
         </div>
       </section>
-      </Can>
-
-      <Can action="school.revenue.view">{exportFormat && (
-        <div className="owner-export-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setExportFormat(null) }}>
-          <form className="owner-export-dialog" role="dialog" aria-modal="true" aria-labelledby="owner-export-title" onSubmit={exportReport}>
-            <header><div><p className="owner-overview-eyebrow">REPORT EXPORT</p><h2 id="owner-export-title">Export {exportFormat}</h2><p>Choose the reporting period to include.</p></div><button type="button" aria-label="Close export dialog" onClick={() => setExportFormat(null)}><X size={18} /></button></header>
-            <div className="owner-export-range">
-              <label>From<input aria-label="Export from date" type="date" max={exportRange.endDate} value={exportRange.startDate} onChange={(event) => setExportRange((current) => ({ ...current, startDate: event.target.value }))} required /></label>
-              <label>To<input aria-label="Export to date" type="date" min={exportRange.startDate} max={today} value={exportRange.endDate} onChange={(event) => setExportRange((current) => ({ ...current, endDate: event.target.value }))} required /></label>
-            </div>
-            <div className="owner-export-summary"><span>{exportRows.length} collected transactions</span><strong>{currency.format(exportTotal)}</strong></div>
-            <p className="owner-export-audit"><span>i</span>Export access is logged for audit (demo).</p>
-            {exportRange.startDate > exportRange.endDate && <p className="owner-export-error" role="alert">End date must be on or after the start date.</p>}
-            <footer><button type="button" className="owner-export-cancel" onClick={() => setExportFormat(null)}>Cancel</button><button type="submit" className="owner-export-confirm"><Download size={15} />{exportFormat === 'CSV' ? 'Download CSV' : 'Print / save PDF'}</button></footer>
-          </form>
-        </div>
-      )}</Can>
     </main>
   )
 }
@@ -426,8 +206,4 @@ function RevenueCard({ label, value, detail, icon, trend }: { label: string; val
 
 function MetricCard({ title, value, detail, icon, tone, children }: { title: string; value: string; detail: string; icon: ReactNode; tone: string; children: ReactNode }) {
   return <article className={`owner-metric-card owner-metric-card--${tone}`}><div className="owner-metric-top"><span>{icon}</span><strong>{title}</strong></div><div className="owner-metric-value">{value}</div><p>{detail}</p>{children}</article>
-}
-
-function CheckIcon() {
-  return <Check className="owner-notice-check" size={14} />
 }

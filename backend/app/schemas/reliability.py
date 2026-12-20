@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
@@ -27,3 +28,19 @@ class Preferences(BaseModel):
     lesson_reminders: bool = True
     # Lesson summaries and simulator scores.
     progress_updates: bool = True
+
+
+class AuditEventOut(OrmModel):
+    id: UUID
+    # None: the system acted, not a person.
+    actor_name: str | None
+    action: str
+    entity_type: str
+    entity_id: UUID
+    details: dict[str, Any]
+    created_at: datetime
+
+
+class AuditEventPage(BaseModel):
+    items: list[AuditEventOut]
+    total: int

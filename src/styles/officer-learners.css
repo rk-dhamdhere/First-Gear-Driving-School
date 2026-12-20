@@ -1001,6 +1001,16 @@
   font: 500 0.73rem/1.3 var(--font-family-body);
 }
 
+.learner-action-dialog form > .learner-action-check {
+  display: flex;
+  align-items: center;
+}
+
+.learner-action-dialog input[type='checkbox'] {
+  width: 1rem;
+  min-height: 1rem;
+}
+
 .learner-action-form-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -2054,187 +2064,6 @@
 .vault-reject-footer button:disabled {
   cursor: not-allowed;
   opacity: 0.45;
-}
-
-.learner-upload-page {
-  display: grid;
-  min-height: 100vh;
-  place-items: start center;
-  background: #f4f5f6;
-  padding: clamp(1rem, 5vh, 3rem) 1rem;
-}
-
-.learner-upload-card {
-  width: min(100%, 38rem);
-  border: 1px solid #e6e7e9;
-  border-radius: 1rem;
-  background: white;
-  padding: clamp(1.25rem, 4vw, 2rem);
-  box-shadow: 0 12px 36px rgb(24 24 26 / 0.07);
-}
-
-.learner-upload-brand {
-  display: grid;
-  width: 2.5rem;
-  height: 2.5rem;
-  place-items: center;
-  margin-bottom: 1.15rem;
-  border-radius: 0.75rem;
-  background: #ffdd00;
-  color: #18181a;
-  font-size: 0.8rem;
-  font-weight: 900;
-}
-
-.learner-upload-card h1 {
-  margin: 0.3rem 0 0;
-  color: #24262b;
-  font-size: clamp(1.8rem, 6vw, 2.5rem);
-  font-weight: 850;
-  letter-spacing: -0.06em;
-  line-height: 1.05;
-}
-
-.learner-upload-intro,
-.learner-upload-card > p:not(.role-eyebrow) {
-  margin: 0.6rem 0 0;
-  color: #73767d;
-  font-size: 0.82rem;
-  line-height: 1.6;
-}
-
-.learner-upload-form {
-  display: grid;
-  gap: 1rem;
-  margin-top: 1.3rem;
-}
-
-.learner-upload-file-list {
-  display: grid;
-  gap: 0.55rem;
-}
-
-.learner-upload-file {
-  display: grid;
-  gap: 0.3rem;
-  border: 1px solid #e2e4e6;
-  border-radius: 0.65rem;
-  background: white;
-  padding: 0.7rem;
-  cursor: pointer;
-  transition: border-color 140ms ease, background 140ms ease;
-}
-
-.learner-upload-file:focus-within,
-.learner-upload-file:hover {
-  border-color: #d3bd19;
-  background: #fffef7;
-}
-
-.learner-upload-file > span {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  color: #474a50;
-  font-size: 0.72rem;
-}
-
-.learner-upload-file > span svg {
-  color: #827000;
-}
-
-.learner-upload-file > small {
-  overflow: hidden;
-  padding-left: 1.45rem;
-  color: #878a91;
-  font-size: 0.65rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.learner-upload-file input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.learner-upload-signature {
-  display: grid;
-  gap: 0.4rem;
-  color: #474a50;
-  font-size: 0.7rem;
-  font-weight: 700;
-}
-
-.learner-upload-signature input {
-  min-height: 2.8rem;
-  border: 1px solid #dfe1e4;
-  border-radius: 0.6rem;
-  padding: 0.65rem 0.75rem;
-  color: #303238;
-  font: 500 0.8rem/1.3 var(--font-family-body);
-}
-
-.learner-upload-consent {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.5rem;
-  color: #666971;
-  font-size: 0.68rem;
-  line-height: 1.5;
-}
-
-.learner-upload-consent input {
-  margin-top: 0.15rem;
-  accent-color: #b69d00;
-}
-
-.learner-upload-error {
-  margin: 0;
-  color: #a6362e;
-  font-size: 0.68rem;
-}
-
-.learner-upload-form > button {
-  width: 100%;
-}
-
-.learner-upload-disclaimer {
-  margin: 1rem 0 0 !important;
-  border-top: 1px solid #ececef;
-  padding-top: 0.8rem;
-  color: #92959a !important;
-  font-size: 0.62rem !important;
-  line-height: 1.5;
-}
-
-.learner-upload-success {
-  display: grid;
-  justify-items: start;
-  align-content: center;
-  min-height: 20rem;
-}
-
-.learner-upload-success-icon {
-  display: grid;
-  width: 3.2rem;
-  height: 3.2rem;
-  place-items: center;
-  margin-bottom: 1rem;
-  border-radius: 50%;
-  background: #e8f5ed;
-  color: #28714b;
-}
-
-.learner-upload-success > small {
-  margin-top: 1rem;
-  color: #8a8d93;
-  font-size: 0.65rem;
-  line-height: 1.5;
 }
 
 @keyframes learner-overlay-in {

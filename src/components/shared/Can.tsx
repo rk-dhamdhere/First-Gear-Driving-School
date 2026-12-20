@@ -13,7 +13,6 @@ interface CanProps {
 export function Can({ action, children, fallback = null }: CanProps) {
   const activeRole = useRoleStore((state) => state.activeRole)
   const accountType = useLearnerPortalStore((state) => state.account?.type)
-  const accessRole = getAccessRole(activeRole, accountType)
 
-  return canAccessAction(accessRole, action) ? children : fallback
+  return activeRole && canAccessAction(getAccessRole(activeRole, accountType), action) ? children : fallback
 }

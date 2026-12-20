@@ -103,6 +103,11 @@ class PassportCreated(BaseModel):
     expires_at: datetime
 
 
+class PassportLink(OrmModel):
+    id: UUID
+    expires_at: datetime
+
+
 class MockTestResult(OrmModel):
     correct_answers: int
     total_questions: int

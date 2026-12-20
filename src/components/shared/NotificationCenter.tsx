@@ -1,26 +1,13 @@
-import { useEffect, useMemo, useState } from 'react'
-import {
-  AlertTriangle,
-  Banknote,
-  Bell,
-  CalendarClock,
-  CarFront,
-  Check,
-  CheckCheck,
-  FileCheck2,
-  RotateCw,
-  ShieldAlert,
-  X,
-} from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { AlertTriangle, Bell, Check, CheckCheck, ShieldAlert, X } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import { api } from '@/lib/api'
 import type { DemoRole } from '@/lib/roles'
-import {
-  useNotificationStore,
-  type AppNotification,
-  type NotificationKind,
-} from '@/stores/notificationStore'
+import { prettyDateTime } from '@/lib/time'
+import { useSocket } from '@/lib/useSocket'
 import { useRoleStore } from '@/stores/roleStore'
+import type { Notification } from '@/types/domain'
 import '@/styles/notification-center.css'
 
 type NotificationTab = 'all' | 'unread' | 'needs-action'
@@ -31,52 +18,55 @@ const tabs: { id: NotificationTab; label: string }[] = [
   { id: 'needs-action', label: 'Needs action' },
 ]
 
-const kindLabels: Record<NotificationKind, string> = {
-  'll-expiring': 'LL EXPIRING',
-  'unpaid-balance': 'PAYMENT DUE',
-  'pending-verification': 'VERIFICATION',
-  breakdown: 'BREAKDOWN',
-  'upcoming-test': 'UPCOMING TEST',
-  'automation-failed': 'AUTOMATION',
-}
+const severityIcons = { INFO: Bell, WARNING: AlertTriangle, CRITICAL: ShieldAlert }
+// Reuses the icon colours that the stylesheet already has.
+const severityStyles = { INFO: 'upcoming-test', WARNING: 'unpaid-balance', CRITICAL: 'breakdown' }
 
-const kindIcons: Record<NotificationKind, LucideIcon> = {
-  'll-expiring': ShieldAlert,
-  'unpaid-balance': Banknote,
-  'pending-verification': FileCheck2,
-  breakdown: CarFront,
-  'upcoming-test': CalendarClock,
-  'automation-failed': AlertTriangle,
-}
+const needsAction = (notification: Notification) => notification.severity !== 'INFO' && !notification.acknowledged_at
 
-function visibleToRole(notification: AppNotification, role: DemoRole) {
-  return notification.roles.includes(role)
+function destinationFor({ entity_type: type, entity_id: id }: Notification, role: DemoRole | null) {
+  if (!type) return undefined
+  const about = (...words: string[]) => words.some((word) => type.toLowerCase().includes(word))
+  if (role === 'officer') {
+    if (about('rto')) return '/officer/rto'
+    if (about('payment', 'invoice')) return '/officer/payments'
+    if (about('vehicle', 'breakdown', 'fine', 'impact')) return '/officer/fleet'
+    if (about('learner')) return `/officer/learners?learner=${id}`
+    if (about('reservation', 'lesson')) return '/officer/calendar'
+  }
+  if (role === 'owner' && about('vehicle', 'breakdown', 'impact')) return '/owner/live-map'
+  return undefined
 }
 
 export default function NotificationCenter() {
   const activeRole = useRoleStore((state) => state.activeRole)
-  const notifications = useNotificationStore((state) => state.notifications)
-  const markAsRead = useNotificationStore((state) => state.markAsRead)
-  const markAllAsRead = useNotificationStore((state) => state.markAllAsRead)
-  const acknowledge = useNotificationStore((state) => state.acknowledge)
-  const retryAutomation = useNotificationStore((state) => state.retryAutomation)
+  const { data: notifications = [], error: loadError } = useQuery({
+    queryKey: ['notifications'],
+    queryFn: api.getNotifications,
+    // Only a fallback for when the socket is down.
+    refetchInterval: 60_000,
+  })
+  const queryClient = useQueryClient()
+  useSocket('/ws/notifications', (data) => {
+    if ((data as { type: string }).type === 'notifications') void queryClient.invalidateQueries({ queryKey: ['notifications'] })
+  })
+  const markAsRead = useMutation({ mutationFn: api.readNotification })
+  const markAllAsRead = useMutation({ mutationFn: api.readAllNotifications })
+  const acknowledge = useMutation({ mutationFn: api.acknowledgeNotification })
+  const error = loadError ?? markAsRead.error ?? markAllAsRead.error ?? acknowledge.error
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const [activeTab, setActiveTab] = useState<NotificationTab>('all')
 
-  const roleNotifications = useMemo(
-    () => notifications.filter((notification) => visibleToRole(notification, activeRole)),
-    [activeRole, notifications],
-  )
-  const unreadCount = roleNotifications.filter((notification) => notification.unread).length
+  const unreadCount = notifications.filter((notification) => !notification.read_at).length
   const counts: Record<NotificationTab, number> = {
-    all: roleNotifications.length,
+    all: notifications.length,
     unread: unreadCount,
-    'needs-action': roleNotifications.filter((notification) => notification.needsAction).length,
+    'needs-action': notifications.filter(needsAction).length,
   }
-  const filteredNotifications = roleNotifications.filter((notification) => {
-    if (activeTab === 'unread') return notification.unread
-    if (activeTab === 'needs-action') return notification.needsAction
+  const filteredNotifications = notifications.filter((notification) => {
+    if (activeTab === 'unread') return !notification.read_at
+    if (activeTab === 'needs-action') return needsAction(notification)
     return true
   })
 
@@ -89,11 +79,9 @@ export default function NotificationCenter() {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [open])
 
-  if (activeRole !== 'officer' && activeRole !== 'owner') return null
-
-  function openDestination(notification: AppNotification) {
-    markAsRead(notification.id)
-    const destination = notification.destinations[activeRole]
+  function openDestination(notification: Notification) {
+    if (!notification.read_at) markAsRead.mutate(notification.id)
+    const destination = destinationFor(notification, activeRole)
     if (destination) navigate(destination)
     setOpen(false)
   }
@@ -116,11 +104,11 @@ export default function NotificationCenter() {
             <header className="notification-panel-header">
               <div>
                 <p>WORKSPACE UPDATES</p>
-                <h2>Notifications <span>{roleNotifications.length}</span></h2>
+                <h2>Notifications <span>{notifications.length}</span></h2>
               </div>
               <div className="notification-panel-header-actions">
                 {unreadCount > 0 && (
-                  <button className="notification-mark-all" onClick={() => markAllAsRead(activeRole)} type="button">
+                  <button className="notification-mark-all" onClick={() => markAllAsRead.mutate()} type="button">
                     <CheckCheck size={14} /> Mark all read
                   </button>
                 )}
@@ -128,6 +116,7 @@ export default function NotificationCenter() {
               </div>
             </header>
 
+            {error && <p className="notification-empty" role="alert">{error.message}</p>}
             <div aria-label="Notification filters" className="notification-tabs" role="tablist">
               {tabs.map((tab) => (
                 <button
@@ -146,37 +135,27 @@ export default function NotificationCenter() {
 
             <div aria-labelledby={`notification-tab-${activeTab}`} className="notification-list" role="tabpanel">
               {filteredNotifications.length ? filteredNotifications.map((notification) => {
-                const Icon = kindIcons[notification.kind]
+                const Icon = severityIcons[notification.severity]
                 return (
-                  <article className={`notification-item${notification.unread ? ' is-unread' : ''}`} key={notification.id}>
-                    <span className={`notification-item-icon notification-item-icon--${notification.kind}`}><Icon aria-hidden="true" size={16} /></span>
+                  <article className={`notification-item${!notification.read_at ? ' is-unread' : ''}`} key={notification.id}>
+                    <span className={`notification-item-icon notification-item-icon--${severityStyles[notification.severity]}`}><Icon aria-hidden="true" size={16} /></span>
                     <div className="notification-item-content">
                       <div className="notification-item-meta">
-                        <span>{kindLabels[notification.kind]}</span>
-                        <time>{notification.time}</time>
+                        <span>{notification.category.replaceAll('_', ' ').toUpperCase()}</span>
+                        <time>{prettyDateTime(notification.created_at)}</time>
                       </div>
                       <button className="notification-item-title" onClick={() => openDestination(notification)} type="button">
                         {notification.title}
                       </button>
-                      <p>{notification.description}</p>
+                      <p>{notification.body}</p>
                       <div className="notification-item-actions">
-                        {notification.needsAction && <span className="notification-action-needed">Needs action</span>}
-                        {notification.acknowledged && <span className="notification-action-complete"><Check size={12} /> Acknowledged</span>}
-                        {notification.retryQueued && <span className="notification-action-complete"><Check size={12} /> Retry queued · demo</span>}
-                        {notification.kind === 'automation-failed' && !notification.retryQueued && (
-                          <button
-                            className="notification-retry"
-                            onClick={() => retryAutomation(notification.id)}
-                            type="button"
-                          >
-                            <RotateCw size={13} /> Retry
-                          </button>
+                        {needsAction(notification) && <span className="notification-action-needed">Needs action</span>}
+                        {notification.acknowledged_at && <span className="notification-action-complete"><Check size={12} /> Acknowledged</span>}
+                        {needsAction(notification) && (
+                          <button className="notification-acknowledge" onClick={() => acknowledge.mutate(notification.id)} type="button">Acknowledge</button>
                         )}
-                        {notification.needsAction && notification.kind !== 'automation-failed' && (
-                          <button className="notification-acknowledge" onClick={() => acknowledge(notification.id)} type="button">Acknowledge</button>
-                        )}
-                        {notification.unread && (
-                          <button className="notification-mark-read" onClick={() => markAsRead(notification.id)} type="button">Mark as read</button>
+                        {!notification.read_at && (
+                          <button className="notification-mark-read" onClick={() => markAsRead.mutate(notification.id)} type="button">Mark as read</button>
                         )}
                       </div>
                     </div>
@@ -190,7 +169,6 @@ export default function NotificationCenter() {
                 </div>
               )}
             </div>
-            <footer className="notification-panel-footer">Showing updates for {activeRole === 'officer' ? 'Officer' : 'Owner'} workspace</footer>
           </section>
         </div>
       )}

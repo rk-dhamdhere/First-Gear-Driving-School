@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import {
   AlertCircle,
   Check,
@@ -10,137 +11,79 @@ import {
   UserRound,
   X,
 } from 'lucide-react'
-import { useAudit } from '@/hooks/useAudit'
-import type { VaultDocument, VaultDocumentStatus } from '@/features/officer/documentVaultData'
+import { api } from '@/lib/api'
+import { prettyDate } from '@/lib/time'
+import type { DocumentType, LearnerDocument } from '@/types/domain'
 
-interface DocumentVaultPanelProps {
-  learner: { id: string; name: string; index: number }
-  documents: VaultDocument[]
-  onChange: (documents: VaultDocument[]) => void
-}
-
-const documentKinds = [
-  { kind: 'ID proof', icon: ShieldCheck, description: 'Government-issued identity document' },
-  { kind: 'Address proof', icon: FileText, description: 'Current residential address document' },
-  { kind: 'Photo', icon: Image, description: 'Learner profile photograph' },
-  { kind: 'Signature', icon: UserRound, description: 'Enrolment e-signature' },
+const documentKinds: { type: DocumentType; kind: string; icon: typeof Eye; description: string }[] = [
+  { type: 'ID_PROOF', kind: 'ID proof', icon: ShieldCheck, description: 'Government-issued identity document' },
+  { type: 'ADDRESS_PROOF', kind: 'Address proof', icon: FileText, description: 'Current residential address document' },
+  { type: 'PHOTO', kind: 'Photo', icon: Image, description: 'Learner profile photograph' },
+  { type: 'E_SIGNATURE', kind: 'Signature', icon: UserRound, description: 'Enrolment e-signature' },
 ]
+const statusNames = { PENDING: 'Uploaded', VERIFIED: 'Verified', REJECTED: 'Re-verify' }
 
-function statusClass(status: VaultDocumentStatus) {
-  return `vault-status vault-status--${status.toLowerCase().replace('/', '').replace('-', '')}`
-}
+const statusClass = (status: string) => `vault-status vault-status--${status.toLowerCase().replace('-', '')}`
 
-export function DocumentVaultPanel({ learner, documents, onChange }: DocumentVaultPanelProps) {
-  const audit = useAudit()
-  const [previewDocument, setPreviewDocument] = useState<VaultDocument | null>(null)
-  const [rejectKind, setRejectKind] = useState<string | null>(null)
+export function DocumentVaultPanel({ learner }: { learner: { id: string; name: string } }) {
+  const [rejecting, setRejecting] = useState<{ id: string; kind: string } | null>(null)
   const [rejectReason, setRejectReason] = useState('')
-
-  function updateDocument(kind: string, patch: Partial<VaultDocument>) {
-    onChange(documents.map((document) => document.kind === kind ? { ...document, ...patch } : document))
-  }
-
-  function verifyDocument(document: VaultDocument) {
-    updateDocument(document.kind, { status: 'Verified', reason: undefined })
-    audit({
-      action: 'Document verified',
-      entityType: 'learner',
-      entityId: learner.id,
-      entityLabel: learner.name,
-      before: { kind: document.kind, status: document.status },
-      after: { kind: document.kind, status: 'Verified' },
-      reason: `${document.kind} verified by officer.`,
-    })
-  }
-
-  function rejectDocument() {
-    if (!rejectKind || rejectReason.trim().length < 3) return
-    const previousDocument = documents.find((document) => document.kind === rejectKind)
-    updateDocument(rejectKind, { status: 'Re-verify', reason: rejectReason.trim() })
-    audit({
-      action: 'Document returned for re-verification',
-      entityType: 'learner',
-      entityId: learner.id,
-      entityLabel: learner.name,
-      before: { kind: rejectKind, status: previousDocument?.status ?? 'Unknown' },
-      after: { kind: rejectKind, status: 'Re-verify' },
-      reason: rejectReason.trim(),
-    })
-    setRejectKind(null)
-    setRejectReason('')
-  }
+  const documentsQuery = useQuery({ queryKey: ['documents', learner.id], queryFn: () => api.getDocuments(learner.id) })
+  const open = useMutation({
+    mutationFn: (document: LearnerDocument) => api.getDocumentUrl(learner.id, document.id),
+    onSuccess: ({ url }) => { window.open(url, '_blank', 'noopener') },
+  })
+  const verify = useMutation({ mutationFn: api.verifyDocument })
+  const reject = useMutation({
+    mutationFn: (id: string) => api.rejectDocument(id, rejectReason.trim()),
+    onSuccess: () => setRejecting(null),
+  })
+  const error = documentsQuery.error ?? open.error ?? verify.error ?? reject.error
+  const documents = documentKinds.map((definition) => ({
+    ...definition,
+    document: documentsQuery.data
+      ?.filter((item) => item.document_type === definition.type)
+      .sort((left, right) => Date.parse(right.created_at) - Date.parse(left.created_at))[0],
+  }))
 
   return (
     <div className="learner-panel document-vault">
       <div className="document-vault-heading">
         <div><h3>Document Vault</h3><p>Review and manage {learner.name.split(' ')[0]}’s learner documents.</p></div>
-        <span className="document-vault-count">{documents.filter((document) => document.status === 'Verified').length}/{documents.length} verified</span>
+        <span className="document-vault-count">{documents.filter(({ document }) => document?.status === 'VERIFIED').length}/{documents.length} verified</span>
       </div>
       <div className="document-vault-reuse-note"><ShieldCheck aria-hidden="true" size={17} /><span>Verified documents are reused for future courses</span></div>
+      {error && <p className="document-vault-reason" role="alert">{error.message}</p>}
       <div className="document-vault-grid">
-        {documents.map((document) => {
-          const definition = documentKinds.find((item) => item.kind === document.kind) ?? documentKinds[0]
-          const Icon = definition.icon
-          const isPending = document.status === 'Pending'
+        {documents.map(({ document, type, kind, icon: Icon, description }) => {
+          const status = document ? statusNames[document.status] : 'Pending'
           return (
-            <article className="document-vault-card" key={document.kind}>
-              <header><span className="document-vault-icon"><Icon aria-hidden="true" size={18} /></span><span className={statusClass(document.status)}>{document.status}</span></header>
-              <h4>{document.kind}</h4>
-              <p>{definition.description}</p>
-              {document.fileName
-                ? <div className="document-vault-file"><FileImage aria-hidden="true" size={15} /><span>{document.fileName}</span></div>
-                : <div className="document-vault-file is-missing"><AlertCircle aria-hidden="true" size={15} /><span>Awaiting upload</span></div>}
-              {document.uploadedAt && <small className="document-vault-upload-date">Uploaded {document.uploadedAt}</small>}
-              {document.reason && <p className="document-vault-reason"><strong>Re-verify:</strong> {document.reason}</p>}
+            <article className="document-vault-card" key={type}>
+              <header><span className="document-vault-icon"><Icon aria-hidden="true" size={18} /></span><span className={statusClass(status)}>{status}</span></header>
+              <h4>{kind}</h4>
+              <p>{description}</p>
+              {document
+                ? <div className="document-vault-file"><FileImage aria-hidden="true" size={15} /><span>Uploaded {prettyDate(document.created_at)}</span></div>
+                : <div className="document-vault-file is-missing"><AlertCircle aria-hidden="true" size={15} /><span>{documentsQuery.isPending ? 'Loading…' : 'Awaiting upload'}</span></div>}
               <div className="document-vault-actions">
-                <button disabled={isPending} onClick={() => setPreviewDocument(document)} type="button"><Eye size={14} />Preview</button>
-                <button
-                  className="is-verify"
-                  disabled={isPending || document.status === 'Verified'}
-                  onClick={() => verifyDocument(document)}
-                  type="button"
-                ><Check size={14} />Verify</button>
-                <button
-                  className="is-reject"
-                  disabled={isPending}
-                  onClick={() => { setRejectKind(document.kind); setRejectReason('') }}
-                  type="button"
-                ><X size={14} />Reject</button>
+                <button disabled={!document || open.isPending} onClick={() => { if (document) open.mutate(document) }} type="button"><Eye size={14} />Open</button>
+                <button className="is-verify" disabled={document?.status !== 'PENDING' || verify.isPending} onClick={() => { if (document) verify.mutate(document.id) }} type="button"><Check size={14} />Verify</button>
+                <button className="is-reject" disabled={document?.status !== 'PENDING'} onClick={() => { if (document) setRejecting({ id: document.id, kind }); setRejectReason('') }} type="button"><X size={14} />Reject</button>
               </div>
             </article>
           )
         })}
       </div>
 
-      {previewDocument && (
-        <div className="vault-modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setPreviewDocument(null) }}>
-          <section aria-labelledby="vault-preview-title" aria-modal="true" className="vault-preview-modal" role="dialog">
-            <header><div><span className="role-eyebrow">Document preview</span><h2 id="vault-preview-title">{previewDocument.kind}</h2></div><button aria-label="Close preview" className="learners-icon-button" onClick={() => setPreviewDocument(null)} type="button"><X size={18} /></button></header>
-            <div className={`vault-preview-sheet vault-preview-sheet--${previewDocument.kind.toLowerCase().replace(/\s/g, '-')}`}>
-              <span className="vault-preview-watermark">FIRSTGEAR · DEMO PREVIEW</span>
-              {previewDocument.kind === 'Photo'
-                ? <span className="vault-preview-photo">{learner.name.split(' ').map((part) => part[0]).slice(0, 2).join('')}</span>
-                : previewDocument.kind === 'Signature'
-                  ? <span className="vault-preview-signature">{learner.name}</span>
-                  : <><ShieldCheck size={28} /><strong>{previewDocument.kind}</strong><span>{learner.name}</span><small>Sample document preview · Sensitive details hidden</small></>}
-              {previewDocument.kind === 'Photo' && <><strong>{learner.name}</strong><small>Profile photo · Sensitive image hidden in demo</small></>}
-              {previewDocument.kind === 'Signature' && <small>Electronic signature preview · Demo record</small>}
-              <span className="vault-preview-file">{previewDocument.fileName}</span>
-            </div>
-            <footer><span className={statusClass(previewDocument.status)}>{previewDocument.status}</span><button className="learners-secondary-button" onClick={() => setPreviewDocument(null)} type="button">Close preview</button></footer>
-          </section>
-        </div>
-      )}
-
-      {rejectKind && (
-        <div className="vault-modal-overlay vault-modal-overlay--nested" onMouseDown={(event) => { if (event.target === event.currentTarget) setRejectKind(null) }}>
+      {rejecting && (
+        <div className="vault-modal-overlay vault-modal-overlay--nested" onMouseDown={(event) => { if (event.target === event.currentTarget) setRejecting(null) }}>
           <section aria-labelledby="vault-reject-title" aria-modal="true" className="vault-reject-modal" role="dialog">
-            <header><span className="vault-reject-icon"><AlertCircle size={18} /></span><button aria-label="Close rejection dialog" className="learners-icon-button" onClick={() => setRejectKind(null)} type="button"><X size={18} /></button></header>
-            <h2 id="vault-reject-title">Reject {rejectKind.toLowerCase()}?</h2>
-            <p>The document will be marked for re-verification. Share a clear reason so the learner knows what to fix.</p>
+            <header><span className="vault-reject-icon"><AlertCircle size={18} /></span><button aria-label="Close rejection dialog" className="learners-icon-button" onClick={() => setRejecting(null)} type="button"><X size={18} /></button></header>
+            <h2 id="vault-reject-title">Reject {rejecting.kind.toLowerCase()}?</h2>
+            <p>The document will be marked for re-verification. Write down what is wrong. The reason is kept in the audit trail.</p>
             <label htmlFor="vault-reject-reason">Reason for rejection</label>
             <textarea autoFocus id="vault-reject-reason" onChange={(event) => setRejectReason(event.target.value)} placeholder="e.g. The address is not readable" value={rejectReason} />
-            <div className="vault-reject-footer"><button className="learners-secondary-button" onClick={() => setRejectKind(null)} type="button">Cancel</button><button className="learners-primary-button" disabled={rejectReason.trim().length < 3} onClick={rejectDocument} type="button">Reject document</button></div>
+            <div className="vault-reject-footer"><button className="learners-secondary-button" onClick={() => setRejecting(null)} type="button">Cancel</button><button className="learners-primary-button" disabled={rejectReason.trim().length < 3 || reject.isPending} onClick={() => reject.mutate(rejecting.id)} type="button">Reject document</button></div>
           </section>
         </div>
       )}

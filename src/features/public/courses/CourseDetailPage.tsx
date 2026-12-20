@@ -1,14 +1,18 @@
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
-import { coursePackages, type CoursePackage } from '@/config/coursePackages'
 import { publicSite } from '@/config/publicSite'
 import { Accordion, Ribbon } from '@/components/design-system/components'
-
-const allCourses = [...coursePackages.fresher, ...coursePackages.refresher]
+import { CoursesStatus } from './CoursesStatus'
+import { useCourses, type Course } from './useCourses'
 
 function CourseDetailPage() {
   const { slug } = useParams()
-  const course = allCourses.find((item) => item.slug === slug)
+  const { data: courses, error, refetch } = useCourses()
+  const course = courses?.find((item) => item.slug === slug)
+
+  if (!courses) {
+    return <section className="public-container public-course-not-found"><CoursesStatus error={error} onRetry={refetch} /></section>
+  }
 
   if (!course) {
     return (
@@ -26,7 +30,7 @@ function CourseDetailPage() {
   return <CourseDetails course={course} />
 }
 
-function CourseDetails({ course }: { course: CoursePackage }) {
+function CourseDetails({ course }: { course: Course }) {
   return (
     <section aria-labelledby="course-detail-title" className="public-course-detail">
       <div className="public-container">
@@ -60,22 +64,13 @@ function CourseDetails({ course }: { course: CoursePackage }) {
               <div className="public-course-lesson-facts">
                 <article>
                   <span>LESSON COUNT</span>
-                  <strong>{course.lessonCount ?? 'Plan with instructor'}</strong>
+                  <strong>{course.lessonCount}</strong>
                 </article>
                 <article>
                   <span>LESSON DURATION</span>
-                  <strong>
-                    {course.lessonDurationMinutes
-                      ? `${course.lessonDurationMinutes} minutes each`
-                      : course.durationLabel}
-                  </strong>
+                  <strong>{course.lessonDurationMinutes} minutes each</strong>
                 </article>
               </div>
-              {!course.lessonCount && (
-                <p className="public-course-neutral-note">
-                  Exact lesson count and timing can be confirmed with your instructor before enrolment.
-                </p>
-              )}
               <div className="public-course-simulator">
                 <p className="public-eyebrow">SIMULATOR SESSIONS</p>
                 <p>{course.simulatorDetails}</p>
@@ -107,6 +102,7 @@ function CourseDetails({ course }: { course: CoursePackage }) {
             <p className="public-eyebrow">COURSE PRICE</p>
             <strong className="public-course-enrol-price">{course.price}</strong>
             <p className="public-course-enrol-duration">{course.durationLabel}</p>
+            {course.feeNote && <p className="public-course-enrol-help">{course.feeNote}</p>}
             <Link className="fg-button fg-button-primary" to="/enrol">
               Enrol now <ArrowRight aria-hidden="true" className="size-4" />
             </Link>

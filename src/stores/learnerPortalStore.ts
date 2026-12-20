@@ -1,30 +1,32 @@
 import { create } from 'zustand'
-import type { LearnerLoginAccount } from '@/lib/learnerAccounts'
+import { createJSONStorage, persist } from 'zustand/middleware'
+import type { Learner } from '@/types/domain'
 
 type ViewingProfile = 'account' | 'learner'
+
+export interface LearnerLoginAccount {
+  phone: string
+  learnerId: string
+  type: 'learner' | 'parent'
+  authorizedLearnerIds: string[]
+  learners: Pick<Learner, 'id' | 'name'>[]
+}
 
 interface LearnerPortalStore {
   account: LearnerLoginAccount | null
   viewingProfile: ViewingProfile
-  adultConsentByLearner: Record<string, string>
-  signIn: (account: LearnerLoginAccount) => void
-  setViewingProfile: (profile: ViewingProfile) => void
-  acceptAdultConsent: (learnerId: string) => void
+  signIn: (account: LearnerLoginAccount | null) => void
+  viewAccount: () => void
+  viewLearner: (learnerId: string) => void
 }
 
-export const useLearnerPortalStore = create<LearnerPortalStore>((set) => ({
+export const useLearnerPortalStore = create<LearnerPortalStore>()(persist((set) => ({
   account: null,
   viewingProfile: 'learner',
-  adultConsentByLearner: {},
-  signIn: (account) => set({
-    account,
-    viewingProfile: account.type === 'parent' ? 'account' : 'learner',
-  }),
-  setViewingProfile: (viewingProfile) => set({ viewingProfile }),
-  acceptAdultConsent: (learnerId) => set((state) => ({
-    adultConsentByLearner: {
-      ...state.adultConsentByLearner,
-      [learnerId]: new Date().toISOString(),
-    },
+  signIn: (account) => set({ account, viewingProfile: account?.type === 'parent' ? 'account' : 'learner' }),
+  viewAccount: () => set({ viewingProfile: 'account' }),
+  viewLearner: (learnerId) => set((state) => ({
+    account: state.account && { ...state.account, learnerId },
+    viewingProfile: 'learner',
   })),
-}))
+}), { name: 'firstgear-learner-account', storage: createJSONStorage(() => sessionStorage) }))

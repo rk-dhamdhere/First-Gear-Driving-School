@@ -4,10 +4,11 @@ from datetime import datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 from starlette.websockets import WebSocketDisconnect
 
-from app.models import InternalNotification, User
+from app.models import InternalNotification, Package, User, Vehicle
 from app.models.identity import UserRole
 from app.services.automation import SCHOOL_TIMEZONE
 from tests.conftest import add_learner, add_user, auth
@@ -118,3 +119,36 @@ def test_notification_socket_takes_the_token_as_its_first_message(
             with pytest.raises(WebSocketDisconnect) as error:
                 socket.receive_json()
         assert error.value.code == 1008
+
+
+def test_breakdown_sos_rings_the_bell_of_open_office_apps(
+    desk: Desk, db: Session, monkeypatch: pytest.MonkeyPatch  # noqa: F811
+) -> None:
+    monkeypatch.setattr("app.main.PUSH_SECONDS", 0.05)
+    with desk.api.websocket_connect("/ws/notifications") as socket:
+        socket.send_json({"token": desk.headers["Authorization"].removeprefix("Bearer ")})
+        assert socket.receive_json()["type"] == "connected"
+        reported = desk.api.post(
+            f"{API}/breakdowns",
+            json={"vehicle_id": str(db.scalar(select(Vehicle.id).limit(1))), "description": "Flat tyre"},
+            headers=desk.headers,
+        )
+        assert reported.status_code == 201
+        assert socket.receive_json() == {"type": "notifications"}
+    newest = desk.api.get(f"{API}/notifications", headers=desk.headers).json()[0]
+    assert (newest["severity"], newest["entity_id"]) == ("CRITICAL", reported.json()["id"])
+
+
+def test_courses_on_sale_are_public_and_retired_ones_are_not(
+    api: TestClient, db: Session
+) -> None:
+    url = f"{API}/packages/public"
+    codes = {row["code"] for row in api.get(url).json()}
+    assert codes == {"TWO_WHEELER", "CAR_LEARNER", "CAR_LICENCE", "REFRESHER"}
+    try:
+        db.execute(update(Package).where(Package.code == "REFRESHER").values(is_active=False))
+        db.commit()
+        assert "REFRESHER" not in {row["code"] for row in api.get(url).json()}
+    finally:
+        db.execute(update(Package).where(Package.code == "REFRESHER").values(is_active=True))
+        db.commit()

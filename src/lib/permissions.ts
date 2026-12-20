@@ -2,7 +2,6 @@ import type { DemoRole } from '@/lib/roles'
 
 export type AccessRole = DemoRole | 'parent'
 
-export const demoInstructorId = 'instructor-02'
 
 export const permissionActions = [
   'enquiry.manage',
@@ -159,7 +158,9 @@ export const permissions: Record<AccessRole, RoleAccessPolicy> = {
   },
 }
 
-export function getAccessRole(role: DemoRole, accountType?: 'learner' | 'parent'): AccessRole {
+export function getAccessRole(role: DemoRole | null, accountType?: 'learner' | 'parent'): AccessRole {
+  // Signed out: the route guards redirect before a page is shown, so use the narrowest policy.
+  role ??= 'learner'
   return role === 'learner' && accountType === 'parent' ? 'parent' : role
 }
 

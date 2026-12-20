@@ -1,6 +1,6 @@
 """Constraints and seeds, against a real PostgreSQL."""
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -23,6 +23,7 @@ from app.models import (
     Instructor,
     Learner,
     Lesson,
+    OutboxEvent,
     Package,
     Reservation,
     Simulator,
@@ -30,7 +31,7 @@ from app.models import (
     Vehicle,
 )
 from app.models.scheduling import ReservationType
-from app.models.training import LessonType
+from app.models.training import LessonType, SessionStatus
 from app.services.learners import new_enrollment
 
 
@@ -256,3 +257,26 @@ def test_payment_ledger_is_append_only(
 ) -> None:
     with pytest.raises(DBAPIError, match="append-only"):
         db.execute(text(statement.format(table)))
+
+
+@pytest.mark.parametrize("clock", ["01:30", "12:00"])
+def test_demo_data_follows_the_rules_and_queues_no_messages(
+    db: Session, clock: str
+) -> None:
+    from app.db.demo import stage
+    from app.services.automation import SCHOOL_TIMEZONE
+
+    before = db.scalar(select(func.count()).select_from(OutboxEvent))
+    today = datetime.now(SCHOOL_TIMEZONE).date()
+    now = datetime.combine(today, time.fromisoformat(clock), SCHOOL_TIMEZONE)
+
+    notes = stage(db, now)
+
+    assert db.scalar(select(func.count()).select_from(OutboxEvent)) == before
+    live = db.scalar(
+        select(func.count())
+        .select_from(Lesson)
+        .where(Lesson.status == SessionStatus.IN_PROGRESS)
+    )
+    assert bool(live) == (clock == "12:00"), notes
+    db.rollback()

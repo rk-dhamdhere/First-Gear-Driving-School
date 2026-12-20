@@ -789,3 +789,8 @@
     font-size: 0.56rem;
   }
 }
+
+.learner-book-slot-list {
+  max-height: 24rem;
+  overflow-y: auto;
+}

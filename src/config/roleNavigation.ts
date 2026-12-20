@@ -37,7 +37,7 @@ export const roleNavigation: Record<DemoRole, RoleNavigationItem[]> = {
     { label: 'Overview', segment: 'overview', icon: LayoutDashboard },
     { label: 'Live Map', segment: 'live-map', icon: Map },
     { label: 'Vehicles', segment: 'vehicles', icon: CarFront },
-    { label: 'Payroll & Staff', segment: 'payroll', icon: Users },
+    { label: 'Payroll', segment: 'payroll', icon: Users },
     { label: 'Audit Trail', segment: 'audit', icon: History },
   ],
   instructor: [
@@ -52,13 +52,6 @@ export const roleNavigation: Record<DemoRole, RoleNavigationItem[]> = {
     { label: 'Practice', segment: 'practice', icon: BookOpen },
     { label: 'Payments', segment: 'payments', icon: CreditCard },
   ],
-}
-
-export const roleUnreadCounts: Record<DemoRole, number> = {
-  officer: 5,
-  owner: 3,
-  instructor: 2,
-  learner: 1,
 }
 
 export const roleLabels: Record<DemoRole, string> = {

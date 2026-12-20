@@ -1,9 +1,10 @@
 import { ArrowDown, ArrowRight, Bike, CarFront, Check, CircleHelp, Gauge, IdCard, Target, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { coursePackages, type CoursePackage } from '@/config/coursePackages'
 import { publicSite } from '@/config/publicSite'
 import { Ribbon } from '@/components/design-system/components'
+import { CoursesStatus } from './CoursesStatus'
+import { useCourses, type Course } from './useCourses'
 
 type QuizKey = 'licence' | 'vehicle' | 'confidence' | 'goal'
 type QuizAnswers = Partial<Record<QuizKey, string>>
@@ -99,9 +100,7 @@ const quizSteps: {
   },
 ]
 
-const allCourses = [...coursePackages.fresher, ...coursePackages.refresher]
-
-function filterCourses(courses: CoursePackage[], answers: QuizAnswers) {
+function filterCourses(courses: Course[], answers: QuizAnswers) {
   return courses.filter((course) => {
     if (answers.licence && course.category !== answers.licence) return false
     if (answers.vehicle && course.vehicle !== answers.vehicle) return false
@@ -111,7 +110,7 @@ function filterCourses(courses: CoursePackage[], answers: QuizAnswers) {
   })
 }
 
-function CourseRow({ course }: { course: CoursePackage }) {
+function CourseRow({ course }: { course: Course }) {
   const VehicleIcon = course.vehicle === 'bike' ? Bike : CarFront
 
   return (
@@ -143,7 +142,8 @@ function CoursesPage() {
   const [activeStep, setActiveStep] = useState(0)
   const [answers, setAnswers] = useState<QuizAnswers>({})
   const currentStep = quizSteps[activeStep]
-  const matchingCourses = filterCourses(allCourses, answers)
+  const { data: courses, error, refetch } = useCourses()
+  const matchingCourses = filterCourses(courses ?? [], answers)
   const beginnerCourses = matchingCourses.filter((course) => course.category === 'beginner')
   const refresherCourses = matchingCourses.filter((course) => course.category === 'refresher')
 
@@ -242,7 +242,8 @@ function CoursesPage() {
           {refresherCourses.length > 0 && (
             <CourseGroup courses={refresherCourses} title="Already licensed – Refresher courses" />
           )}
-          {matchingCourses.length === 0 && (
+          {!courses && <CoursesStatus error={error} onRetry={refetch} />}
+          {courses && matchingCourses.length === 0 && (
             <div className="public-course-empty">
               <p>No course matches all of those answers yet.</p>
               <span>Change an answer or clear your choices to see the full course list.</span>
@@ -257,7 +258,7 @@ function CoursesPage() {
   )
 }
 
-function CourseGroup({ courses, title }: { courses: CoursePackage[]; title: string }) {
+function CourseGroup({ courses, title }: { courses: Course[]; title: string }) {
   return (
     <section aria-label={title} className="public-course-list-group">
       <h3>{title}</h3>

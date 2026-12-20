@@ -23,6 +23,7 @@ from app.models import (
     FollowUpLog,
     ImpactAlert,
     Instructor,
+    InternalNotification,
     Learner,
     Lesson,
     LessonScorecard,
@@ -40,6 +41,7 @@ from app.models.scheduling import VehicleStatus
 from app.models.reliability import (
     FollowUpStep,
     FollowUpStopReason,
+    NotificationSeverity,
     NotificationStatus,
 )
 from app.models.training import RtoStatus, SessionStatus
@@ -412,6 +414,19 @@ def report_breakdown(
             },
             f"breakdown:{incident.id}:{user.id}",
         )
+    db.add_all(
+        InternalNotification(
+            audience_role=role,
+            category="breakdown",
+            severity=NotificationSeverity.CRITICAL,
+            title=f"Breakdown SOS: {vehicle.name}",
+            body=f"{description}. Location: {location or 'not given'}.",
+            entity_type=incident.__tablename__,
+            entity_id=incident.id,
+        )
+        for role in (UserRole.OWNER, UserRole.OFFICER)
+    )
+    db.flush()
     return incident
 
 

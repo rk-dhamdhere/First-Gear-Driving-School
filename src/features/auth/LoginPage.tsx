@@ -1,15 +1,14 @@
 import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from 'react'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ShieldCheck } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
-import { roleLabels } from '@/config/roleNavigation'
-import { findLearnerLoginAccount, learnerLoginDemo } from '@/lib/learnerAccounts'
+import { api } from '@/lib/api'
+import { ApiError, errorText } from '@/lib/http'
 import { roleBasePaths } from '@/lib/roles'
 import { useLearnerPortalStore } from '@/stores/learnerPortalStore'
 import { useRoleStore } from '@/stores/roleStore'
 import '@/styles/login.css'
 
-const mockOtp = '123456'
-const resendDelaySeconds = 30
+const resendDelaySeconds = 60
 
 function LoginPage() {
   const [phone, setPhone] = useState('')
@@ -17,21 +16,34 @@ function LoginPage() {
   const [otp, setOtp] = useState(Array.from({ length: 6 }, () => ''))
   const [resendSeconds, setResendSeconds] = useState(0)
   const [errorMessage, setErrorMessage] = useState('')
+  const [busy, setBusy] = useState(false)
   const inputRefs = useRef<Array<HTMLInputElement | null>>([])
-  const activeRole = useRoleStore((state) => state.activeRole)
-  const signInLearner = useLearnerPortalStore((state) => state.signIn)
   const navigate = useNavigate()
-  const learnerLogin = activeRole === 'learner'
 
   useEffect(() => {
-    if (step !== 'otp') return undefined
-
     const timerId = window.setInterval(() => {
       setResendSeconds((seconds) => Math.max(0, seconds - 1))
     }, 1000)
 
     return () => window.clearInterval(timerId)
-  }, [step])
+  }, [])
+
+  async function requestOtp() {
+    setErrorMessage('')
+    setBusy(true)
+    try {
+      await api.requestOtp(`+91${phone}`)
+      setOtp(Array.from({ length: 6 }, () => ''))
+      setResendSeconds(resendDelaySeconds)
+      setStep('otp')
+      window.setTimeout(() => inputRefs.current[0]?.focus(), 0)
+    } catch (error) {
+      if (error instanceof ApiError && error.retryAfter) setResendSeconds(error.retryAfter)
+      setErrorMessage(errorText(error))
+    } finally {
+      setBusy(false)
+    }
+  }
 
   function sendOtp(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -39,23 +51,7 @@ function LoginPage() {
       setErrorMessage('Enter a valid 10-digit mobile number.')
       return
     }
-    if (learnerLogin && !findLearnerLoginAccount(phone)) {
-      setErrorMessage('No learner or linked-parent demo account matches this mobile number.')
-      return
-    }
-
-    setErrorMessage('')
-    setOtp(Array.from({ length: 6 }, () => ''))
-    setResendSeconds(resendDelaySeconds)
-    setStep('otp')
-    window.setTimeout(() => inputRefs.current[0]?.focus(), 0)
-  }
-
-  function resendOtp() {
-    setErrorMessage('')
-    setOtp(Array.from({ length: 6 }, () => ''))
-    setResendSeconds(resendDelaySeconds)
-    inputRefs.current[0]?.focus()
+    void requestOtp()
   }
 
   function changeOtpDigit(index: number, value: string) {
@@ -93,22 +89,31 @@ function LoginPage() {
     inputRefs.current[Math.min(digits.length, 5)]?.focus()
   }
 
-  function verifyOtp(event: FormEvent<HTMLFormElement>) {
+  async function verifyOtp(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (otp.join('') !== mockOtp) {
-      setErrorMessage('That code did not match. Check the code and try again.')
-      return
-    }
-
-    if (activeRole === 'learner') {
-      const account = findLearnerLoginAccount(phone)
-      if (!account) {
-        setErrorMessage('This mobile number is not linked to a learner account.')
-        return
+    setErrorMessage('')
+    setBusy(true)
+    const session = useRoleStore.getState()
+    try {
+      const { access_token, user } = await api.verifyOtp(`+91${phone}`, otp.join(''))
+      session.signIn(access_token, user)
+      if (user.role === 'LEARNER' || user.role === 'PARENT') {
+        const learners = await api.getLearners()
+        useLearnerPortalStore.getState().signIn(learners.length ? {
+          phone,
+          type: user.role === 'PARENT' ? 'parent' : 'learner',
+          learnerId: learners[0].id,
+          authorizedLearnerIds: learners.map((learner) => learner.id),
+          learners: learners.map(({ id, name }) => ({ id, name })),
+        } : null)
       }
-      signInLearner(account)
+      navigate(roleBasePaths[useRoleStore.getState().activeRole ?? 'learner'], { replace: true })
+    } catch (error) {
+      session.signOut()
+      setErrorMessage(errorText(error))
+    } finally {
+      setBusy(false)
     }
-    navigate(roleBasePaths[activeRole], { replace: true })
   }
 
   function changePhone() {
@@ -147,10 +152,8 @@ function LoginPage() {
           <p className="login-eyebrow login-eyebrow--light">FIRSTGEAR WORKSPACE</p>
           {step === 'phone' ? (
             <>
-              <h2 id="login-title">{learnerLogin ? 'Sign in to your learner account' : 'Sign in to your account'}</h2>
-              <p className="login-form-intro">{learnerLogin
-                ? 'Use the mobile number registered to your learner or linked parent account.'
-                : 'Enter your mobile number and we&apos;ll send a one-time code.'}</p>
+              <h2 id="login-title">Sign in to your account</h2>
+              <p className="login-form-intro">Enter the mobile number registered with FirstGear and we&apos;ll send a one-time code.</p>
               <form className="login-form" onSubmit={sendOtp}>
                 <label className="login-label" htmlFor="login-phone">Mobile number</label>
                 <div className="login-phone-input">
@@ -175,20 +178,11 @@ function LoginPage() {
                   />
                 </div>
                 {errorMessage && <p className="login-error" role="alert">{errorMessage}</p>}
-                <button className="login-submit" type="submit">
+                <button className="login-submit" disabled={busy} type="submit">
                   Send OTP <ArrowRight aria-hidden="true" />
                 </button>
               </form>
-              {learnerLogin ? (
-                <p className="login-demo-role">
-                  Demo accounts: adult learner <strong>{learnerLoginDemo.adultLearnerPhone}</strong>, linked parent <strong>{learnerLoginDemo.linkedParentPhone}</strong>. Use OTP <strong>{mockOtp}</strong>.
-                </p>
-              ) : (
-                <p className="login-demo-role">
-                  Demo sign-in will continue as <strong>{roleLabels[activeRole]}</strong>.
-                  Choose a role with the dev switcher.
-                </p>
-              )}
+
             </>
           ) : (
             <>
@@ -197,7 +191,7 @@ function LoginPage() {
               </button>
               <h2 id="login-title">Enter your verification code</h2>
               <p className="login-form-intro">
-                Enter the 6-digit code for <strong>+91 {phone}</strong>.
+                If <strong>+91 {phone}</strong> is registered, a 6-digit code is on its way. It works for 5 minutes.
               </p>
               <form className="login-form" onSubmit={verifyOtp}>
                 <div aria-label="6-digit OTP" className="login-otp-boxes" onPaste={pasteOtp} role="group">
@@ -217,19 +211,19 @@ function LoginPage() {
                   ))}
                 </div>
                 {errorMessage && <p className="login-error" role="alert">{errorMessage}</p>}
-                <button className="login-submit" disabled={otp.some((digit) => !digit)} type="submit">
+                <button className="login-submit" disabled={busy || otp.some((digit) => !digit)} type="submit">
                   Verify and continue <ArrowRight aria-hidden="true" />
                 </button>
               </form>
               <div className="login-resend-row">
                 {resendSeconds > 0 ? (
-                  <span>Resend code in <strong>00:{String(resendSeconds).padStart(2, '0')}</strong></span>
+                  <span>Resend code in <strong>{Math.floor(resendSeconds / 60)}:{String(resendSeconds % 60).padStart(2, '0')}</strong></span>
                 ) : (
                   <span>Didn&apos;t get a code?</span>
                 )}
-                <button disabled={resendSeconds > 0} onClick={resendOtp} type="button">Resend OTP</button>
+                <button disabled={busy || resendSeconds > 0} onClick={() => { void requestOtp() }} type="button">Resend OTP</button>
               </div>
-              <p className="login-mock-note">Demo OTP: <strong>{mockOtp}</strong></p>
+
             </>
           )}
           <div className="login-form-footer">

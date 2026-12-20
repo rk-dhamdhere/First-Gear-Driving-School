@@ -1,75 +1,27 @@
 import { useState } from 'react'
-import { toDataURL } from 'qrcode'
-import { ArrowLeft, ArrowRight, Check, Clock3, FileSignature, Gauge, Send, ShieldCheck, X } from 'lucide-react'
-import { coursePackages } from '@/config/coursePackages'
-import { LessonStatusBadge } from '@/components/shared/LessonStatusBadge'
-import type { MockLesson } from '@/mocks/types'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { ArrowLeft, ArrowRight, Check, Clock3, FileSignature, Gauge, ShieldCheck, X } from 'lucide-react'
+import { api } from '@/lib/api'
+import type { LearnerRecord } from '@/types/domain'
 
-const packages = [...coursePackages.fresher, ...coursePackages.refresher]
-const stepLabels = ['Choose package', 'Trial details', 'Upload & sign', 'Confirmation']
+const stepLabels = ['Choose package', 'Check details', 'Confirmation']
+const currency = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 })
+const licenceLabel = (hasLicence: boolean | null) => hasLicence === null ? 'Not recorded' : hasLicence ? 'Has one' : 'No licence yet'
 
-interface EnrolmentWizardProps {
-  learner: {
-    id: string
-    name: string
-    phone: string
-    area: string
-    packageId: string
-    licenceStatus: string
-    lessons: MockLesson[]
-  }
+export default function EnrolmentWizard({ learner, onCancel, onComplete }: {
+  learner: LearnerRecord
   onCancel: () => void
-  onComplete: (packageId: string, packageName: string) => void
-}
-
-function extraLessonRate(vehicle: 'bike' | 'car', category: 'beginner' | 'refresher') {
-  if (category === 'refresher') return '₹700 / hour'
-  return vehicle === 'bike' ? '₹700 / hour' : '₹500 / hour'
-}
-
-function createUploadUrl(learnerId: string) {
-  const token = crypto.randomUUID()
-  const url = new URL('/upload-documents', window.location.origin)
-  url.searchParams.set('token', token)
-  url.searchParams.set('learner', learnerId)
-  url.searchParams.set('expires', String(Date.now() + 24 * 60 * 60 * 1000))
-  return url.toString()
-}
-
-export default function EnrolmentWizard({ learner, onCancel, onComplete }: EnrolmentWizardProps) {
+  onComplete: (packageName: string) => void
+}) {
   const [step, setStep] = useState(1)
-  const [packageId, setPackageId] = useState(learner.packageId)
-  const [uploadUrl, setUploadUrl] = useState('')
-  const [qrCode, setQrCode] = useState('')
-  const [qrError, setQrError] = useState('')
-
-  const selectedPackage = packages.find((course) => course.slug === packageId) ?? packages[0]
-  const latestTrial = [...learner.lessons].sort((a, b) => `${b.date} ${b.startTime}`.localeCompare(`${a.date} ${a.startTime}`))[0]
-
-  function generateQr(url: string) {
-    setQrError('')
-    void toDataURL(url, { width: 220, margin: 1, errorCorrectionLevel: 'M' })
-      .then(setQrCode)
-      .catch((error: unknown) => {
-        setQrError(error instanceof Error ? `Could not create the QR code: ${error.message}` : 'Could not create the QR code.')
-      })
-  }
-
-  function continueWizard() {
-    if (step === 2) {
-      const url = createUploadUrl(learner.id)
-      setUploadUrl(url)
-      setQrCode('')
-      generateQr(url)
-    }
-    setStep((current) => Math.min(current + 1, stepLabels.length))
-  }
-
-  function goBack() {
-    setStep((current) => Math.max(current - 1, 1))
-  }
-
-  const shareMessage = `Please upload your documents and complete your FirstGear e-signature using this one-time link: ${uploadUrl}`
+  const [packageId, setPackageId] = useState('')
+  const { data: packages = [], error: loadError, isPending } = useQuery({ queryKey: ['packages'], queryFn: api.getPackages })
+  const selectedPackage = packages.find((course) => course.id === packageId)
+  const enroll = useMutation({
+    mutationFn: () => api.enroll(learner.id, packageId),
+    onSuccess: () => onComplete(selectedPackage?.name ?? 'Course'),
+  })
+  const error = loadError ?? enroll.error
 
   return (
     <div className="learner-action-overlay enrolment-wizard-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) onCancel() }}>
@@ -87,85 +39,66 @@ export default function EnrolmentWizard({ learner, onCancel, onComplete }: Enrol
         </ol>
 
         <div className="enrolment-wizard-body">
+          {error && <p className="enquiry-form-error" role="alert">{error.message}</p>}
           {step === 1 && (
             <section aria-labelledby="enrolment-package-heading">
-              <div className="enrolment-step-heading"><span className="role-eyebrow">Step 1 of 4</span><h3 id="enrolment-package-heading">Choose a course package</h3><p>Confirm the learner’s package and lesson plan.</p></div>
+              <div className="enrolment-step-heading"><span className="role-eyebrow">Step 1 of 3</span><h3 id="enrolment-package-heading">Choose a course package</h3><p>Confirm the learner’s package and lesson plan.</p></div>
+              {isPending && <p role="status">Loading packages…</p>}
               <div className="enrolment-package-list">
                 {packages.map((course) => (
                   <button
-                    aria-pressed={packageId === course.slug}
-                    className={`enrolment-package-card${packageId === course.slug ? ' is-selected' : ''}`}
-                    key={course.slug}
-                    onClick={() => setPackageId(course.slug)}
+                    aria-pressed={packageId === course.id}
+                    className={`enrolment-package-card${packageId === course.id ? ' is-selected' : ''}`}
+                    key={course.id}
+                    onClick={() => setPackageId(course.id)}
                     type="button"
                   >
                     <span className="enrolment-package-radio" />
-                    <span className="enrolment-package-main"><strong>{course.name}</strong><small>{course.subtitle}</small>
+                    <span className="enrolment-package-main"><strong>{course.name}</strong>
                       <span className="enrolment-package-facts">
-                        <span><Gauge size={14} />{course.lessonCount ? `${course.lessonCount} lessons` : 'Flexible lessons'}</span>
-                        <span><Clock3 size={14} />{course.durationLabel}</span>
-                        <span><FileSignature size={14} />Simulator: by availability</span>
+                        <span><Gauge size={14} />{course.lessonQuota} {course.lessonQuota === 1 ? 'lesson' : 'lessons'}</span>
+                        <span><Clock3 size={14} />{course.durationMinutes} min each</span>
+                        <span><FileSignature size={14} />{course.simulatorQuota || 'No'} simulator sessions</span>
                       </span>
-                      <span className="enrolment-package-extra">Extra lesson rate (indicative): {extraLessonRate(course.vehicle, course.category)}</span>
+                      {course.extraLessonRate !== null && <span className="enrolment-package-extra">Extra lesson: {currency.format(course.extraLessonRate)}</span>}
                     </span>
-                    <strong className="enrolment-package-price">{course.price}</strong>
+                    <strong className="enrolment-package-price">{currency.format(course.price)}</strong>
                   </button>
                 ))}
               </div>
-              <p className="enrolment-package-note"><ShieldCheck size={14} />Simulator sessions are subject to instructor availability and are confirmed during scheduling.</p>
+              <p className="enrolment-package-note"><ShieldCheck size={14} />The government licence fee is always charged on top of the package price.</p>
             </section>
           )}
 
           {step === 2 && (
             <section aria-labelledby="enrolment-trial-heading">
-              <div className="enrolment-step-heading"><span className="role-eyebrow">Step 2 of 4</span><h3 id="enrolment-trial-heading">Trial details carried over</h3><p>Review the read-only information already on the learner record.</p></div>
+              <div className="enrolment-step-heading"><span className="role-eyebrow">Step 2 of 3</span><h3 id="enrolment-trial-heading">Details carried over</h3><p>Nothing needs to be typed again. Check what is already on the learner record.</p></div>
               <div className="enrolment-carried-details">
                 <ReadOnlyField label="Learner" value={learner.name} />
                 <ReadOnlyField label="Phone" value={learner.phone} />
                 <ReadOnlyField label="Pick-up area" value={learner.area} />
-                <ReadOnlyField label="Learner licence" value={learner.licenceStatus} />
-                <ReadOnlyField label="Selected course" value={selectedPackage.name} />
-                <div className="enrolment-readonly-field"><span>Trial lesson</span><strong>{latestTrial ? `${latestTrial.date} · ${latestTrial.startTime}` : 'No trial lesson recorded'}</strong>{latestTrial && <LessonStatusBadge status={latestTrial.status} compact />}</div>
+                <ReadOnlyField label="Learner licence" value={licenceLabel(learner.hasLicence)} />
+                <ReadOnlyField label="Selected course" value={selectedPackage?.name ?? ''} />
               </div>
-              <p className="enrolment-readonly-note">These details will be attached to the enrolment agreement. Update them on the learner profile if anything needs correcting.</p>
             </section>
           )}
 
           {step === 3 && (
-            <section aria-labelledby="enrolment-link-heading">
-              <div className="enrolment-step-heading"><span className="role-eyebrow">Step 3 of 4</span><h3 id="enrolment-link-heading">One-time upload & e-signature</h3><p>Send the learner a mobile link to upload documents and sign the enrolment agreement.</p></div>
-              <div className="enrolment-link-panel">
-                <div className="enrolment-qr-wrap">
-                  {qrCode ? <img alt="QR code for the one-time upload and e-signature link" height="176" src={qrCode} width="176" /> : qrError ? <div className="enrolment-qr-error" role="alert">{qrError}<button onClick={() => generateQr(uploadUrl)} type="button">Retry QR generation</button></div> : <div aria-label="Generating QR code" className="enrolment-qr-loading" role="status">Creating QR…</div>}
-                </div>
-                <div className="enrolment-link-copy">
-                  <span className="enrolment-link-chip"><span />One-time link · 24 hour expiry</span>
-                  <strong>Upload documents and sign on mobile</strong>
-                  <p>The QR and WhatsApp message open the same unique upload link for {learner.name}.</p>
-                  <code>{uploadUrl || 'Preparing one-time link…'}</code>
-                  <a className="enrolment-whatsapp-button" href={`https://wa.me/?text=${encodeURIComponent(shareMessage)}`} rel="noreferrer" target="_blank"><Send aria-hidden="true" size={15} />Send via WhatsApp</a>
-                </div>
-              </div>
-            </section>
-          )}
-
-          {step === 4 && (
             <section aria-labelledby="enrolment-confirmation-heading" className="enrolment-confirmation">
               <span className="enrolment-confirmation-icon"><Check size={25} /></span>
-              <span className="role-eyebrow">Step 4 of 4</span>
+              <span className="role-eyebrow">Step 3 of 3</span>
               <h3 id="enrolment-confirmation-heading">Ready to enrol {learner.name.split(' ')[0]}</h3>
-              <p>Confirm the course package. The upload and signature link is ready to share; the learner’s status will update to enrolled.</p>
-              <div className="enrolment-confirmation-summary"><span>{selectedPackage.name}</span><strong>{selectedPackage.price}</strong></div>
-              <div className="enrolment-confirmation-summary"><span>Mobile upload link</span><strong>{qrCode ? 'Generated' : 'Generating'}</strong></div>
+              <p>After this, the learner signs in with their phone to upload documents and sign. Use “Create login” on their record if they have none.</p>
+              <div className="enrolment-confirmation-summary"><span>{selectedPackage?.name}</span><strong>{currency.format(selectedPackage?.price ?? 0)}</strong></div>
             </section>
           )}
         </div>
 
         <footer className="enrolment-wizard-footer">
-          {step > 1 ? <button className="learners-secondary-button" onClick={goBack} type="button"><ArrowLeft size={15} />Back</button> : <button className="learners-secondary-button" onClick={onCancel} type="button">Cancel</button>}
-          {step < 4
-            ? <button className="learners-primary-button" disabled={step === 1 && !selectedPackage} onClick={continueWizard} type="button">{step === 3 ? 'Continue to confirmation' : 'Continue'}<ArrowRight size={15} /></button>
-            : <button className="learners-primary-button" onClick={() => onComplete(selectedPackage.slug, selectedPackage.name)} type="button"><Check size={15} />Confirm enrolment</button>}
+          {step > 1 ? <button className="learners-secondary-button" onClick={() => setStep(step - 1)} type="button"><ArrowLeft size={15} />Back</button> : <button className="learners-secondary-button" onClick={onCancel} type="button">Cancel</button>}
+          {step < 3
+            ? <button className="learners-primary-button" disabled={!selectedPackage} onClick={() => setStep(step + 1)} type="button">Continue<ArrowRight size={15} /></button>
+            : <button className="learners-primary-button" disabled={enroll.isPending} onClick={() => enroll.mutate()} type="button"><Check size={15} />Confirm enrolment</button>}
         </footer>
       </section>
     </div>

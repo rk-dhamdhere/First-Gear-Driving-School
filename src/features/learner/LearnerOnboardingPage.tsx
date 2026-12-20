@@ -1,14 +1,22 @@
 import { useEffect, useRef, useState, type ChangeEvent, type PointerEvent } from 'react'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, FileText, Image, RotateCcw, ShieldCheck, Trash2, Upload } from 'lucide-react'
-import { mockLearners } from '@/mocks/data'
+import { PageQueryState } from '@/components/shared/PageQueryState'
+import { api } from '@/lib/api'
 import { isLearnerAuthorized } from '@/lib/permissions'
+import { prettyDate } from '@/lib/time'
 import { PermissionDenied } from '@/components/shared/PermissionDenied'
-import { useLearnerOnboardingStore, type OnboardingDocumentKey } from '@/stores/learnerOnboardingStore'
 import { useLearnerPortalStore } from '@/stores/learnerPortalStore'
+import type { DocumentType } from '@/types/domain'
 import '@/styles/learner-onboarding.css'
 
+type OnboardingDocumentKey = Exclude<DocumentType, 'E_SIGNATURE'>
+const signaturePurpose = 'FirstGear enrolment'
+const statusLabels = { PENDING: 'Pending review', VERIFIED: 'Verified', REJECTED: 'Rejected, upload again' }
+
 interface SelectedDocument {
+  file: File
   fileName: string
   previewUrl?: string
   isImage: boolean
@@ -30,7 +38,7 @@ const documentFields: {
   maxBytes: number
 }[] = [
   {
-    key: 'idProof',
+    key: 'ID_PROOF',
     label: 'ID proof',
     description: 'Upload a clear government-issued identity document.',
     accept: '.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png',
@@ -38,7 +46,7 @@ const documentFields: {
     maxBytes: 10 * 1024 * 1024,
   },
   {
-    key: 'addressProof',
+    key: 'ADDRESS_PROOF',
     label: 'Address proof',
     description: 'Upload a recent document showing your current address.',
     accept: '.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png',
@@ -46,11 +54,11 @@ const documentFields: {
     maxBytes: 10 * 1024 * 1024,
   },
   {
-    key: 'photo',
+    key: 'PHOTO',
     label: 'Photo',
     description: 'Use your camera or choose a recent profile photo.',
-    accept: '.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp',
-    extensions: ['jpg', 'jpeg', 'png', 'webp'],
+    accept: '.jpg,.jpeg,.png,image/jpeg,image/png',
+    extensions: ['jpg', 'jpeg', 'png'],
     maxBytes: 5 * 1024 * 1024,
   },
 ]
@@ -91,17 +99,25 @@ function drawStrokes(canvas: HTMLCanvasElement, strokes: SignatureStroke[]) {
 
 export default function LearnerOnboardingPage() {
   const navigate = useNavigate()
-  const submitOnboarding = useLearnerOnboardingStore((state) => state.submitOnboarding)
-  const resetOnboarding = useLearnerOnboardingStore((state) => state.resetOnboarding)
   const portalAccount = useLearnerPortalStore((state) => state.account)
-  const activeLearner = portalAccount && isLearnerAuthorized(portalAccount, portalAccount.learnerId)
-    ? mockLearners.find((learner) => learner.id === portalAccount.learnerId)
+  const activeLearner = portalAccount?.type === 'learner' && isLearnerAuthorized(portalAccount, portalAccount.learnerId)
+    ? portalAccount.learners.find((learner) => learner.id === portalAccount.learnerId)
     : undefined
-  const session = useLearnerOnboardingStore((state) => state.submissions)
-  const storedSubmission = activeLearner ? session[activeLearner.id] : undefined
+  const documentsQuery = useQuery({
+    queryKey: ['documents', activeLearner?.id],
+    queryFn: () => api.getDocuments(activeLearner?.id ?? ''),
+    enabled: Boolean(activeLearner),
+  })
+  // The newest upload of each type counts. A rejected one has to be sent again.
+  const latestDocument = (type: DocumentType) => documentsQuery.data
+    ?.filter((item) => item.document_type === type)
+    .sort((left, right) => Date.parse(right.created_at) - Date.parse(left.created_at))[0]
+  const accepted = (type: DocumentType) => { const item = latestDocument(type); return item && item.status !== 'REJECTED' ? item : undefined }
   const [uploads, setUploads] = useState<Partial<Record<OnboardingDocumentKey, SelectedDocument>>>({})
   const [uploadErrors, setUploadErrors] = useState<Partial<Record<OnboardingDocumentKey, string>>>({})
-  const [step, setStep] = useState<1 | 2 | 3>(() => storedSubmission ? 3 : 1)
+  const [chosenStep, setStep] = useState<1 | 2 | 3 | null>(null)
+  const submitted = [...documentFields.map((field) => field.key), 'E_SIGNATURE' as const].every(accepted)
+  const step = chosenStep ?? (submitted ? 3 : 1)
   const [strokes, setStrokes] = useState<SignatureStroke[]>([])
   const [signatureError, setSignatureError] = useState('')
   const [consent, setConsent] = useState(false)
@@ -121,7 +137,25 @@ export default function LearnerOnboardingPage() {
     previewUrls.current.forEach((url) => URL.revokeObjectURL(url))
   }, [])
 
+  const submit = useMutation({
+    mutationFn: async (signature: Blob) => {
+      const learnerId = activeLearner?.id ?? ''
+      for (const { key } of documentFields) {
+        const upload = uploads[key]
+        if (!upload) continue
+        await api.uploadDocument(learnerId, key, upload.file)
+        // Sent: a retry after a later failure must not send it twice.
+        setUploads((current) => ({ ...current, [key]: undefined }))
+      }
+      const document = await api.uploadDocument(learnerId, 'E_SIGNATURE', signature)
+      await api.signConsent(learnerId, signaturePurpose, document.id)
+    },
+    onSuccess: () => setStep(3),
+  })
+
   if (!activeLearner) return <main className="learner-onboarding-page"><PermissionDenied description="This account does not have an authorized learner profile for onboarding." title="Permission denied" /></main>
+
+  if (!documentsQuery.data) return <PageQueryState className="learner-onboarding-page" error={documentsQuery.error} errorTitle="Could not load your documents" isPending={documentsQuery.isPending} loadingLabel="Loading your documents" onRetry={() => { void documentsQuery.refetch() }} />
 
   function chooseFile(key: OnboardingDocumentKey, event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0]
@@ -134,15 +168,15 @@ export default function LearnerOnboardingPage() {
       return
     }
     if (file.size === 0 || file.size > definition.maxBytes) {
-      const maxSize = key === 'photo' ? '5 MB' : '10 MB'
+      const maxSize = key === 'PHOTO' ? '5 MB' : '10 MB'
       setUploadErrors((current) => ({ ...current, [key]: `File must be smaller than ${maxSize}.` }))
       return
     }
 
-    const isImage = file.type.startsWith('image/') || key === 'photo'
+    const isImage = file.type.startsWith('image/') || key === 'PHOTO'
     const previewUrl = isImage ? URL.createObjectURL(file) : undefined
     if (previewUrl) previewUrls.current.push(previewUrl)
-    setUploads((current) => ({ ...current, [key]: { fileName: file.name, previewUrl, isImage } }))
+    setUploads((current) => ({ ...current, [key]: { file, fileName: file.name, previewUrl, isImage } }))
     setUploadErrors((current) => ({ ...current, [key]: undefined }))
   }
 
@@ -150,7 +184,7 @@ export default function LearnerOnboardingPage() {
     const errors: Partial<Record<OnboardingDocumentKey, string>> = {}
     for (const field of documentFields) {
       if (uploadErrors[field.key]) errors[field.key] = uploadErrors[field.key]
-      else if (!uploads[field.key]) errors[field.key] = `${field.label} is required.`
+      else if (!uploads[field.key] && !accepted(field.key)) errors[field.key] = `${field.label} is required.`
     }
     setUploadErrors(errors)
     return Object.keys(errors).length === 0
@@ -208,19 +242,14 @@ export default function LearnerOnboardingPage() {
       setSignatureError('Please accept the e-signature consent to continue.')
       return
     }
-    const fileNames = {
-      idProof: uploads.idProof?.fileName ?? '',
-      addressProof: uploads.addressProof?.fileName ?? '',
-      photo: uploads.photo?.fileName ?? '',
-    }
-    submitOnboarding(activeLearner.id, fileNames)
     setSignatureError('')
-    setStep(3)
+    canvasRef.current?.toBlob((blob) => {
+      if (blob) submit.mutate(blob)
+      else setSignatureError('Your signature could not be read. Clear it and sign again.')
+    }, 'image/png')
   }
 
   function restartOnboarding() {
-    if (!activeLearner) return
-    resetOnboarding(activeLearner.id)
     setUploads({})
     setUploadErrors({})
     setStrokes([])
@@ -229,9 +258,7 @@ export default function LearnerOnboardingPage() {
     setStep(1)
   }
 
-  const completionDate = storedSubmission
-    ? new Date(storedSubmission.submittedAt).toLocaleDateString('en-IN', { dateStyle: 'medium' })
-    : ''
+  const signature = latestDocument('E_SIGNATURE')
 
   return (
     <main className="learner-onboarding-page">
@@ -259,12 +286,12 @@ export default function LearnerOnboardingPage() {
           <div className="learner-onboarding-step-heading">
             <span>STEP 1 OF 3</span>
             <h2 id="learner-onboarding-documents-title">Upload your documents</h2>
-            <p>Files are previewed locally in this demo and aren’t sent to FirstGear.</p>
+            <p>Your files are stored privately. Only you and the FirstGear office can open them.</p>
           </div>
           <div className="learner-onboarding-documents">
             {documentFields.map((field) => {
               const selected = uploads[field.key]
-              const Icon = field.key === 'photo' ? Image : FileText
+              const Icon = field.key === 'PHOTO' ? Image : FileText
               return (
                 <article className={`learner-onboarding-document${uploadErrors[field.key] ? ' has-error' : ''}`} key={field.key}>
                   <header><span><Icon size={17} /></span><div><h3>{field.label}</h3><p>{field.description}</p></div></header>
@@ -281,7 +308,7 @@ export default function LearnerOnboardingPage() {
                     </div>
                   ) : (
                     <div className="learner-onboarding-file-actions">
-                      {field.key === 'photo' && (
+                      {field.key === 'PHOTO' && (
                         <>
                           <label className="learner-onboarding-picker learner-onboarding-picker--camera">
                             <Image size={15} />Take photo
@@ -293,7 +320,7 @@ export default function LearnerOnboardingPage() {
                           </label>
                         </>
                       )}
-                      {field.key !== 'photo' && (
+                      {field.key !== 'PHOTO' && (
                         <label className="learner-onboarding-picker">
                           <Upload size={15} />Choose file
                           <input accept={field.accept} onChange={(event) => chooseFile(field.key, event)} type="file" />
@@ -302,7 +329,7 @@ export default function LearnerOnboardingPage() {
                     </div>
                   )}
                   {uploadErrors[field.key] && <p className="learner-onboarding-field-error" role="alert">{uploadErrors[field.key]}</p>}
-                  {!uploadErrors[field.key] && <small className="learner-onboarding-file-hint">{field.key === 'photo' ? 'JPG, PNG, or WEBP · up to 5 MB' : 'PDF, JPG, or PNG · up to 10 MB'}</small>}
+                  {!uploadErrors[field.key] && <small className="learner-onboarding-file-hint">{!selected && accepted(field.key) ? 'Already uploaded. Choose a file only to replace it.' : field.key === 'PHOTO' ? 'JPG or PNG · up to 5 MB' : 'PDF, JPG, or PNG · up to 10 MB'}</small>}
                 </article>
               )
             })}
@@ -350,10 +377,10 @@ export default function LearnerOnboardingPage() {
             }} type="checkbox" />
             <span>I agree to use this drawn signature as my electronic signature for FirstGear enrolment and confirm the details I provided are accurate.</span>
           </label>
-          {signatureError && <p className="learner-onboarding-field-error" role="alert">{signatureError}</p>}
+          {(signatureError || submit.error) && <p className="learner-onboarding-field-error" role="alert">{signatureError || submit.error?.message}</p>}
           <div className="learner-onboarding-actions">
             <button className="learner-onboarding-secondary" onClick={() => setStep(1)} type="button"><ArrowLeft size={15} />Back</button>
-            <button className="learner-onboarding-primary" onClick={finishOnboarding} type="button">Submit onboarding <Check size={15} /></button>
+            <button className="learner-onboarding-primary" disabled={submit.isPending} onClick={finishOnboarding} type="button">{submit.isPending ? 'Uploading…' : 'Submit onboarding'} <Check size={15} /></button>
           </div>
         </section>
       )}
@@ -368,18 +395,17 @@ export default function LearnerOnboardingPage() {
             <h3>Verification status</h3>
             {documentFields.map((field) => (
               <article key={field.key}>
-                <span><FileText size={15} />{field.label}<small>{storedSubmission?.fileNames[field.key]}</small></span>
-                <strong className="learner-onboarding-status-pending"><i />Pending review</strong>
+                <span><FileText size={15} />{field.label}</span>
+                <strong className="learner-onboarding-status-pending"><i />{statusLabels[latestDocument(field.key)?.status ?? 'PENDING']}</strong>
               </article>
             ))}
             <article>
-              <span><ShieldCheck size={15} />E-signature<small>{storedSubmission?.signatureSubmitted ? `Submitted ${completionDate}` : 'Not submitted'}</small></span>
+              <span><ShieldCheck size={15} />E-signature<small>{signature ? `Submitted ${prettyDate(signature.created_at)}` : 'Not submitted'}</small></span>
               <strong className="learner-onboarding-status-submitted"><Check size={13} />Submitted</strong>
             </article>
           </div>
-          <p className="learner-onboarding-demo-note">Demo only: files and signature are not uploaded to a server. Verification status is illustrative.</p>
           <div className="learner-onboarding-actions">
-            <button className="learner-onboarding-secondary" onClick={restartOnboarding} type="button">Start over</button>
+            <button className="learner-onboarding-secondary" onClick={restartOnboarding} type="button">Send new documents</button>
             <button className="learner-onboarding-primary" onClick={() => navigate('/learner')} type="button">Return to account <ArrowRight size={15} /></button>
           </div>
         </section>

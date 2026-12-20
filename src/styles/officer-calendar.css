@@ -564,7 +564,7 @@
   --fc-border-color: #e8edea;
   --fc-neutral-bg-color: #fbfcfb;
   --fc-page-bg-color: #fff;
-  --fc-today-bg-color: #f0f8f3;
+  --fc-today-bg-color: transparent;
   color: #293a32;
   font-family: inherit;
   font-size: 11px;
@@ -659,6 +659,7 @@
 
 .officer-calendar-main .fc .fc-event-main {
   min-width: 0;
+  color: inherit;
   padding: 3px 5px 3px 7px;
 }
 
@@ -2117,4 +2118,13 @@
   .calendar-lesson-drawer {
     animation: none;
   }
+}
+
+/* The line belongs to the first column, so stretch it over all of them. */
+.officer-calendar-main .fc .fc-timegrid-now-indicator-container {
+  overflow: visible;
+}
+
+.officer-calendar-main .fc .fc-timegrid-now-indicator-line {
+  right: calc(-100% * (var(--calendar-columns) - 1));
 }
