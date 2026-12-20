@@ -1,0 +1,30 @@
+# Free online demo of the backend. Steps: docs/DEMO_HOSTING.md.
+# Not for real learners: ENVIRONMENT stays "development", which demo data and reading login codes need.
+services:
+  - type: web
+    name: firstgear-api
+    runtime: docker
+    plan: free
+    # Close to India. Cannot be changed later.
+    region: singapore
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    # Not /health/db: that would keep the free database awake and use up its hours.
+    healthCheckPath: /api/v1/health/live
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: ENVIRONMENT
+        value: development
+      # Asked for when the service is created.
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      # The demo has no n8n, but the backend does not start without these.
+      - key: N8N_WEBHOOK_SECRET
+        generateValue: true
+      - key: N8N_SERVICE_API_KEY
+        generateValue: true
