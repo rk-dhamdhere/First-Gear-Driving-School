@@ -2,7 +2,6 @@ import { useMemo, useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
   AlertTriangle,
-  CalendarDays,
   Check,
   ClipboardList,
   Fuel,
@@ -11,11 +10,13 @@ import {
   Wrench,
 } from 'lucide-react'
 import { api } from '@/lib/api'
+import { PageHeader } from '@/components/shared/PageHeader'
 import { PageQueryState } from '@/components/shared/PageQueryState'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { useLessonsWithStatus } from '@/hooks/useLessonsWithStatus'
 import type { MockInstructor, MockLearner, MockLesson, MockVehicle } from '@/mocks/types'
 import '@/styles/officer-fleet.css'
+import '@/styles/officer-screens.css'
 
 type FleetTab = 'vehicles' | 'service' | 'fuel' | 'fines'
 type PaperKind = 'RC' | 'Insurance' | 'PUC'
@@ -178,8 +179,6 @@ export default function FleetPage() {
     fine.id,
     resolveAttribution(fine, lessonData, instructorData, learnerData),
   ]))
-  const papersDue = vehicles.reduce((count, vehicle) =>
-    count + vehicle.papers.filter((paper) => daysUntil(paper.dueDate, today) <= 30).length, 0)
   const reviewFines = [...fineAttributions.values()].filter((item) => item.state !== 'attributed').length
 
   function recordService(event: FormEvent<HTMLFormElement>) {
@@ -257,25 +256,16 @@ export default function FleetPage() {
 
   const tabs: { id: FleetTab; label: string; icon: typeof Gauge }[] = [
     { id: 'vehicles', label: 'Vehicles', icon: Gauge },
-    { id: 'service', label: 'Service log', icon: Wrench },
-    { id: 'fuel', label: 'Fuel log', icon: Fuel },
+    { id: 'service', label: 'Service', icon: Wrench },
+    { id: 'fuel', label: 'Fuel', icon: Fuel },
     { id: 'fines', label: 'Fines', icon: ClipboardList },
   ]
 
   return (
     <main className="officer-fleet-page">
-      <header className="fleet-heading">
-        <div><p className="fleet-eyebrow">OFFICER WORKSPACE / OPERATIONS</p><h1>Fleet</h1><p>Vehicles, compliance papers, running costs, and fine attribution.</p></div>
-        <div className="fleet-heading-count"><strong>{vehicles.length}</strong><span>vehicles managed</span></div>
-      </header>
+      <PageHeader description="Vehicles, compliance papers, service, fuel, and fines." eyebrow="Officer workspace" title="Fleet" />
 
       {notice && <div className="fleet-notice" role="status"><Check size={16} /><span>{notice}</span><button aria-label="Dismiss update" type="button" onClick={() => setNotice('')}>×</button></div>}
-
-      <section className="fleet-metrics" aria-label="Fleet overview">
-        <article><span className="fleet-metric-icon fleet-metric-icon--blue"><Gauge size={17} /></span><div><small>Fleet size</small><strong>{vehicles.length}</strong><span>Cars and scooters</span></div></article>
-        <article><span className="fleet-metric-icon fleet-metric-icon--amber"><CalendarDays size={17} /></span><div><small>Papers due soon</small><strong>{papersDue}</strong><span>Expired or due in 30 days</span></div></article>
-        <article><span className="fleet-metric-icon fleet-metric-icon--red"><AlertTriangle size={17} /></span><div><small>Fines for review</small><strong>{reviewFines}</strong><span>Missing or conflicting attribution</span></div></article>
-      </section>
 
       <nav className="fleet-tabs" role="tablist" aria-label="Fleet sections">
         {tabs.map(({ id, label, icon: Icon }) => <button key={id} type="button" role="tab" aria-selected={activeTab === id} className={activeTab === id ? 'is-active' : ''} onClick={() => setActiveTab(id)}><Icon size={15} />{label}{id === 'fines' && reviewFines > 0 && <span className="fleet-tab-count">{reviewFines}</span>}</button>)}
@@ -283,7 +273,7 @@ export default function FleetPage() {
 
       {activeTab === 'vehicles' && (
         <section className="fleet-panel">
-          <header className="fleet-panel-heading"><div><h2>Vehicle register</h2><p>Current status and statutory paper due dates.</p></div><span className="fleet-caption">PAPER STATUS AS OF {prettyDate(today).toUpperCase()}</span></header>
+          <header className="fleet-panel-heading"><div><h2>Vehicle register</h2><p>Current status and statutory paper due dates.</p></div><span className="fleet-caption">Paper status as of {prettyDate(today)}</span></header>
           <div className="fleet-table-scroll">
             <table className="fleet-table">
               <thead><tr><th>Vehicle</th><th>Type</th><th>Area</th><th>Availability</th><th>RC</th><th>Insurance</th><th>PUC</th><th>Odometer</th></tr></thead>
@@ -306,7 +296,7 @@ export default function FleetPage() {
         <div className="fleet-log-layout">
           <section className="fleet-panel fleet-log-list">
             <header className="fleet-panel-heading"><div><h2>Service history</h2><p>Maintenance and repair entries by vehicle.</p></div><span className="fleet-record-count">{services.length} entries</span></header>
-            <div className="fleet-table-scroll"><table className="fleet-table fleet-table--logs"><thead><tr><th>Date</th><th>Vehicle</th><th>Service</th><th>Odometer</th><th>Cost</th><th>Notes</th></tr></thead><tbody>
+            <div className="fleet-table-scroll"><table className="fleet-table fleet-table--logs fleet-table--service"><thead><tr><th>Date</th><th>Vehicle</th><th>Service</th><th>Odometer</th><th>Cost</th><th>Notes</th></tr></thead><tbody>
               {services.map((entry) => <tr key={entry.id}><td>{prettyDate(entry.date)}</td><td><strong>{vehicleById.get(entry.vehicleId)?.registration ?? 'Unknown vehicle'}</strong></td><td>{entry.service}</td><td>{entry.odometer.toLocaleString('en-IN')} km</td><td>{currency.format(entry.cost)}</td><td>{entry.notes || '—'}</td></tr>)}
             </tbody></table></div>
           </section>
@@ -325,7 +315,7 @@ export default function FleetPage() {
         <div className="fleet-log-layout">
           <section className="fleet-panel fleet-log-list">
             <header className="fleet-panel-heading"><div><h2>Fuel history</h2><p>Fuel purchases with odometer readings.</p></div><span className="fleet-record-count">{fuels.length} entries</span></header>
-            <div className="fleet-table-scroll"><table className="fleet-table fleet-table--logs"><thead><tr><th>Date</th><th>Vehicle</th><th>Odometer</th><th>Fuel (L)</th><th>Cost</th><th>Rate / L</th></tr></thead><tbody>
+            <div className="fleet-table-scroll"><table className="fleet-table fleet-table--logs fleet-table--fuel"><thead><tr><th>Date</th><th>Vehicle</th><th>Odometer</th><th>Fuel (L)</th><th>Cost</th><th>Rate / L</th></tr></thead><tbody>
               {fuels.map((entry) => <tr key={entry.id}><td>{prettyDate(entry.date)}</td><td><strong>{vehicleById.get(entry.vehicleId)?.registration ?? 'Unknown vehicle'}</strong></td><td>{entry.odometer.toLocaleString('en-IN')} km</td><td>{entry.litres.toFixed(1)} L</td><td>{currency.format(entry.amount)}</td><td>{currency.format(entry.amount / entry.litres)}</td></tr>)}
             </tbody></table></div>
           </section>
@@ -376,9 +366,7 @@ export default function FleetPage() {
 
 function PaperBadge({ paper, today }: { paper: PaperRecord; today: string }) {
   const remaining = daysUntil(paper.dueDate, today)
-  const state = remaining < 0 ? 'expired' : remaining <= 30 ? 'due' : 'valid'
-  const label = remaining < 0 ? `Expired ${Math.abs(remaining)}d` : remaining <= 30 ? `Due in ${remaining}d` : 'Valid'
-  return <span className={`fleet-paper-badge fleet-paper-badge--${state}`} title={`${paper.kind} due ${prettyDate(paper.dueDate)}`}><i />{label}<small>{prettyDate(paper.dueDate)}</small></span>
+  return <span className={`fleet-paper-due${remaining < 0 ? ' is-overdue' : ''}`} title={`${paper.kind} due ${prettyDate(paper.dueDate)}`}>{prettyDate(paper.dueDate)}</span>
 }
 
 function AttributionBadge({ state }: { state: FineAttribution['state'] }) {

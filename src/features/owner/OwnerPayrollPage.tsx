@@ -21,6 +21,7 @@ import { PermissionDenied } from '@/components/shared/PermissionDenied'
 import { PageQueryState } from '@/components/shared/PageQueryState'
 import { EmptyState } from '@/components/shared/EmptyState'
 import type { MockInstructor } from '@/mocks/types'
+import '@/styles/owner-workspace.css'
 
 type PayrollStatus = 'Draft' | 'Approved' | 'Finalized'
 type StaffRole = 'Owner' | 'Officer' | 'Instructor'
@@ -149,7 +150,7 @@ function initialUsers(instructors: MockInstructor[]): StaffUser[] {
 }
 
 function PayrollStatusBadge({ status }: { status: PayrollStatus }) {
-  return <span className={`owner-payroll-status owner-payroll-status--${status.toLowerCase()}`}>{status}</span>
+  return <span className={`owner-payroll-status owner-payroll-status--${status.toLowerCase()}`}><i aria-hidden="true" />{status}</span>
 }
 
 export default function OwnerPayrollPage() {
@@ -304,8 +305,8 @@ export default function OwnerPayrollPage() {
   return (
     <main className="owner-payroll-page">
       <header className="owner-payroll-heading">
-        <div><p className="owner-payroll-eyebrow">OWNER WORKSPACE / PEOPLE</p><h1>Payroll &amp; Staff</h1><p>Review instructor time, approve exceptions, and manage workspace access.</p></div>
-        <span className="owner-payroll-demo-tag"><CalendarDays size={13} />Illustrative demo data</span>
+        <div><p className="owner-payroll-eyebrow">OWNER WORKSPACE / PEOPLE</p><h1>Payroll</h1><p>Instructor hours, pay rates, reviews and totals.</p></div>
+        <span className="owner-payroll-demo-tag">Illustrative demo data</span>
       </header>
 
       <nav className="owner-payroll-tabs" aria-label="Payroll and staff sections">
@@ -323,12 +324,12 @@ export default function OwnerPayrollPage() {
             <Can action="owner.payroll.approve"><button type="button" className="owner-payroll-finalize" disabled={pendingReviews.length > 0 || payroll.length === 0} onClick={finalizePayroll}><Check size={15} />Finalize payroll</button></Can>
           </div>
         </section>
-        {summary}
+        {summary && <div hidden>{summary}</div>}
         <section className="owner-payroll-table-card">
-          <header className="owner-payroll-card-heading"><div><h2>Instructor payroll</h2><p>Expand a row to inspect time entries and resolve owner approvals.</p></div><span>{payroll.length} instructors</span></header>
+          <header className="owner-payroll-card-heading"><div><h2>Instructor payroll</h2><p>Expand a row to inspect entries and approvers.</p></div><span>{payroll.length} instructors</span></header>
           <div className="owner-payroll-table-scroll">
             <table className="owner-payroll-table">
-              <thead><tr><th>Instructor</th><th>Approved teaching</th><th>RTO duty</th><th>Simulator / waiting</th><th>Rate snapshot</th><th>Total</th><th>Status</th><th aria-label="Expand row" /></tr></thead>
+              <thead><tr><th>Instructor</th><th>Approved teaching hours</th><th>RTO duty hours</th><th>Waiting hours</th><th>Rate</th><th>Total</th><th>Status</th><th aria-label="Expand row" /></tr></thead>
               <tbody>{payroll.map((record) => {
                 const rowKey = `${period}:${record.instructor.id}`
                 const isExpanded = expandedIds.has(record.instructor.id)
@@ -468,7 +469,7 @@ function StaffTab({
       <div className="owner-staff-table-scroll"><table className="owner-staff-table"><thead><tr><th>User</th><th>Role</th><th>Access</th></tr></thead><tbody>{users.map((user) => <tr key={user.id}>
         <td><div className="owner-staff-user"><span>{user.name.split(' ').map((part) => part[0]).slice(0, 2).join('')}</span><strong>{user.name}<small>{user.email}</small></strong></div></td>
         <td><label className="owner-staff-role-select"><span className="sr-only">Role for {user.name}</span><select aria-label={`Role for ${user.name}`} value={roleOverrides[user.id] ?? user.role} onChange={(event) => onChangeRole(user, event.target.value as StaffRole)}>{roleOptions.map((role) => <option key={role} value={role}>{role}</option>)}</select><ChevronDown size={13} /></label></td>
-        <td><span className={`owner-staff-access owner-staff-access--${user.status === 'Active' ? 'active' : 'pending'}`}>{user.status === 'Active' ? <CircleCheck size={13} /> : <Clock3 size={13} />}{user.status}</span></td>
+        <td><span className={`owner-staff-access owner-staff-access--${user.status === 'Active' ? 'active' : 'pending'}`}><i aria-hidden="true" />{user.status}</span></td>
       </tr>)}</tbody></table></div>
     </section>
     <section className="owner-payroll-table-card owner-audit-card">

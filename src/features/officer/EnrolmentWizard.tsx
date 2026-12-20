@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { toDataURL } from 'qrcode'
 import { ArrowLeft, ArrowRight, Check, Clock3, FileSignature, Gauge, Send, ShieldCheck, X } from 'lucide-react'
 import { coursePackages } from '@/config/coursePackages'
+import { site } from '@/content/site'
 import { LessonStatusBadge } from '@/components/shared/LessonStatusBadge'
 import type { MockLesson } from '@/mocks/types'
 
@@ -22,9 +23,10 @@ interface EnrolmentWizardProps {
   onComplete: (packageId: string, packageName: string) => void
 }
 
-function extraLessonRate(vehicle: 'bike' | 'car', category: 'beginner' | 'refresher') {
-  if (category === 'refresher') return '₹700 / hour'
-  return vehicle === 'bike' ? '₹700 / hour' : '₹500 / hour'
+function extraLessonRate(vehicle: 'bike' | 'car') {
+  return vehicle === 'bike'
+    ? site.innerPages.courseDetail.extraScooterLessonRate
+    : `${site.innerPages.courseDetail.extraLessonRate} per extra car lesson`
 }
 
 function createUploadUrl(learnerId: string) {
@@ -91,7 +93,9 @@ export default function EnrolmentWizard({ learner, onCancel, onComplete }: Enrol
             <section aria-labelledby="enrolment-package-heading">
               <div className="enrolment-step-heading"><span className="role-eyebrow">Step 1 of 4</span><h3 id="enrolment-package-heading">Choose a course package</h3><p>Confirm the learner’s package and lesson plan.</p></div>
               <div className="enrolment-package-list">
-                {packages.map((course) => (
+                {packages.map((course) => {
+                  const courseRow = site.innerPages.courses.rows.find((row) => row.slug === course.slug)
+                  return (
                   <button
                     aria-pressed={packageId === course.slug}
                     className={`enrolment-package-card${packageId === course.slug ? ' is-selected' : ''}`}
@@ -100,19 +104,20 @@ export default function EnrolmentWizard({ learner, onCancel, onComplete }: Enrol
                     type="button"
                   >
                     <span className="enrolment-package-radio" />
-                    <span className="enrolment-package-main"><strong>{course.name}</strong><small>{course.subtitle}</small>
+                    <span className="enrolment-package-main"><strong>{course.name}</strong>
                       <span className="enrolment-package-facts">
-                        <span><Gauge size={14} />{course.lessonCount ? `${course.lessonCount} lessons` : 'Flexible lessons'}</span>
-                        <span><Clock3 size={14} />{course.durationLabel}</span>
-                        <span><FileSignature size={14} />Simulator: by availability</span>
+                        <span><Gauge size={14} />{courseRow?.lessons}</span>
+                        <span><Clock3 size={14} />{courseRow?.duration ?? course.durationLabel}</span>
+                        <span><FileSignature size={14} />{course.simulatorSessions ? `${course.simulatorSessions} simulator sessions` : 'No simulator sessions'}</span>
                       </span>
-                      <span className="enrolment-package-extra">Extra lesson rate (indicative): {extraLessonRate(course.vehicle, course.category)}</span>
+                      <span className="enrolment-package-extra">Extra lesson rate: {extraLessonRate(course.vehicle)}</span>
                     </span>
                     <strong className="enrolment-package-price">{course.price}</strong>
                   </button>
-                ))}
+                  )
+                })}
               </div>
-              <p className="enrolment-package-note"><ShieldCheck size={14} />Simulator sessions are subject to instructor availability and are confirmed during scheduling.</p>
+              <p className="enrolment-package-note"><ShieldCheck size={14} />Government licence fees are billed separately from school fees.</p>
             </section>
           )}
 

@@ -548,10 +548,16 @@ export default function LearnerBookPage() {
       <section className="learner-book-slots">
         <div className="learner-book-section-heading">
           <div><h2>Available times</h2><p>{formatDate(selectedDate, { weekday: 'long', day: 'numeric', month: 'long' })}</p></div>
-          <label className="learner-book-women-toggle">
-            <input checked={womenOnly} onChange={(event) => setWomenOnly(event.target.checked)} type="checkbox" />
-            <span>Woman instructor</span>
-          </label>
+          <div className="learner-book-filters" aria-label="Booking filters">
+            <label className="learner-book-filter">
+              <input checked={womenOnly} onChange={(event) => setWomenOnly(event.target.checked)} type="checkbox" />
+              <span>Woman instructor</span>
+            </label>
+            <label className="learner-book-filter">
+              <input checked={pickup === 'HOME'} onChange={(event) => setPickup(event.target.checked ? 'HOME' : 'SCHOOL')} type="checkbox" />
+              <span>Pick-up</span>
+            </label>
+          </div>
         </div>
         {weeklySlotPreviews.some((preview) => preview.slot) ? (
           <div className="learner-book-slot-list">

@@ -646,3 +646,314 @@
     border: 0;
   }
 }
+
+.learner-payments-page {
+  width: min(100%, 430px);
+  gap: 12px;
+  padding: 16px 16px 24px;
+  color: var(--w1-ink);
+}
+
+.learner-payments-heading > div > p,
+.learner-payments-summary > p {
+  color: var(--w1-ink-2);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.learner-payments-heading h1 {
+  color: var(--w1-ink);
+  font-size: 32px;
+  font-weight: 700;
+}
+
+.learner-payments-heading > div > span,
+.learner-payments-secure {
+  color: var(--w1-ink-2);
+  font-size: 14px;
+}
+
+.learner-payments-summary,
+.learner-payments-history {
+  border-color: var(--w1-line);
+  border-radius: 12px;
+  background: var(--w1-surface);
+  box-shadow: none;
+}
+
+.learner-payments-summary,
+.learner-payments-history {
+  padding: 16px;
+}
+
+.learner-payments-summary-icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 0;
+  color: var(--w1-ink);
+  background: transparent;
+}
+
+.learner-payments-course-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border-radius: 0;
+  color: var(--w1-ink-2);
+  background: transparent;
+  font-size: 14px;
+}
+
+.learner-payments-course-status::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  content: "";
+}
+
+.learner-payments-course-status.is-due,
+.learner-payments-course-status.is-clear {
+  color: var(--w1-ink-2);
+  background: transparent;
+}
+
+.learner-payments-summary h2 {
+  color: var(--w1-ink);
+  font-size: 32px;
+  font-variant-numeric: tabular-nums;
+}
+
+.learner-payments-balance span,
+.learner-payments-progress-label {
+  color: var(--w1-ink-2);
+  font-size: 14px;
+}
+
+.learner-payments-balance strong {
+  color: var(--w1-ink);
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.learner-payments-balance > div:last-child strong {
+  color: var(--w1-ink);
+}
+
+.learner-payments-progress-track {
+  height: 2px;
+  border-radius: 0;
+  background: var(--w1-line);
+}
+
+.learner-payments-progress-track i {
+  border-radius: 0;
+  background: var(--w1-ink);
+}
+
+.learner-payments-pay-button,
+.learner-payments-download-button {
+  min-height: 44px;
+  border: 1px solid var(--w1-ink);
+  border-radius: 8px;
+  color: var(--w1-surface);
+  background: var(--w1-ink);
+  font-size: 14px;
+}
+
+.learner-payments-pay-button:disabled {
+  border-color: var(--w1-line);
+  color: var(--w1-ink-3);
+  background: var(--w1-line);
+}
+
+.learner-payments-pay-button > span {
+  padding: 0;
+  border-radius: 0;
+  color: inherit;
+  background: transparent;
+  font-size: 12px;
+}
+
+.learner-payments-history > header h2 {
+  color: var(--w1-ink);
+  font-size: 18px;
+}
+
+.learner-payments-history > header p {
+  color: var(--w1-ink-2);
+  font-size: 14px;
+}
+
+.learner-payments-history > header > span {
+  display: inline;
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  color: var(--w1-ink-2);
+  background: transparent;
+  font-size: 14px;
+}
+
+.learner-payment-row {
+  min-height: 72px;
+  border-color: var(--w1-line);
+}
+
+.learner-payment-icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 0;
+  color: var(--w1-ink-2);
+  background: transparent;
+}
+
+.learner-payment-icon--pending,
+.learner-payment-icon--overdue {
+  color: var(--w1-ink-2);
+  background: transparent;
+}
+
+.learner-payment-copy > strong {
+  color: var(--w1-ink);
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.learner-payment-copy > span {
+  color: var(--w1-ink-2);
+  font-size: 12px;
+}
+
+.learner-payment-copy > small {
+  color: var(--w1-ink-3);
+  font-size: 12px;
+}
+
+.learner-payment-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border-radius: 0;
+  color: var(--w1-success);
+  background: transparent;
+  font-size: 12px;
+}
+
+.learner-payment-status::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  content: "";
+}
+
+.learner-payment-status--pending {
+  color: var(--w1-warning);
+  background: transparent;
+}
+
+.learner-payment-status--overdue {
+  color: var(--w1-danger);
+  background: transparent;
+}
+
+.learner-payment-row-actions button {
+  min-height: 44px;
+  color: var(--w1-ink);
+  font-size: 14px;
+}
+
+.learner-payments-empty {
+  border-color: var(--w1-line);
+  border-radius: 8px;
+  color: var(--w1-ink-2);
+  background: var(--w1-surface);
+}
+
+.learner-payments-empty strong,
+.learner-payments-empty p {
+  color: var(--w1-ink-2);
+  font-size: 14px;
+}
+
+.learner-payments-modal-backdrop {
+  display: flex;
+  align-items: flex-end;
+  padding: 0;
+  background: rgb(24 24 26 / 0.45);
+}
+
+.learner-payments-receipt-dialog {
+  width: min(100%, 430px);
+  max-height: min(88dvh, 690px);
+  padding: 16px 16px max(16px, env(safe-area-inset-bottom));
+  border: 1px solid var(--w1-line);
+  border-bottom: 0;
+  border-radius: 12px 12px 0 0;
+  box-shadow: var(--w1-shadow-drawer);
+}
+
+.learner-payments-receipt-dialog-header p {
+  color: var(--w1-ink-2);
+  font-size: 12px;
+}
+
+.learner-payments-receipt-dialog-header h2 {
+  color: var(--w1-ink);
+  font-size: 20px;
+}
+
+.learner-payments-receipt-dialog-header > button {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--w1-line);
+  border-radius: 8px;
+}
+
+.learner-payments-invoice {
+  border-color: var(--w1-line);
+  border-radius: 8px;
+}
+
+.learner-payments-invoice-brand > span {
+  width: auto;
+  height: auto;
+  color: var(--w1-ink);
+  background: transparent;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.learner-payments-invoice-brand strong,
+.learner-payments-invoice-meta strong,
+.learner-payments-invoice-line strong {
+  color: var(--w1-ink);
+}
+
+.learner-payments-invoice-note {
+  color: var(--w1-ink-2);
+  font-size: 12px;
+}
+
+.learner-payments-receipt-actions {
+  gap: 8px;
+}
+
+.learner-payments-close-button {
+  min-height: 44px;
+  border-color: var(--w1-line);
+  border-radius: 8px;
+  color: var(--w1-ink);
+  font-size: 14px;
+}
+
+@media (max-width: 390px) {
+  .learner-payments-page {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+}

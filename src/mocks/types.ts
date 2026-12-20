@@ -12,6 +12,14 @@ export interface MockLearner {
   packageId: string
   createdAt: string
   learnerLicenceDate: string | null
+  phone?: string
+  licenceStatus?: 'Have LL' | 'Applied' | 'No LL'
+  pickupTime?: string
+  pickupLocation?: string
+  womanInstructor?: boolean
+  source?: 'website' | 'phone' | 'walk-in' | 'whatsapp'
+  trialDate?: string
+  trialTime?: string
 }
 
 export interface MockPackage {

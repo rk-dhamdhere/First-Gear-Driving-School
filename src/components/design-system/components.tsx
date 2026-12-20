@@ -36,8 +36,20 @@ export function Button({
   type = 'button',
   ...props
 }: ButtonProps) {
+  const appearance = {
+    primary: 'primary',
+    enrol: 'enrol',
+    outline: 'secondary',
+    text: 'ghost',
+  }[variant]
+  const publicAction = variant === 'enrol' ? 'w1-button--public' : ''
+
   return (
-    <button className={`fg-button fg-button-${variant} ${className}`} type={type} {...props}>
+    <button
+      className={`w1-button w1-button--${appearance} ${publicAction} ${className}`}
+      type={type}
+      {...props}
+    >
       {children}
       {arrow && <ArrowRight aria-hidden="true" className="size-4" />}
     </button>
@@ -46,18 +58,6 @@ export function Button({
 
 export function Ribbon({ children }: { children: ReactNode }) {
   return <span className="fg-ribbon">{children}</span>
-}
-
-interface ChipProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  selected?: boolean
-}
-
-export function Chip({ children, selected = false, ...props }: ChipProps) {
-  return (
-    <button className="fg-chip" type="button" aria-pressed={selected} {...props}>
-      {children}
-    </button>
-  )
 }
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
@@ -235,11 +235,11 @@ export function SegmentedControl({
   onChange: (value: string) => void
 }) {
   return (
-    <div className="fg-segmented" role="group" aria-label="Choose course type">
+    <div className="w1-segmented" role="group" aria-label="Choose course type">
       {options.map((option) => (
         <button
           aria-pressed={value === option}
-          className="fg-segment"
+          className="w1-segmented__option"
           key={option}
           onClick={() => onChange(option)}
           type="button"

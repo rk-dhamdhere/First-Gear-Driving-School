@@ -1,6 +1,7 @@
 @import url("https://fonts.googleapis.com/css2?family=Overpass:wght@400;500;600;700;800;900&display=swap");
 @import "tailwindcss";
 @import "./styles/tokens.css";
+@import "./styles/shared-components.css";
 @config "../tailwind.config.cjs";
 
 @custom-variant dark (&:where(.dark, .dark *));

@@ -78,39 +78,6 @@
   padding: 0.9rem;
 }
 
-.learner-progress-ring {
-  display: grid;
-  width: 4.65rem;
-  height: 4.65rem;
-  flex: 0 0 auto;
-  place-items: center;
-  border-radius: 50%;
-  background: conic-gradient(#4f9a62 var(--learner-progress-angle), #eaf0eb 0deg);
-}
-
-.learner-progress-ring > div {
-  display: grid;
-  width: 3.7rem;
-  height: 3.7rem;
-  align-content: center;
-  justify-items: center;
-  border-radius: 50%;
-  background: #fff;
-}
-
-.learner-progress-ring strong {
-  color: #315d43;
-  font-size: 1.25rem;
-  line-height: 1;
-}
-
-.learner-progress-ring span {
-  margin-top: 0.18rem;
-  color: #7d8981;
-  font-size: 0.53rem;
-  font-weight: 700;
-}
-
 .learner-progress-quota-copy {
   min-width: 0;
   flex: 1;
@@ -542,16 +509,6 @@
     padding: 0.7rem;
   }
 
-  .learner-progress-ring {
-    width: 4.1rem;
-    height: 4.1rem;
-  }
-
-  .learner-progress-ring > div {
-    width: 3.25rem;
-    height: 3.25rem;
-  }
-
   .learner-progress-quota-icon {
     display: none;
   }
@@ -563,6 +520,169 @@
   .learner-progress-readiness > header {
     gap: 0.4rem;
   }
+}
+
+.learner-progress-page {
+  width: min(100%, 430px);
+  gap: 12px;
+  padding: 16px 16px 24px;
+  color: var(--w1-ink);
+}
+
+.learner-progress-heading > div > p,
+.learner-progress-quota-copy > p,
+.learner-progress-ll-card header > div > p,
+.learner-progress-readiness header > div > p {
+  color: var(--w1-ink-2);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.learner-progress-heading h1 {
+  color: var(--w1-ink);
+  font-size: 32px;
+  font-weight: 700;
+}
+
+.learner-progress-heading > div > span,
+.learner-progress-learner-name {
+  color: var(--w1-ink-2);
+  font-size: 14px;
+}
+
+.learner-progress-quota-card,
+.learner-progress-ll-card,
+.learner-progress-readiness,
+.learner-progress-feed,
+.learner-progress-parent-note {
+  border-color: var(--w1-line);
+  border-radius: 12px;
+  background: var(--w1-surface);
+  box-shadow: none;
+}
+
+.learner-progress-quota-card {
+  display: block;
+  padding: 16px;
+}
+
+.learner-progress-quota-copy {
+  width: 100%;
+}
+
+.learner-progress-quota-copy h2 {
+  color: var(--w1-ink);
+  font-size: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.learner-progress-quota-copy > span {
+  color: var(--w1-ink-2);
+  font-size: 14px;
+}
+
+.learner-progress-track {
+  height: 2px;
+  margin-top: 12px;
+  border-radius: 0;
+  background: var(--w1-line);
+}
+
+.learner-progress-track i {
+  border-radius: 0;
+  background: var(--w1-ink);
+}
+
+.learner-progress-ll-card,
+.learner-progress-readiness,
+.learner-progress-feed {
+  padding: 16px;
+}
+
+.learner-progress-ll-icon,
+.learner-progress-readiness-icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 0;
+  color: var(--w1-ink);
+  background: transparent;
+}
+
+.learner-progress-ll-icon svg,
+.learner-progress-readiness-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.learner-progress-ll-card header h2,
+.learner-progress-readiness header h2,
+.learner-progress-feed h2 {
+  color: var(--w1-ink);
+  font-size: 18px;
+}
+
+.learner-progress-state-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border-radius: 0;
+  color: var(--w1-success);
+  background: transparent;
+  font-size: 14px;
+}
+
+.learner-progress-state-chip::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  content: "";
+}
+
+.learner-progress-state-chip--waiting {
+  color: var(--w1-warning);
+  background: transparent;
+}
+
+.learner-progress-state-chip--expiring-soon,
+.learner-progress-state-chip--expired {
+  color: var(--w1-danger);
+  background: transparent;
+}
+
+.learner-progress-ll-countdown {
+  color: var(--w1-ink);
+  font-size: 16px;
+}
+
+.learner-progress-ll-dates {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
+.learner-progress-ll-dates > div {
+  min-height: 44px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  padding: 8px 0;
+  border: 0;
+  border-top: 1px solid var(--w1-line);
+  border-radius: 0;
+  background: transparent;
+}
+
+.learner-progress-ll-dates span,
+.learner-progress-ll-dates strong {
+  color: var(--w1-ink-2);
+  font-size: 14px;
+}
+
+.learner-progress-ll-dates strong {
+  color: var(--w1-ink);
+  text-align: right;
 
   .learner-progress-readiness-badge {
     padding-inline: 0.38rem;

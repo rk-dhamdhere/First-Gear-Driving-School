@@ -1,17 +1,5 @@
-const confidencePoints = [
-  {
-    title: 'Mock tests, not guesswork',
-    description: 'Practise your test routine ahead of time, so test day feels familiar.',
-  },
-  {
-    title: 'Same pattern as the exam',
-    description: 'Repeat key manoeuvres and road decisions until they feel natural.',
-  },
-  {
-    title: 'Instructor beside you',
-    description: 'Get calm, one-to-one feedback while you practise.',
-  },
-]
+import { site } from '@/content/site'
+import Stagger from '@/components/public/motion/Stagger'
 
 function TestReadiness() {
   return (
@@ -39,7 +27,7 @@ function TestReadiness() {
             className="public-test-route"
             d="M985-100V380h330v480"
             fill="none"
-            stroke="#ffcf19"
+            stroke="#8ec9a6"
             strokeDasharray="18 24"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -60,20 +48,17 @@ function TestReadiness() {
         <div className="public-test-backdrop-shade" />
       </div>
       <div className="public-test-readiness-inner">
-        <p className="public-eyebrow">READY FOR THE ROAD · FIRSTGEAR</p>
-        <h2 id="test-readiness-title">Pass your driving test on the first attempt.</h2>
-        <p className="public-test-intro">
-          We build the skills behind safe, steady driving through focused practice and feedback.
-          By test day, you&apos;ve already worked through the manoeuvres and decisions that matter.
-        </p>
-        <div className="public-test-points">
-          {confidencePoints.map((point) => (
+        <p className="public-eyebrow">{site.home.readiness.eyebrow}</p>
+        <h2 id="test-readiness-title">{site.home.readiness.title}</h2>
+        <p className="public-test-intro">{site.home.readiness.description}</p>
+        <Stagger className="public-test-points" selector="article">
+          {site.home.readiness.points.map((point) => (
             <article key={point.title}>
               <h3>{point.title}</h3>
               <p>{point.description}</p>
             </article>
           ))}
-        </div>
+        </Stagger>
       </div>
     </section>
   )

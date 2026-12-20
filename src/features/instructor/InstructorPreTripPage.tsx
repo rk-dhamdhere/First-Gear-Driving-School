@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   Clock3,
   CircleDot,
-  ClipboardCheck,
   FileText,
   Footprints,
   Fuel,
@@ -138,7 +137,7 @@ export default function InstructorPreTripPage() {
     <main className="instructor-pretrip-page">
       <header className="instructor-pretrip-heading">
         <div><p className="instructor-pretrip-eyebrow">VEHICLE SAFETY</p><h1>Pre-trip check</h1><p>{prettyDate(today)} · 30-second walk-around</p></div>
-        <span className="instructor-pretrip-time"><ClipboardCheck size={14} />30 sec</span>
+        <button type="button" className="instructor-breakdown-trigger" onClick={openSos}>Breakdown SOS</button>
       </header>
 
       <section className="instructor-pretrip-vehicle" aria-label="Assigned training car">
@@ -174,11 +173,7 @@ export default function InstructorPreTripPage() {
         {!allChecksComplete && <p className="instructor-pretrip-submit-hint">Complete all {checklistItems.length} checks to submit.</p>}
       </>}
 
-      <button type="button" className="instructor-breakdown-fab" onClick={openSos}>
-        <span className="instructor-breakdown-fab-icon"><Siren size={19} /></span><span>Breakdown SOS</span>
-      </button>
-
-      {sosOpen && <div className="instructor-sos-backdrop">
+      {sosOpen && <div className="instructor-sos-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setSosOpen(false) }}>
         <section className="instructor-sos-sheet" role="dialog" aria-modal="true" aria-labelledby="instructor-sos-title">
           <header className="instructor-sos-header">
             <span className="instructor-sos-brand"><Siren size={19} />FIRSTGEAR ASSIST</span>

@@ -5,7 +5,6 @@ import {
   Bell,
   Check,
   ChevronRight,
-  CircleHelp,
   Clock3,
   Gauge,
   MapPin,
@@ -23,6 +22,7 @@ import { useLessonsWithStatus } from '@/hooks/useLessonsWithStatus'
 import type { MockInstructor, MockLearner, MockLesson, MockVehicle } from '@/mocks/types'
 import 'leaflet/dist/leaflet.css'
 import '@/styles/owner-live-map.css'
+import '@/styles/owner-workspace.css'
 
 type VehicleState = 'ON_LESSON' | 'IDLE' | 'AT_RTO' | 'BREAKDOWN'
 type ImpactStage = 'STAGE_1' | 'STAGE_2' | 'CONFIRMED'
@@ -165,14 +165,9 @@ export default function OwnerLiveMapPage() {
         <div className="live-map-heading-meta"><span className="live-map-status-dot" />{liveVehicles.length} vehicles<span className="live-map-meta-divider">·</span><span>Updated {updatedAt}</span></div>
       </header>
 
-      <div className="live-map-simulation-banner" role="note">
-        <span><CircleHelp size={15} /></span>
-        <strong>SIMULATED DATA</strong>
-        <p>Vehicle positions and telemetry are illustrative and refresh every 10 seconds. Do not use for dispatch decisions.</p>
-      </div>
-
       <section className={`live-map-workspace${alertsOpen ? '' : ' alerts-closed'}`}>
         <div className="live-map-canvas">
+          <span className="live-map-simulation-label">Simulated data</span>
           <div className="live-map-counts" aria-label="Vehicle status counts">
             {(Object.keys(stateLabels) as VehicleState[]).map((state) => (
               <span key={state}><i style={{ backgroundColor: stateColors[state] }} />{stateLabels[state]} <strong>{stateCounts[state]}</strong></span>
@@ -210,12 +205,32 @@ export default function OwnerLiveMapPage() {
         {alertsOpen && (
           <aside className="live-map-alerts" aria-label="Fleet alerts">
             <header className="live-map-alerts-header">
-              <div><span className="live-map-alerts-icon"><Bell size={16} /></span><div><h2>Alerts</h2><p>{breakdownVehicles.length + 1} items need attention</p></div></div>
+              <div><div><h2>Fleet and alerts</h2><p>{liveVehicles.length} vehicles · {breakdownVehicles.length + 1} alerts</p></div></div>
               <button type="button" aria-label="Close alerts drawer" onClick={() => setAlertsOpen(false)}><X size={17} /></button>
             </header>
+            <section className="live-map-vehicle-list" aria-label="Vehicle list">
+              <h3>Vehicles</h3>
+              <div>
+                {liveVehicles.map((item) => (
+                  <button
+                    className={`live-map-vehicle-list-item${selectedVehicleId === item.vehicle.id ? ' is-selected' : ''}`}
+                    type="button"
+                    key={item.vehicle.id}
+                    aria-pressed={selectedVehicleId === item.vehicle.id}
+                    onClick={() => setSelectedVehicleId(item.vehicle.id)}
+                  >
+                    <i style={{ backgroundColor: stateColors[item.state] }} />
+                    <span><strong>{item.vehicle.registration}</strong><small>{item.vehicle.model}</small></span>
+                    <em>{stateLabels[item.state]}</em>
+                  </button>
+                ))}
+              </div>
+            </section>
+            <div className="live-map-alerts-subheading"><h3>Alerts</h3><span>{breakdownVehicles.length + 1}</span></div>
             <div className="live-map-alert-list">
               <article className={`live-map-alert-card live-map-alert-card--impact live-map-impact--${impactStage.toLowerCase()}`}>
                 <div className="live-map-alert-card-heading"><span><ShieldAlert size={16} /></span><b>Impact Alert</b><time><Clock3 size={11} /> 8 min ago</time></div>
+                <p className="live-map-alert-vehicle"><strong>Vehicle</strong>Not linked</p>
                 <p className="live-map-alert-description">Possible hard impact reported near Baner Road.</p>
                 <div className="live-map-impact-stages">
                   <div className={impactStage !== 'STAGE_1' ? 'is-complete' : 'is-current'}><i>{impactStage === 'STAGE_1' ? '1' : <Check size={10} />}</i><span>Owner / officer alerted</span></div>
@@ -235,7 +250,8 @@ export default function OwnerLiveMapPage() {
                 return (
                   <article className={`live-map-alert-card live-map-alert-card--breakdown live-map-breakdown--${action.toLowerCase()}`} key={item.vehicle.id}>
                     <div className="live-map-alert-card-heading"><span><AlertTriangle size={16} /></span><b>Breakdown SOS</b><time><Clock3 size={11} /> {index ? '21 min ago' : '4 min ago'}</time></div>
-                    <p className="live-map-alert-description"><strong>{item.vehicle.registration}</strong> · {item.vehicle.model} · {item.vehicle.area}</p>
+                    <p className="live-map-alert-vehicle"><strong>Vehicle</strong>{item.vehicle.registration} · {item.vehicle.model}</p>
+                    <p className="live-map-alert-description">Breakdown reported in {item.vehicle.area}.</p>
                     <div className="live-map-sos-details"><span><strong>Driver</strong>{item.driver}</span><span><strong>Learner</strong>{item.learner}</span></div>
                     <div className={`live-map-sos-status live-map-sos-status--${action.toLowerCase()}`}>
                       {action === 'OPEN' ? 'Needs roadside assistance' : action === 'DISPATCHED' ? 'Roadside assistance dispatched' : 'Resolved'}

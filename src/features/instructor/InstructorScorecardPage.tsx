@@ -14,7 +14,6 @@ import {
   ScanLine,
   ShieldCheck,
   Square,
-  Star,
   UserRound,
   X,
 } from 'lucide-react'
@@ -225,7 +224,7 @@ export default function InstructorScorecardPage() {
             <article className="instructor-skill-row" key={skill.id}>
               <div><strong>{skill.label}</strong><small>{skill.detail}</small></div>
               <div className="instructor-skill-rating" role="group" aria-label={`${skill.label} rating`}>
-                {[1, 2, 3, 4, 5].map((rating) => <button type="button" key={rating} aria-label={`${skill.label}: ${rating} ${rating === 1 ? 'star' : 'stars'}`} aria-pressed={ratings[skill.id] === rating} className={ratings[skill.id] !== undefined && rating <= ratings[skill.id] ? 'is-selected' : ''} onClick={() => setRating(skill.id, rating)}><Star size={16} fill={ratings[skill.id] !== undefined && rating <= ratings[skill.id] ? 'currentColor' : 'none'} /></button>)}
+                {[1, 2, 3, 4, 5].map((rating) => <button type="button" key={rating} aria-label={`${skill.label}: ${rating} out of 5`} aria-pressed={ratings[skill.id] === rating} className={ratings[skill.id] === rating ? 'is-selected' : ''} onClick={() => setRating(skill.id, rating)}>{rating}</button>)}
               </div>
             </article>
           ))}</div>
@@ -235,11 +234,11 @@ export default function InstructorScorecardPage() {
         <section className="instructor-scorecard-notes">
           <header><MessageSquareText size={16} /><div><h2>Lesson notes</h2><p>Keep learner-facing and private feedback separate.</p></div></header>
           <label className="instructor-note-field instructor-note-field--shared" htmlFor="scorecard-shared-note">
-            <span>Shared with learner &amp; parent</span><small>This note can be viewed by the learner and their parent.</small>
+            <span>Shared with learner and parent</span><small>This note can be viewed by the learner and their parent.</small>
             <textarea id="scorecard-shared-note" value={sharedNote} onChange={(event) => setSharedNote(event.target.value)} rows={4} maxLength={700} placeholder="Summarize what went well and what to practice next…" />
           </label>
           <Can action="note.internal.write"><label className="instructor-note-field instructor-note-field--private" htmlFor="scorecard-internal-note">
-            <span><LockKeyhole size={13} />Internal – instructor only</span><small>Private to the instructor team. Not shared with the learner or parent.</small>
+            <span><LockKeyhole size={13} />Internal only</span><small>Private to the instructor team. Not shared with the learner or parent.</small>
             <textarea id="scorecard-internal-note" value={internalNote} onChange={(event) => setInternalNote(event.target.value)} rows={3} maxLength={700} placeholder="Add private coaching context or follow-up…" />
           </label></Can>
         </section>

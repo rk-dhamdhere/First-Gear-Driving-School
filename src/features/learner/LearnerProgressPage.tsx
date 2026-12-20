@@ -227,7 +227,7 @@ export default function LearnerProgressPage() {
     <main className="learner-progress-page">
       <header className="learner-progress-heading">
         <div>
-          <p>YOUR LEARNING JOURNEY</p>
+          <p>YOUR PROGRESS</p>
           <h1>Progress</h1>
           <span>{packageInfo?.name ?? 'Your course'} · lessons, learner licence, and feedback</span>
         </div>
@@ -235,21 +235,12 @@ export default function LearnerProgressPage() {
       </header>
 
       <section aria-label="Lessons remaining" className="learner-progress-quota-card">
-        <div
-          aria-label={quota === null ? 'Flexible lesson plan' : `${lessonsRemaining} of ${quota} lessons remaining`}
-          className="learner-progress-ring"
-          role="img"
-          style={{ '--learner-progress-angle': `${ringProgress * 3.6}deg` } as React.CSSProperties}
-        >
-          <div><strong>{lessonsRemaining ?? '—'}</strong><span>left</span></div>
-        </div>
         <div className="learner-progress-quota-copy">
           <p>LESSONS REMAINING</p>
           <h2>{lessonsRemaining === null ? 'Flexible lesson plan' : `${lessonsRemaining} of ${quota} lessons left`}</h2>
           <span>{quotaUsage.completedLessons} completed{quotaUsage.policyDeductions ? ` · ${quotaUsage.policyDeductions} policy deduction${quotaUsage.policyDeductions === 1 ? '' : 's'}` : ''}</span>
           <div className="learner-progress-track" role="progressbar" aria-label="Lessons remaining" aria-valuenow={ringProgress} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${ringProgress}%` }} /></div>
         </div>
-        <BookOpenCheck className="learner-progress-quota-icon" size={20} />
       </section>
 
       <section aria-label="Learner licence validity countdown" className={`learner-progress-ll-card learner-progress-ll-card--${llState.toLowerCase().replace(/\s/g, '-')}`}>

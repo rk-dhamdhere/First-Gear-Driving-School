@@ -1,5 +1,6 @@
 import { ArrowRight, BookOpen } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { site } from '@/content/site'
 
 interface PublicPageStubProps {
   title: string
@@ -10,7 +11,7 @@ interface PublicPageStubProps {
 export function PublicPageStub({
   title,
   description,
-  eyebrow = 'FirstGear · Your journey',
+  eyebrow = site.pages.stubEyebrow,
 }: PublicPageStubProps) {
   return (
     <section className="public-container public-page-stub">
@@ -20,10 +21,10 @@ export function PublicPageStub({
       <div className="public-stub-panel">
         <div className="public-stub-icon"><BookOpen aria-hidden="true" /></div>
         <div>
-          <h2>More details are on the way.</h2>
-          <p>We&apos;re putting together clear, helpful information for your next step with FirstGear.</p>
+          <h2>{site.pages.stubTitle}</h2>
+          <p>{site.pages.stubDescription}</p>
           <Link className="public-text-link" to="/contact">
-            Get in touch <ArrowRight aria-hidden="true" className="size-4" />
+            {site.pages.contactAction} <ArrowRight aria-hidden="true" className="size-4" />
           </Link>
         </div>
       </div>

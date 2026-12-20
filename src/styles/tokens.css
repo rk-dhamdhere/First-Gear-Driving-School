@@ -511,7 +511,7 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  background: linear-gradient(105deg, var(--promo-red), var(--promo-orange));
+  background: linear-gradient(105deg, #a52e24, #914800);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 82%, 0.25rem 72%, 0 62%, 0.25rem 52%, 0 42%, 0.25rem 32%, 0 22%);
   padding: 0.45rem 0.75rem 0.45rem 0.9rem;
   color: white;
@@ -738,8 +738,66 @@
   *::before,
   *::after {
     scroll-behavior: auto !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
+    scroll-snap-type: none !important;
+    animation: none !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+:root {
+  --w1-ink: #18181a;
+  --w1-ink-2: #55555a;
+  --w1-ink-3: #8a8a8f;
+  --w1-line: #e3e1da;
+  --w1-canvas: #f3f2ee;
+  --w1-surface: #ffffff;
+  --w1-accent-yellow: #ffdd00;
+  --w1-success: #1e7a4c;
+  --w1-warning: #b26a00;
+  --w1-danger: #c62828;
+  --w1-info: #1f5fbf;
+
+  --w1-font-family: "Overpass", sans-serif;
+  --w1-font-weight-regular: 400;
+  --w1-font-weight-bold: 700;
+  --w1-font-size-12: 12px;
+  --w1-font-size-13: 13px;
+  --w1-font-size-14: 14px;
+  --w1-font-size-16: 16px;
+  --w1-font-size-18: 18px;
+  --w1-font-size-24: 24px;
+  --w1-font-size-32: 32px;
+  --w1-font-size-48: 48px;
+  --w1-font-size-64: 64px;
+
+  --w1-radius-control: 8px;
+  --w1-radius-panel: 12px;
+  --w1-radius-none: 0;
+  --w1-space-4: 4px;
+  --w1-space-8: 8px;
+  --w1-space-12: 12px;
+  --w1-space-16: 16px;
+  --w1-space-24: 24px;
+  --w1-space-32: 32px;
+  --w1-space-48: 48px;
+  --w1-space-72: 72px;
+  --w1-space-112: 112px;
+
+  --w1-shadow-none: none;
+  --w1-shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.08);
+  --w1-shadow-drawer: 0 8px 24px rgba(0, 0, 0, 0.08);
+  --w1-duration-color: 120ms;
+  --w1-duration-home-reveal: 600ms;
+  --w1-ease-home-reveal: ease-out;
+  --w1-control-height-erp: 36px;
+  --w1-control-height-public: 44px;
+
+  --w1-public-container: 1200px;
+  --w1-public-columns: 12;
+  --w1-public-gutter: 24px;
+  --w1-public-section-padding: 112px;
+  --w1-erp-sidebar: 232px;
+  --w1-erp-topbar: 56px;
+  --w1-erp-content-padding: 24px;
+  --w1-erp-content-max: 1440px;
 }

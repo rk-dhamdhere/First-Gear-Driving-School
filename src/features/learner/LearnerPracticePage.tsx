@@ -12,7 +12,6 @@ import {
   Clock3,
   RotateCcw,
   ShieldCheck,
-  Sparkles,
   X,
 } from 'lucide-react'
 import { api } from '@/lib/api'
@@ -69,7 +68,7 @@ const simulatorTimes = ['06:30', '08:00', '10:00', '13:00', '15:00', '17:00']
 const quizSets: Record<QuizCategory, { title: string; subtitle: string; questions: PracticeQuestion[] }> = {
   signs: {
     title: 'Road signs',
-    subtitle: 'Read the sign, choose the safe response.',
+    subtitle: 'Practise common road signs and their meanings.',
     questions: [
       {
         prompt: 'What should you do at this STOP sign?',
@@ -119,7 +118,7 @@ const quizSets: Record<QuizCategory, { title: string; subtitle: string; question
   },
   rules: {
     title: 'Traffic rules',
-    subtitle: 'Practise calm, predictable choices on the road.',
+    subtitle: 'Choose a safe response to traffic situations.',
     questions: [
       {
         prompt: 'A pedestrian is waiting at a marked crossing. What is the safe response?',
@@ -425,8 +424,7 @@ export default function LearnerPracticePage() {
   return (
     <main className="learner-practice-page">
       <header className="learner-practice-heading">
-        <div><p>LEARN A LITTLE EVERY DAY</p><h1>Practice</h1><span>Build road confidence one question at a time.</span></div>
-        <span className="learner-practice-streak"><Sparkles size={15} />Keep going</span>
+        <div><p>ROAD SIGNS AND RULES</p><h1>Practice</h1><span>Answer one question at a time.</span></div>
       </header>
       {conflict && <ConflictBanner actionLabel="Dismiss" description={conflict.description} onAction={() => setConflict(null)} title={conflict.title} />}
 
@@ -441,14 +439,14 @@ export default function LearnerPracticePage() {
         <section aria-label="Road safety quiz" className="learner-practice-quiz-panel" role="tabpanel">
           {!activeQuiz && (
             <>
-              <div className="learner-practice-panel-intro"><span><Award size={18} /></span><div><h2>Choose your practice</h2><p>Quick visual lessons with explanations after every answer.</p></div></div>
+              <div className="learner-practice-panel-intro"><span><Award size={18} /></span><div><h2>Choose your practice</h2><p>Short questions with an explanation after each answer.</p></div></div>
               <div className="learner-practice-category-list">
                 {(Object.keys(quizSets) as QuizCategory[]).map((quizCategory) => {
                   const quiz = quizSets[quizCategory]
                   return (
                     <button className={`learner-practice-category learner-practice-category--${quizCategory}`} key={quizCategory} onClick={() => startQuiz(quizCategory)} type="button">
                       <span className="learner-practice-category-art"><AnswerIllustration visual={quizCategory === 'signs' ? 'give-way' : 'crosswalk'} /></span>
-                      <span><strong>{quiz.title}</strong><small>{quiz.questions.length} questions · about 2 minutes</small><em>{quiz.subtitle}</em></span>
+                      <span><strong>{quiz.title}</strong><small>{quiz.questions.length} questions</small><em>{quiz.subtitle}</em></span>
                       <ChevronRight size={18} />
                     </button>
                   )
@@ -512,14 +510,14 @@ export default function LearnerPracticePage() {
             </div>
           )}
 
-          <section aria-label="Quiz score history" className="learner-practice-history">
+          {!activeQuiz && <section aria-label="Quiz score history" className="learner-practice-history">
             <header><div><h2>Score history</h2><p>Your recent practice attempts.</p></div><span>{learnerAttempts.length}</span></header>
             {learnerAttempts.length ? (
               <ul>{learnerAttempts.slice(0, 5).map((attempt) => (
                 <li key={attempt.id}><span className="learner-practice-history-icon"><Award size={15} /></span><span><strong>{attempt.title}</strong><small>{formatAttemptDate(attempt.completedAt)}</small></span><b>{attempt.score}/{attempt.total}</b></li>
               ))}</ul>
             ) : <p className="learner-practice-history-empty">Finish a quiz to start your score history.</p>}
-          </section>
+          </section>}
         </section>
       ) : (
         <section aria-label="Simulator sessions" className="learner-practice-simulator-panel" role="tabpanel">
