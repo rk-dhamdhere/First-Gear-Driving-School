@@ -1,0 +1,916 @@
+.role-shell {
+  --role-canvas: #f3f2ee;
+  --role-paper: #fff;
+  --role-ink: #18181a;
+  --role-text: #33353a;
+  --role-muted: #66676c;
+  --role-line: #e5e3de;
+  --role-highlight: #ffd400;
+  --role-highlight-soft: #fff6c9;
+  --role-mint: #e6f7f1;
+  --role-mint-line: #c6eadc;
+  --role-success: #247449;
+  --background: var(--role-canvas);
+  --foreground: var(--role-ink);
+  --card: var(--role-paper);
+  --card-foreground: var(--role-ink);
+  --primary: var(--role-ink);
+  --primary-hover: #33353a;
+  --primary-active: #4a4b4e;
+  --primary-foreground: #fff;
+  --accent: rgb(255 212 0 / 0.18);
+  --accent-foreground: var(--role-ink);
+  --border: var(--role-line);
+  --ring: var(--role-ink);
+  --amber: var(--role-highlight);
+  --amber-hover: #f2c700;
+  --amber-pressed: #e6bd00;
+  --radius-card-token: 1.5rem;
+  color: var(--role-ink);
+  background: var(--role-canvas);
+  font-family: var(--font-family-body);
+}
+
+.role-shell--desktop {
+  background: var(--role-canvas);
+}
+
+.role-sidebar,
+.role-topbar {
+  border-color: var(--role-line);
+  background: var(--role-paper);
+}
+
+.role-sidebar {
+  padding: 1.25rem 1rem;
+}
+
+.role-brand-mark,
+.role-brand > span {
+  border-radius: 0.75rem;
+  background: var(--role-ink);
+  color: #fff;
+}
+
+.role-brand strong {
+  color: var(--role-ink);
+  font-weight: 750;
+  letter-spacing: -0.035em;
+}
+
+.role-sidebar-label,
+.role-eyebrow,
+.role-page-eyebrow {
+  color: var(--role-muted);
+}
+
+.role-nav-link {
+  min-height: 2.75rem;
+  border-radius: 0.75rem;
+  color: #5c5e62;
+}
+
+.role-nav-link:hover {
+  background: #f6f5f2;
+  color: var(--role-ink);
+}
+
+.role-nav-link.is-active,
+.role-compact-nav-link.is-active {
+  border-color: var(--role-highlight);
+  color: var(--role-ink);
+  background: var(--role-highlight);
+}
+
+.role-sidebar-footer,
+.role-topbar {
+  border-color: var(--role-line);
+}
+
+.role-topbar {
+  min-height: 4.25rem;
+  color: var(--role-ink);
+  box-shadow: 0 1px 0 rgb(24 24 26 / 0.02);
+}
+
+.role-topbar-title > svg,
+.role-breadcrumb {
+  color: var(--role-muted);
+}
+
+.role-topbar-title strong {
+  color: var(--role-ink);
+  font-weight: 700;
+}
+
+.role-notification-button {
+  border-radius: 0.75rem;
+  color: var(--role-ink);
+}
+
+.role-notification-button > span {
+  border-color: #fff;
+  background: var(--role-ink);
+}
+
+.role-profile {
+  border-color: var(--role-line);
+}
+
+.role-profile > span {
+  color: var(--role-ink);
+  background: var(--role-canvas);
+}
+
+.role-profile small {
+  color: var(--role-muted);
+}
+
+.role-main {
+  min-width: 0;
+  background: var(--role-canvas);
+}
+
+.role-page {
+  color: var(--role-text);
+}
+
+.role-shell :is(h1, h2, h3, h4) {
+  color: var(--role-ink);
+  font-family: var(--font-family-display);
+  letter-spacing: -0.035em;
+}
+
+.role-shell :is(input, select, textarea) {
+  border-color: var(--role-line);
+  border-radius: 0.65rem;
+  color: var(--role-ink);
+  background-color: #fff;
+  font-family: var(--font-family-body);
+}
+
+.role-shell :is(input, select, textarea):focus-visible {
+  border-color: #96918a;
+  outline: 2px solid rgb(24 24 26 / 0.12);
+  outline-offset: 1px;
+}
+
+.role-shell .role-main :is([class*="-card"], [class*="-panel"]):not([class*="live-map"]):not([class*="notification"]):not([class*="alert"]) {
+  border-color: var(--role-line);
+  border-radius: 1.25rem;
+  background-color: var(--role-paper);
+  color: var(--role-text);
+  box-shadow: 0 3px 14px rgb(24 24 26 / 0.035);
+}
+
+.role-shell .role-main :is([class*="-card"], [class*="-panel"]):not([class*="live-map"]):not([class*="notification"]):not([class*="alert"]) :is(h1, h2, h3, h4, strong) {
+  color: var(--role-ink);
+}
+
+.role-shell .role-main :is([class*="-eyebrow"], [class*="-section-label"], [class*="-overline"]) {
+  color: var(--role-muted);
+  letter-spacing: 0.12em;
+}
+
+.role-shell .role-main :is(button[class*="primary"], button[class*="submit"], button[class*="save"], button[class*="confirm"]) {
+  border-color: var(--role-ink);
+  border-radius: 0.75rem;
+  color: #fff;
+  background: var(--role-ink);
+  box-shadow: none;
+}
+
+.role-shell .role-main :is(button[class*="primary"], button[class*="submit"], button[class*="save"], button[class*="confirm"]):hover:not(:disabled) {
+  border-color: #33353a;
+  background: #33353a;
+}
+
+.role-shell .role-main button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.role-shell .role-main :is(button[class*="secondary"], button[class*="cancel"], button[class*="back"], button[class*="icon"]) {
+  border-color: var(--role-line);
+  border-radius: 0.7rem;
+  color: var(--role-ink);
+  background: #fff;
+}
+
+.role-shell .role-main :is(button[class*="secondary"], button[class*="cancel"], button[class*="back"], button[class*="icon"]):hover:not(:disabled) {
+  background: #f7f6f3;
+}
+
+.role-shell .role-main :is(button[aria-pressed="true"], button[aria-selected="true"], [aria-checked="true"], .is-selected, .is-active, .is-current) {
+  --role-selection-background: var(--role-highlight-soft);
+}
+
+.role-shell .role-main :is(button[aria-pressed="true"], button[aria-selected="true"], button.is-selected, button.is-active, button.is-current) {
+  border-color: var(--role-ink);
+  color: var(--role-ink);
+  background: var(--role-highlight);
+}
+
+.role-shell .role-main :is(.empty-state, [class*="-empty-state"]) {
+  border-color: var(--role-line);
+  border-radius: 1rem;
+  color: var(--role-muted);
+  background: #fff;
+}
+
+.role-shell .role-main :is(table, [role="table"]) {
+  color: var(--role-text);
+}
+
+.role-shell .role-main :is(th, [role="columnheader"]) {
+  color: #686a6d;
+  background: #f8f7f4;
+}
+
+.role-shell .role-main .inline-flex.items-center.rounded-full.ring-1 {
+  border-color: var(--role-line);
+  color: #505156;
+  background: #f0efeb;
+}
+
+.role-shell .role-main .inline-flex.items-center.rounded-full.ring-1.bg-amber-100 {
+  border-color: #e8dfb3;
+  color: #685717;
+  background: var(--role-highlight-soft);
+}
+
+.role-shell .role-main .inline-flex.items-center.rounded-full.ring-1.bg-blue-100 {
+  border-color: #dedbd4;
+  color: #505156;
+  background: #f4f3ef;
+}
+
+.role-shell .role-main .inline-flex.items-center.rounded-full.ring-1.bg-green-100 {
+  border-color: var(--role-mint-line);
+  color: #286347;
+  background: var(--role-mint);
+}
+
+.role-shell .role-main .inline-flex.items-center.rounded-full.ring-1.bg-red-100 {
+  border-color: #e5c7c3;
+  color: #8d3932;
+  background: #fbefed;
+}
+
+.role-shell .role-main :is(td, th) {
+  border-color: var(--role-line);
+}
+
+.role-shell .role-main :is(.permission-denied, .role-route-denied) {
+  background: var(--role-canvas);
+}
+
+.role-shell--mobile-app {
+  background: var(--role-canvas);
+}
+
+.role-shell--mobile-app .role-workspace {
+  border-color: var(--role-line);
+  background: var(--role-canvas);
+}
+
+.role-shell--mobile-app .role-topbar {
+  border-color: var(--role-line);
+  background: rgb(255 255 255 / 0.96);
+}
+
+.role-shell--mobile-app .role-mobile-role {
+  color: var(--role-muted);
+}
+
+.role-bottom-tabs {
+  min-height: 4.6rem;
+  border-color: var(--role-line);
+  background: rgb(255 255 255 / 0.97);
+}
+
+.role-bottom-tab {
+  min-height: 3.5rem;
+  color: #686a6d;
+}
+
+.role-bottom-tab.is-active {
+  color: var(--role-ink);
+  border-radius: 0.75rem;
+  background: var(--role-highlight);
+}
+
+.role-bottom-tab.is-active > svg {
+  color: var(--role-ink);
+}
+
+.adult-learner-consent,
+.learner-consent-banner {
+  border-color: var(--role-mint-line);
+  color: #285d46;
+  background: var(--role-mint);
+}
+
+.learner-consent-banner button {
+  border-radius: 999px;
+  color: #fff;
+  background: var(--role-ink);
+}
+
+.enquiry-page,
+.officer-calendar-page,
+.learners-page,
+.officer-payments-page,
+.officer-rto-page,
+.officer-fleet-page,
+.owner-overview-page,
+.owner-vehicles-page,
+.owner-payroll-page,
+.owner-audit-page,
+.instructor-today-page,
+.instructor-pretrip-page,
+.instructor-scorecard-page,
+.learner-book-page,
+.learner-progress-page,
+.learner-onboarding-page,
+.learner-portal-page,
+.learner-payments-page,
+.learner-practice-page {
+  color: var(--role-text);
+  background: var(--role-canvas);
+}
+
+.enquiry-heading h1,
+.officer-calendar-heading h1,
+.learners-page-heading h1,
+.payments-heading h1,
+.rto-page-heading h1,
+.fleet-heading h1,
+.owner-overview-heading h1,
+.owner-vehicles-heading h1,
+.owner-payroll-heading h1,
+.owner-audit-heading h1 {
+  color: var(--role-ink);
+  font-weight: 700;
+}
+
+.enquiry-heading > div > p:last-child,
+.officer-calendar-heading p:not(.officer-calendar-eyebrow),
+.owner-overview-heading > div:first-child > p:last-child,
+.owner-vehicles-heading > div:first-child > p:last-child {
+  color: var(--role-muted);
+}
+
+.enquiry-primary-button,
+.calendar-primary-button,
+.learner-onboarding-submit,
+.learner-book-primary-button,
+.learner-book-confirm-button,
+.learner-payment-primary-button,
+.instructor-session-start,
+.instructor-session-end,
+.instructor-scorecard-submit,
+.instructor-pretrip-submit,
+.owner-export-button--primary,
+.owner-audit-export,
+.payments-primary-button {
+  min-height: 2.75rem;
+  border: 1px solid var(--role-ink);
+  border-radius: 0.75rem;
+  color: #fff;
+  background: var(--role-ink);
+  box-shadow: none;
+}
+
+.enquiry-primary-button:hover,
+.calendar-primary-button:hover,
+.instructor-scorecard-submit:hover:not(:disabled),
+.instructor-pretrip-submit:hover:not(:disabled) {
+  background: #33353a;
+}
+
+.calendar-danger-button,
+.instructor-session-end {
+  border-color: #18181a;
+  color: #fff;
+  background: #18181a;
+}
+
+.enquiry-secondary-button,
+.calendar-secondary-button,
+.owner-export-button {
+  border-color: var(--role-line);
+  border-radius: 0.75rem;
+  color: var(--role-ink);
+  background: #fff;
+}
+
+.enquiry-search,
+.enquiry-filters select,
+.enquiry-archive-toggle,
+.calendar-toolbar,
+.calendar-filter-bar,
+.calendar-mini-month,
+.owner-filter-bar,
+.owner-period-control,
+.owner-date-range,
+.learners-search,
+.learners-filter-bar {
+  border-color: var(--role-line);
+  border-radius: 0.85rem;
+  color: var(--role-text);
+  background: #fff;
+}
+
+.enquiry-column {
+  border-color: var(--role-line);
+  border-radius: 1rem;
+  background: #eae9e5;
+}
+
+.enquiry-column--archive {
+  background: #e7e5e0;
+}
+
+.enquiry-column-header h2 {
+  color: var(--role-ink);
+}
+
+.enquiry-card {
+  border-color: var(--role-line);
+  border-radius: 0.9rem;
+  background: #fff;
+  box-shadow: 0 2px 8px rgb(24 24 26 / 0.04);
+}
+
+.enquiry-card:hover {
+  border-color: #c8c4ba;
+}
+
+.enquiry-card h3,
+.enquiry-card-identity h3 {
+  color: var(--role-ink);
+}
+
+.enquiry-card-tags :is(.enquiry-vehicle-tag, .enquiry-ll-tag) {
+  border-color: var(--role-line);
+  color: #45474b;
+  background: #f6f5f2;
+}
+
+.enquiry-card-tags .enquiry-paused-tag {
+  border-color: var(--role-mint-line);
+  color: #2a694b;
+  background: var(--role-mint);
+}
+
+.enquiry-card-footer,
+.enquiry-card-details,
+.enquiry-close-reason {
+  border-color: var(--role-line);
+  color: var(--role-muted);
+}
+
+.enquiry-archive-toggle.is-active {
+  border-color: #18181a;
+  color: var(--role-ink);
+  background: var(--role-highlight);
+}
+
+.calendar-workspace,
+.calendar-waitlist-alert,
+.calendar-conflict,
+.calendar-alternatives,
+.calendar-dialog,
+.calendar-drawer {
+  border-color: var(--role-line);
+}
+
+.calendar-waitlist-alert {
+  border-radius: 1rem;
+  background: #fff;
+}
+
+.calendar-waitlist-icon,
+.calendar-waitlist-match button {
+  border-color: var(--role-line);
+  color: var(--role-ink);
+  background: #f7f6f3;
+}
+
+.calendar-view-switch {
+  border-color: var(--role-line);
+  background: #f4f3ef;
+}
+
+.calendar-view-switch button {
+  min-height: 2.75rem;
+  color: #626469;
+}
+
+.calendar-view-switch button.is-active {
+  border-color: var(--role-ink);
+  color: var(--role-ink);
+  background: var(--role-highlight);
+  box-shadow: none;
+}
+
+.calendar-view-switch button span,
+.calendar-filter-count,
+.enquiry-column-header > span,
+.enquiry-archive-toggle span {
+  color: var(--role-ink);
+  background: #f0efeb;
+}
+
+.officer-calendar-main .fc {
+  --fc-border-color: #e5e3de;
+  --fc-page-bg-color: #fff;
+  --fc-neutral-bg-color: #f7f6f3;
+  --fc-today-bg-color: rgb(255 212 0 / 0.13);
+}
+
+.officer-calendar-main .fc .fc-scrollgrid,
+.officer-calendar-main .fc .fc-timegrid-slot,
+.officer-calendar-main .fc .fc-col-header-cell {
+  border-color: var(--role-line);
+}
+
+.officer-calendar-main .fc .fc-col-header-cell {
+  background: #faf9f7;
+}
+
+.officer-calendar-main .fc .fc-bg-event.calendar-event--free {
+  background: #eef7f1;
+}
+
+.officer-calendar-main .fc .fc-event.calendar-event--home,
+.officer-calendar-main .fc .fc-event.calendar-event--school {
+  border-color: #bddfcd;
+  color: #1e3427;
+  background: #dff1e7;
+}
+
+.officer-calendar-main .fc .fc-event.calendar-event--buffer {
+  border-color: #e5e3de;
+  color: #77766f;
+  background: repeating-linear-gradient(135deg, #f8f7f4 0 5px, #eeede8 5px 7px);
+}
+
+.officer-calendar-main .fc .fc-event.calendar-event--rto {
+  border-color: #c6c1b4;
+  color: #18181a;
+  background: repeating-linear-gradient(135deg, #fff4bf 0 5px, #f4e7a5 5px 7px);
+}
+
+.officer-calendar-main .fc .fc-event.calendar-event--maintenance {
+  border-color: #d8d6cf;
+  color: #66655f;
+  background: repeating-linear-gradient(135deg, #efeee9 0 6px, #e5e3dc 6px 8px);
+}
+
+.officer-calendar-main .fc .fc-bg-event.calendar-event--simulator-available {
+  background: #e6f7f1;
+}
+
+.officer-calendar-main .fc .fc-event.calendar-event--simulator-booked,
+.officer-calendar-main .fc .fc-event.calendar-event--simulator-attended {
+  border-color: var(--role-mint-line);
+  color: #1f503a;
+  background: #dff1e7;
+}
+
+.officer-calendar-main .fc .fc-event.calendar-event--simulator-missed {
+  border-color: #dedbd4;
+  color: #5a5550;
+  background: #f0efeb;
+}
+
+.lesson-status-badge--booked {
+  border-color: #dedbd4;
+  color: #4b4c4e;
+  background: #f4f3ef;
+}
+
+.lesson-status-badge--in_progress,
+.lesson-status-badge--completed {
+  border-color: var(--role-mint-line);
+  color: #236a46;
+  background: var(--role-mint);
+}
+
+.lesson-status-badge--cancelled {
+  border-color: #e2dfd8;
+  color: #66635e;
+  background: #f4f3ef;
+}
+
+.lesson-status-badge--no_show {
+  border-color: #e5c7c3;
+  color: #8d3932;
+  background: #fbefed;
+}
+
+.role-shell .notification-panel .notification-tabs button.is-active {
+  border-color: var(--role-ink);
+  color: var(--role-ink);
+  background: var(--role-highlight);
+}
+
+.role-shell .notification-panel .notification-tabs button.is-active > span {
+  color: var(--role-ink);
+}
+
+.learner-progress-ring {
+  background: conic-gradient(var(--role-ink) var(--learner-progress-angle), #e9e7e1 0deg);
+}
+
+.learner-progress-ring > div {
+  background: #fff;
+}
+
+.learner-progress-ll-icon,
+.learner-progress-readiness-icon,
+.learner-book-course > span,
+.learner-onboarding-document > header > span,
+.instructor-scorecard-avatar,
+.instructor-shift-icon,
+.instructor-proof-icon {
+  color: var(--role-ink);
+  background: #f4f3ef;
+}
+
+.learner-progress-state-chip,
+.learner-progress-readiness-badge,
+.learner-book-feedback--success,
+.learner-book-quota,
+.learner-onboarding-success,
+.learner-portal-privacy,
+.instructor-private-actions > span,
+.instructor-scorecard-toast {
+  border-color: var(--role-mint-line);
+  color: #286347;
+  background: var(--role-mint);
+}
+
+.learner-progress-state-chip--waiting,
+.learner-progress-state-chip--expiring-soon {
+  border-color: #e8dfb3;
+  color: #685717;
+  background: #fff8d8;
+}
+
+.learner-progress-state-chip--expired {
+  border-color: #e5c7c3;
+  color: #8d3932;
+  background: #fbefed;
+}
+
+.learner-progress-readiness-badge.is-incomplete,
+.learner-book-feedback--warning {
+  border-color: #e8dfb3;
+  color: #685717;
+  background: #fff8d8;
+}
+
+.enrolment-package-card.is-selected {
+  border-color: var(--role-ink);
+  background: var(--role-highlight-soft);
+  box-shadow: inset 0 0 0 1px var(--role-ink);
+}
+
+.enrolment-package-radio {
+  border-color: #bcb9b1;
+  background: #fff;
+}
+
+.enrolment-package-card.is-selected .enrolment-package-radio {
+  border-color: var(--role-ink);
+  background: var(--role-highlight);
+  box-shadow: inset 0 0 0 4px #fff;
+}
+
+.learner-book-day.is-selected,
+.learner-book-slot.is-selected,
+.learner-book-pickup-option.is-selected,
+.learner-practice-answer.is-selected,
+.learner-onboarding-stepper li.is-current > span,
+.learner-onboarding-stepper li.is-complete > span {
+  border-color: var(--role-ink);
+  color: var(--role-ink);
+  background: var(--role-highlight);
+}
+
+.learner-onboarding-picker--camera,
+.learner-onboarding-submit,
+.learner-book-recurring-action,
+.learner-book-confirm-action,
+.learner-payment-action,
+.learner-practice-primary-button {
+  border-color: var(--role-ink);
+  color: #fff;
+  background: var(--role-ink);
+}
+
+.learner-onboarding-document,
+.learner-onboarding-signature,
+.learner-onboarding-stepper li > span,
+.learner-onboarding-picker,
+.learner-onboarding-canvas-tools button {
+  border-color: var(--role-line);
+  border-radius: 0.85rem;
+  background: #fff;
+}
+
+.learner-onboarding-document.has-error {
+  border-color: #e5a69c;
+  background: #fff8f6;
+}
+
+.learner-onboarding-stepper li.is-current {
+  color: var(--role-ink);
+}
+
+.instructor-next-card {
+  border: 1px solid var(--role-line);
+  border-radius: 1rem;
+  color: var(--role-text);
+  background: #fff;
+  box-shadow: 0 3px 14px rgb(24 24 26 / 0.04);
+}
+
+.instructor-next-flag,
+.instructor-next-time,
+.instructor-next-details > div > strong,
+.instructor-next-details > div > span,
+.instructor-next-address {
+  color: var(--role-ink);
+}
+
+.instructor-next-address {
+  border-color: var(--role-line);
+}
+
+.instructor-date-button.is-selected {
+  border-color: var(--role-ink);
+  color: var(--role-ink);
+  background: var(--role-highlight);
+}
+
+.instructor-date-button.is-selected > strong,
+.instructor-date-button.is-today > span {
+  color: var(--role-ink);
+}
+
+.instructor-shift-pill {
+  border-color: var(--role-mint-line);
+  color: #286347;
+  background: var(--role-mint);
+}
+
+.instructor-lesson.is-next .instructor-lesson-card {
+  border-color: #d8d4c8;
+  box-shadow: 0 2px 8px rgb(24 24 26 / 0.05);
+}
+
+.instructor-skill-rating button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  color: #c8c5bd;
+}
+
+.instructor-skill-rating button.is-selected,
+.instructor-skill-rating button:hover {
+  color: var(--role-ink);
+  background: var(--role-highlight-soft);
+}
+
+.instructor-note-field {
+  border-color: var(--role-line);
+  border-radius: 0.85rem;
+  background: #fff;
+}
+
+.instructor-note-field--private {
+  border-color: #e4dfd4;
+  background: #f8f7f4;
+}
+
+.instructor-note-field--private > span {
+  color: #58554e;
+}
+
+.instructor-scorecard-submit,
+.instructor-pretrip-submit,
+.instructor-session-start,
+.instructor-session-end {
+  min-height: 44px;
+  border-radius: 0.75rem;
+}
+
+.instructor-session-clock i {
+  background: #2d8154;
+  box-shadow: 0 0 0 3px var(--role-mint);
+}
+
+.owner-overview-page .recharts-cartesian-grid line {
+  stroke: #e5e3de !important;
+}
+
+.owner-overview-page .recharts-cartesian-axis-tick text,
+.owner-overview-page .recharts-legend-item-text {
+  fill: #73747a !important;
+  color: #73747a !important;
+}
+
+.owner-overview-page .recharts-line path,
+.owner-overview-page .recharts-area path {
+  stroke: #18181a !important;
+}
+
+.owner-overview-page .recharts-bar-rectangle path {
+  fill: #18181a !important;
+}
+
+.owner-overview-page .recharts-pie-sector path:nth-child(4n + 1) {
+  fill: #18181a !important;
+}
+
+.owner-overview-page .recharts-pie-sector path:nth-child(4n + 2) {
+  fill: #ffd400 !important;
+}
+
+.owner-overview-page .recharts-pie-sector path:nth-child(4n + 3) {
+  fill: #73b394 !important;
+}
+
+.owner-overview-page .recharts-pie-sector path:nth-child(4n) {
+  fill: #aaa79e !important;
+}
+
+.owner-live-map-page :is(.live-map-alerts, .live-map-alert-card, .live-map-sos-panel, .live-map-vehicle-panel) {
+  border-color: #34363b;
+  color: #fff;
+  background: #18181a;
+}
+
+.owner-live-map-page :is(.live-map-alerts, .live-map-alert-card, .live-map-sos-panel, .live-map-vehicle-panel) :is(h2, h3, strong, p, span, small) {
+  color: inherit;
+}
+
+.owner-live-map-page .live-map-simulation-banner {
+  border-color: #34363b;
+  color: #f4f3ef;
+  background: #18181a;
+}
+
+.role-shell :is(.role-bottom-sheet, [class*="-bottom-sheet"], [class*="-sheet"]):not(.instructor-sos-sheet) {
+  border-color: var(--role-line);
+  border-radius: 1.25rem;
+}
+
+@media (max-width: 760px) {
+  .role-shell--mobile-app .role-bottom-tabs {
+    padding-bottom: max(0.45rem, env(safe-area-inset-bottom));
+  }
+
+  .role-shell--mobile-app .role-main button,
+  .role-shell--mobile-app .role-main a[role="button"] {
+    min-height: 44px;
+  }
+
+  .role-shell--mobile-app .role-bottom-tab {
+    min-height: 44px;
+  }
+
+  .role-shell--mobile-app .role-main :is(.instructor-quick-sheet, .learner-book-sheet, .learner-practice-sheet, .learner-progress-sheet, .learner-payment-sheet, [class*="-bottom-sheet"]) {
+    position: fixed;
+    z-index: 70;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    max-height: min(88dvh, 52rem);
+    overflow: auto;
+    border-radius: 1.35rem 1.35rem 0 0;
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    background: #fff;
+    box-shadow: 0 -12px 40px rgb(24 24 26 / 0.16);
+  }
+
+  .role-shell--mobile-app :is(.learner-profile-switcher, .role-topbar-actions) button,
+  .role-shell--mobile-app .role-topbar-actions select {
+    min-height: 44px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .role-shell--desktop {
+    grid-template-columns: 252px minmax(0, 1fr);
+  }
+
+  .role-main {
+    min-width: 0;
+    overflow-x: clip;
+  }
+}

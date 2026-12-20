@@ -25,7 +25,7 @@ The database branch now adds `includes_road_signs`, `includes_theory_classes`, `
 
 ### Refresher eligibility
 
-The learner/document schema has no verified driving-licence document type or explicit licence-holder eligibility indicator. Add a verified licence record/type and the fields/relationship required to check refresher eligibility at enrollment time. Until then, the API returns `503 REFRESHER_ELIGIBILITY_UNAVAILABLE`.
+The learner/document schema has no verified driving-licence document type or explicit licence-holder eligibility indicator. Add a verified licence record/type and the fields/relationship required to check refresher eligibility at enrollment time. Until then, staff check the licence before they enroll the learner.
 
 ### Enrollment concurrency
 
@@ -49,5 +49,36 @@ There is no enrollment-consent model or fields on `learner_documents`. Add a con
 - Add indexes for documents by learner and creation time, enrollments by learner/status/creation time, and lessons/simulator sessions by enrollment/status if query plans require them.
 - Keep document review state constraints consistent: pending rows have no reviewer timestamp/actor; reviewed rows have both. Define re-verification semantics before changing the status check.
 - Consider unique or partial constraints that prevent two active enrollments per learner.
+
+## Phase 5 scheduling database dependencies
+
+The Phase 5 application implementation currently reuses the existing `reservations`,
+`vehicles`, `instructors`, `simulators`, `lessons`, and `simulator_sessions` models.
+The PostgreSQL exclusion constraints on active vehicle, instructor, and simulator
+occupied ranges are already implemented and are required for concurrent booking safety.
+
+The following scheduling fields and entities are not present and must not be inferred
+from frontend state:
+
+- Instructor shift start/end times and shift-specific working intervals. The current
+  `instructors.shift_type` and `weekly_off_days` fields do not represent exact split
+  shift windows.
+- Instructor temporary availability/leave history with reason, approver, and effective
+  status. Temporary unavailability is currently represented as an
+  `INSTRUCTOR_OFF` reservation, which is usable for conflict prevention but does not
+  provide dedicated availability history.
+- Instructor vehicle eligibility, because the current schema has no instructor-to-vehicle
+  eligibility relation.
+- Instructor shift overlap/exclusion constraints and exact off-day authorization rules.
+- A persisted learner pickup/travel-feasibility approval field and officer approval
+  audit relation for home-pickup bookings.
+- Configurable travel/turnaround buffer policy columns or a server-owned policy entity.
+  Application configuration currently supplies defaults; database-owned policy snapshots
+  are required before production policy changes are made.
+
+Until dedicated shift and availability tables exist, exact shift windows, overlapping
+shift prevention, temporary availability history, and instructor eligibility cannot be
+claimed as fully enforced. The existing reservation exclusion constraints still block
+resource overlaps, but they do not add the missing business entities.
 
 This Phase 4 implementation did not create or modify database-owned models or migrations. The upstream commits integrated from GitHub already include migrations `0004_enrollment_extras.py` and `0006_merge_enrollment_extras_and_phase_4.py`; the former adds the four feature-flag snapshot columns described above.

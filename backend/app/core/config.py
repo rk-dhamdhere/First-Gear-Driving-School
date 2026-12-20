@@ -14,6 +14,13 @@ class Settings(BaseSettings):
     environment: str = "development"
     debug: bool = True
     database_url: str = Field(min_length=1)
+    school_timezone: str = "Asia/Kolkata"
+    school_open_time: str = "06:00"
+    school_close_time: str = "20:00"
+    default_travel_buffer_minutes: int = Field(default=15, ge=0)
+    default_turnaround_buffer_minutes: int = Field(default=15, ge=15, le=30)
+    slot_step_minutes: int = Field(default=15, ge=5)
+    simulator_session_minutes: int = Field(default=30, gt=0)
     cors_origins: list[str] = Field(
         default_factory=lambda: [
             "http://localhost:3000",
@@ -27,6 +34,8 @@ class Settings(BaseSettings):
     # Sent by n8n to FastAPI.
     n8n_service_api_key: str = Field(min_length=32)
     n8n_webhook_url: str = "http://n8n:5678/webhook/firstgear-events"
+    n8n_base_url: str | None = None
+    n8n_api_key: str | None = None
     # Test-mode secrets only; a webhook is refused while its secret is unset.
     razorpay_test_webhook_secret: str | None = None
     cashfree_test_client_secret: str | None = None

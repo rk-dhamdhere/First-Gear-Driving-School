@@ -280,3 +280,54 @@ def test_lesson_goes_from_code_to_scorecard_to_summary(
     assert "Good clutch control" in body and "nervous" not in body
     # A finished lesson cannot be cancelled.
     assert desk.act(booked, "cancel", reason="x").status_code == 409
+
+
+def test_learner_and_parent_never_get_the_internal_note(
+    desk: Desk, db: Session  # noqa: F811
+) -> None:
+    reservation = desk.direct(datetime.now(UTC) - timedelta(hours=1))
+    lesson = db.scalars(select(Lesson).where(Lesson.reservation_id == reservation)).one()
+    lesson.status = SessionStatus.COMPLETED
+    parent = add_user(db, UserRole.PARENT)
+    db.add(
+        ParentLearnerLink(
+            parent_user_id=parent.id,
+            learner_id=desk.learner.id,
+            consent_granted_by_learner=True,
+            consent_timestamp=datetime.now(UTC),
+        )
+    )
+    db.commit()
+    teacher = auth(db.get_one(User, desk.instructor.user_id))
+
+    saved = desk.api.post(
+        f"{API}/training/assessments",
+        json={
+            "lesson_id": str(lesson.id),
+            "skill_ratings": {"steering": 4},
+            "public_note": "Good turns",
+            "internal_note": "SECRET",
+        },
+        headers=teacher,
+    )
+
+    assert saved.status_code == 201, saved.text
+    report = {"skill_ratings": {"steering": 5}, "session_summary": "Good turns"}
+    updated = desk.api.patch(
+        f"{API}/bookings/{reservation}/session-report",
+        json=report | {"safety_concerns": "SECRET"},
+        headers=teacher,
+    )
+    assert "SECRET" in updated.json()["internal_note"]
+    learner_url = f"{API}/learners/{desk.learner.id}"
+    for user, path in (
+        (desk.user, f"{learner_url}/progress"),
+        (parent, f"{learner_url}/progress"),
+        (desk.user, f"{learner_url}/readiness"),
+        (desk.user, f"{learner_url}/training-history"),
+        (desk.user, f"{API}/training/assessments/{saved.json()['id']}"),
+        (desk.user, f"{API}/bookings/{reservation}/session-report"),
+    ):
+        answer = desk.api.get(path, headers=auth(user))
+        assert answer.status_code == 200, path
+        assert "Good turns" in answer.text and "SECRET" not in answer.text, path

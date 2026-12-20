@@ -1,0 +1,527 @@
+.learner-onboarding-page {
+  display: grid;
+  width: min(100%, 38rem);
+  gap: 1rem;
+  margin: 0 auto;
+  padding: 1.25rem 1rem 2rem;
+  color: #29382f;
+}
+
+.learner-onboarding-heading > p {
+  margin: 0 0 0.35rem;
+  color: #568064;
+  font-size: 0.59rem;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+}
+
+.learner-onboarding-heading h1 {
+  margin: 0;
+  font-size: clamp(1.65rem, 6vw, 2.15rem);
+  font-weight: 820;
+  letter-spacing: -0.06em;
+}
+
+.learner-onboarding-heading > span {
+  display: block;
+  margin-top: 0.4rem;
+  color: #7a867f;
+  font-size: 0.73rem;
+  line-height: 1.5;
+}
+
+.learner-onboarding-stepper {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.learner-onboarding-stepper li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  color: #98a19b;
+  font-size: 0.58rem;
+}
+
+.learner-onboarding-stepper li:not(:last-child)::after {
+  position: absolute;
+  top: 0.9rem;
+  left: calc(50% + 1.1rem);
+  width: calc(100% - 2.2rem);
+  height: 1px;
+  background: #dce5de;
+  content: '';
+}
+
+.learner-onboarding-stepper li > span {
+  z-index: 1;
+  display: grid;
+  width: 1.85rem;
+  height: 1.85rem;
+  place-items: center;
+  border: 1px solid #dfe6e0;
+  border-radius: 50%;
+  color: #828e85;
+  background: #f7f8f8;
+  font-size: 0.68rem;
+  font-weight: 750;
+}
+
+.learner-onboarding-stepper li.is-current {
+  color: #315d43;
+  font-weight: 750;
+}
+
+.learner-onboarding-stepper li.is-current > span,
+.learner-onboarding-stepper li.is-complete > span {
+  border-color: #3b7850;
+  color: #fff;
+  background: #3b7850;
+}
+
+.learner-onboarding-stepper li.is-complete::after {
+  background: #6b9b76;
+}
+
+.learner-onboarding-stepper small {
+  font-size: 0.59rem;
+}
+
+.learner-onboarding-card {
+  display: grid;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid #e2e9e4;
+  border-radius: 0.9rem;
+  background: #fff;
+  box-shadow: 0 4px 14px #1c302408;
+}
+
+.learner-onboarding-step-heading > span {
+  color: #66836f;
+  font-size: 0.55rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.learner-onboarding-step-heading h2 {
+  margin: 0.3rem 0 0;
+  font-size: 1.05rem;
+  font-weight: 780;
+  letter-spacing: -0.025em;
+}
+
+.learner-onboarding-step-heading p {
+  margin: 0.35rem 0 0;
+  color: #7c8880;
+  font-size: 0.66rem;
+  line-height: 1.5;
+}
+
+.learner-onboarding-documents {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.learner-onboarding-document {
+  min-width: 0;
+  padding: 0.8rem;
+  border: 1px solid #e5ebe6;
+  border-radius: 0.7rem;
+  background: #fcfdfc;
+}
+
+.learner-onboarding-document.has-error {
+  border-color: #e5a69c;
+  background: #fffaf9;
+}
+
+.learner-onboarding-document > header {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+.learner-onboarding-document > header > span {
+  display: grid;
+  width: 1.9rem;
+  height: 1.9rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 0.55rem;
+  color: #3e7650;
+  background: #edf5ef;
+}
+
+.learner-onboarding-document h3 {
+  margin: 0;
+  font-size: 0.72rem;
+}
+
+.learner-onboarding-document > header p {
+  margin: 0.2rem 0 0;
+  color: #818d85;
+  font-size: 0.6rem;
+  line-height: 1.45;
+}
+
+.learner-onboarding-file-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.7rem;
+}
+
+.learner-onboarding-picker,
+.learner-onboarding-canvas-tools button {
+  display: inline-flex;
+  min-height: 2rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid #dce6de;
+  border-radius: 0.5rem;
+  color: #42644b;
+  background: #fff;
+  font: inherit;
+  font-size: 0.61rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.learner-onboarding-picker--camera {
+  border-color: #3b7850;
+  color: #fff;
+  background: #3b7850;
+}
+
+.learner-onboarding-picker input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.learner-onboarding-picker:focus-within {
+  outline: 3px solid #3b785033;
+  outline-offset: 2px;
+}
+
+.learner-onboarding-file-hint {
+  display: block;
+  margin-top: 0.55rem;
+  color: #8a958e;
+  font-size: 0.56rem;
+}
+
+.learner-onboarding-field-error {
+  margin: 0.5rem 0 0;
+  color: #a23830;
+  font-size: 0.62rem;
+  line-height: 1.45;
+}
+
+.learner-onboarding-preview {
+  display: grid;
+  grid-template-columns: 3.2rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.65rem;
+}
+
+.learner-onboarding-preview img,
+.learner-onboarding-file-icon {
+  display: grid;
+  width: 3.2rem;
+  height: 3.2rem;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid #e4e9e5;
+  border-radius: 0.45rem;
+  color: #548064;
+  background: #eff5f0;
+  object-fit: cover;
+}
+
+.learner-onboarding-file-icon {
+  align-content: center;
+  gap: 0.2rem;
+  font-size: 0.43rem;
+}
+
+.learner-onboarding-preview > strong {
+  overflow: hidden;
+  color: #4a5e50;
+  font-size: 0.58rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.learner-onboarding-preview > button {
+  border: 0;
+  color: #9c4a40;
+  background: transparent;
+  font: inherit;
+  font-size: 0.57rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.learner-onboarding-signature-wrap {
+  overflow: hidden;
+  border: 1px solid #dce6de;
+  border-radius: 0.7rem;
+  background: #fff;
+}
+
+.learner-onboarding-canvas-tools {
+  display: flex;
+  min-height: 2.7rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.4rem 0.6rem;
+  border-bottom: 1px solid #e9eeea;
+}
+
+.learner-onboarding-canvas-tools > span {
+  overflow: hidden;
+  color: #5d6e62;
+  font-size: 0.6rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.learner-onboarding-canvas-tools > div {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 0.35rem;
+}
+
+.learner-onboarding-canvas-tools button {
+  min-height: 1.8rem;
+  padding: 0.3rem 0.45rem;
+  font-size: 0.55rem;
+}
+
+.learner-onboarding-canvas-tools button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.learner-onboarding-signature-canvas {
+  display: block;
+  width: 100%;
+  height: 10rem;
+  background:
+    linear-gradient(#fff, #fff) padding-box,
+    repeating-linear-gradient(to bottom, transparent 0 2.45rem, #eff2ef 2.45rem 2.5rem);
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.learner-onboarding-signature-wrap > small {
+  display: block;
+  padding: 0.55rem 0.7rem;
+  border-top: 1px solid #edf0ed;
+  color: #879189;
+  font-size: 0.55rem;
+}
+
+.learner-onboarding-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  color: #586b5d;
+  font-size: 0.63rem;
+  line-height: 1.5;
+}
+
+.learner-onboarding-consent input {
+  width: 1rem;
+  height: 1rem;
+  flex: 0 0 auto;
+  margin: 0.05rem 0 0;
+  accent-color: #3b7850;
+}
+
+.learner-onboarding-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid #edf0ee;
+}
+
+.learner-onboarding-primary,
+.learner-onboarding-secondary {
+  display: inline-flex;
+  min-height: 2.45rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid transparent;
+  border-radius: 0.55rem;
+  font: inherit;
+  font-size: 0.65rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.learner-onboarding-primary {
+  margin-left: auto;
+  color: #fff;
+  background: #315d43;
+}
+
+.learner-onboarding-secondary {
+  border-color: #dfe7e1;
+  color: #526459;
+  background: #fff;
+}
+
+.learner-onboarding-success {
+  justify-items: center;
+  padding: 1.4rem 1rem 1rem;
+  text-align: center;
+}
+
+.learner-onboarding-success-icon {
+  display: grid;
+  width: 3.2rem;
+  height: 3.2rem;
+  place-items: center;
+  border-radius: 50%;
+  color: #34754a;
+  background: #eaf5ed;
+}
+
+.learner-onboarding-success-eyebrow {
+  margin: 0;
+  color: #528062;
+  font-size: 0.57rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.learner-onboarding-success h2 {
+  margin: -0.6rem 0 0;
+  font-size: 1.25rem;
+  letter-spacing: -0.04em;
+}
+
+.learner-onboarding-success > p:not(.learner-onboarding-success-eyebrow, .learner-onboarding-demo-note) {
+  max-width: 25rem;
+  margin: -0.5rem 0 0;
+  color: #758279;
+  font-size: 0.68rem;
+  line-height: 1.5;
+}
+
+.learner-onboarding-status-list {
+  width: 100%;
+  text-align: left;
+}
+
+.learner-onboarding-status-list h3 {
+  margin: 0 0 0.45rem;
+  font-size: 0.72rem;
+}
+
+.learner-onboarding-status-list article {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.65rem 0;
+  border-top: 1px solid #edf0ee;
+}
+
+.learner-onboarding-status-list article > span {
+  display: grid;
+  grid-template-columns: 1.1rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.15rem 0.3rem;
+  min-width: 0;
+  color: #536459;
+  font-size: 0.62rem;
+  font-weight: 700;
+}
+
+.learner-onboarding-status-list article > span svg {
+  grid-row: span 2;
+  color: #668a70;
+}
+
+.learner-onboarding-status-list article > span small {
+  overflow: hidden;
+  color: #89938d;
+  font-size: 0.54rem;
+  font-weight: 450;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.learner-onboarding-status-list article > strong {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.57rem;
+}
+
+.learner-onboarding-status-pending {
+  color: #98722d;
+}
+
+.learner-onboarding-status-pending i {
+  width: 0.35rem;
+  height: 0.35rem;
+  border-radius: 50%;
+  background: #d5a348;
+}
+
+.learner-onboarding-status-submitted {
+  color: #39744c;
+}
+
+.learner-onboarding-demo-note {
+  margin: -0.3rem 0 0;
+  color: #8c9690;
+  font-size: 0.54rem;
+  line-height: 1.4;
+}
+
+.learner-onboarding-success .learner-onboarding-actions {
+  width: 100%;
+}
+
+@media (max-width: 360px) {
+  .learner-onboarding-page {
+    padding-inline: 0.75rem;
+  }
+
+  .learner-onboarding-card {
+    padding: 0.8rem;
+  }
+
+  .learner-onboarding-preview {
+    grid-template-columns: 2.7rem minmax(0, 1fr) auto;
+  }
+
+  .learner-onboarding-preview img,
+  .learner-onboarding-file-icon {
+    width: 2.7rem;
+    height: 2.7rem;
+  }
+}

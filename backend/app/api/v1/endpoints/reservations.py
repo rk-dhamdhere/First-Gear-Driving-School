@@ -7,6 +7,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import AppException
+from app.core.config import settings
 from app.db.session import get_db
 from app.dependencies.auth import (
     STAFF,
@@ -29,7 +30,7 @@ from app.models import (
     Vehicle,
 )
 from app.models.identity import UserRole
-from app.models.onboarding import EnrollmentStatus, LearnerStatus
+from app.models.onboarding import EnrollmentStatus, LearnerStatus, VehicleType
 from app.models.scheduling import ReservationType
 from app.models.training import LessonType, RtoStatus, SessionStatus
 from app.schemas.reservations import (
@@ -51,8 +52,10 @@ from app.services.booking import (
     check_booking,
     find_free_slots,
     flush_booking,
+    lessons_left,
 )
 from app.services.events import record, tell
+from app.services.lesson_proofs import EARLY_START
 from app.services.learners import change_status
 from app.services.policies import should_deduct_quota_for_cancellation
 
@@ -60,8 +63,8 @@ router = APIRouter(tags=["reservations"])
 
 BOOKING_ROLES = (*STAFF, UserRole.LEARNER, UserRole.PARENT)
 TRIAL_LENGTH_MIN = 30
-SIMULATOR_LENGTH_MIN = 30
-DEFAULT_BUFFER_MIN = 15
+SIMULATOR_LENGTH_MIN = settings.simulator_session_minutes
+DEFAULT_BUFFER_MIN = settings.default_turnaround_buffer_minutes
 # Learners and parents book and move lessons at least this long before the start.
 SELF_SERVICE_NOTICE = timedelta(hours=3)
 MAX_TIMETABLE_DAYS = 31
@@ -184,14 +187,7 @@ def _lesson_type(
         if enrollment.extra_lesson_rate is None:
             raise AppException(409, "This package has no rate for extra lessons.")
         return LessonType.EXTRA
-    used = db.scalar(
-        select(func.count()).where(
-            Lesson.enrollment_id == enrollment.id,
-            Lesson.lesson_type != LessonType.EXTRA,
-            or_(Lesson.status != SessionStatus.CANCELLED, Lesson.quota_deducted),
-        )
-    )
-    if used >= enrollment.lesson_quota:
+    if lessons_left(db, enrollment) <= 0:
         raise AppException(409, "All lessons in this package are used or booked.")
     return LessonType.REFRESHER if package.vehicle_type is None else LessonType.COURSE
 
@@ -208,6 +204,59 @@ def book_lesson(
     if body.extra and user.role not in STAFF:
         raise AppException(403, "Ask the office to book an extra lesson.")
     # One booking at a time per learner, so overlap and quota checks hold.
+    db.refresh(learner, with_for_update=True)
+    enrollment = (
+        _active_enrollment(db, learner, body.enrollment_id)
+        if body.enrollment_id
+        else None
+    )
+    lesson_type = _lesson_type(db, learner, body, enrollment)
+    minutes = enrollment.lesson_duration_min if enrollment else TRIAL_LENGTH_MIN
+    booking = Booking(
+        learner_id=learner.id,
+        vehicle_id=body.vehicle_id,
+        instructor_id=body.instructor_id,
+        start_at=body.start_at,
+        end_at=body.start_at + timedelta(minutes=minutes),
+        buffer_min=body.travel_buffer_min,
+        not_before=_not_before(user),
+        wants_woman_instructor=learner.wants_woman_instructor,
+    )
+    reservation = _reserve(db, booking, ReservationType.LESSON)
+    lesson = Lesson(
+        reservation_id=reservation.id,
+        learner_id=learner.id,
+        enrollment_id=body.enrollment_id,
+        lesson_type=lesson_type,
+    )
+    db.add(lesson)
+    db.flush()
+    if lesson_type == LessonType.TRIAL:
+        change_status(db, user, learner, LearnerStatus.TRIAL)
+    _confirm(db, user, learner, "lesson.booked", reservation, lesson)
+    db.commit()
+    return _out(reservation, lesson)
+
+
+@router.post("/bookings", status_code=201, summary="Create a lesson booking")
+def create_booking(
+    body: LessonCreate,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> ReservationOut:
+    if body.learner_id is None:
+        if user.role == UserRole.LEARNER:
+            learner = db.scalar(select(Learner).where(Learner.user_id == user.id))
+        elif user.role == UserRole.PARENT:
+            learner = None
+        else:
+            raise AppException(422, "learner_id is required.")
+    else:
+        learner = db.scalar(visible_learners(user).where(Learner.id == body.learner_id))
+    if learner is None:
+        raise AppException(403, "You do not have access to this learner.")
+    if body.extra and user.role not in STAFF:
+        raise AppException(403, "Ask the office to book an extra lesson.")
     db.refresh(learner, with_for_update=True)
     enrollment = (
         _active_enrollment(db, learner, body.enrollment_id)
@@ -307,6 +356,49 @@ def book_rto_duty(
     return _out(reservation)
 
 
+@router.post("/rto-duty", status_code=201, summary="Create an RTO duty resource block")
+def create_rto_duty(
+    body: RtoDutyCreate,
+    user: User = Depends(require_roles(*STAFF)),
+    db: Session = Depends(get_db),
+) -> ReservationOut:
+    if body.learner_id is None:
+        raise AppException(422, "learner_id is required.")
+    learner = db.get(Learner, body.learner_id)
+    if learner is None:
+        raise AppException(404, "Learner not found.")
+    db.refresh(learner, with_for_update=True)
+    enrollment = _active_enrollment(db, learner, body.enrollment_id)
+    case = db.scalar(
+        select(RtoCase).where(RtoCase.enrollment_id == enrollment.id).with_for_update()
+    )
+    if case is None:
+        raise AppException(404, "This enrollment has no RTO case.")
+    if case.status not in (RtoStatus.WAITING, RtoStatus.ELIGIBLE, RtoStatus.FAILED):
+        raise AppException(409, f"A test cannot be booked while {case.status}.")
+    if case.assigned_practice_vehicle_id is None:
+        raise AppException(409, "Assign the learner's practice car first.")
+    _check_test_date(case, body.start_at)
+    booking = Booking(
+        learner_id=learner.id,
+        vehicle_id=case.assigned_practice_vehicle_id,
+        instructor_id=body.instructor_id,
+        start_at=body.start_at,
+        end_at=body.start_at + timedelta(minutes=body.duration_min),
+        buffer_min=body.travel_buffer_min,
+        not_before=_not_before(user),
+        not_after=_expiry(case),
+        fixed=("vehicle_id",),
+        wants_woman_instructor=learner.wants_woman_instructor,
+    )
+    reservation = _reserve(db, booking, ReservationType.RTO_DUTY)
+    case.rto_duty_reservation_id = reservation.id
+    case.status = RtoStatus.TEST_BOOKED
+    _confirm(db, user, learner, "rto_duty.booked", reservation)
+    db.commit()
+    return _out(reservation)
+
+
 @router.post(
     "/learners/{learner_id}/simulator-sessions",
     status_code=201,
@@ -318,6 +410,46 @@ def book_simulator_session(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> ReservationOut:
+    db.refresh(learner, with_for_update=True)
+    enrollment = _active_enrollment(db, learner, body.enrollment_id)
+    used = db.scalar(
+        select(func.count()).where(
+            SimulatorSession.enrollment_id == enrollment.id,
+            SimulatorSession.status != SessionStatus.CANCELLED,
+        )
+    )
+    if used >= enrollment.simulator_quota:
+        raise AppException(409, "No simulator sessions are left in this package.")
+    booking = Booking(
+        learner_id=learner.id,
+        simulator_id=body.simulator_id,
+        on_simulator=True,
+        start_at=body.start_at,
+        end_at=body.start_at + timedelta(minutes=SIMULATOR_LENGTH_MIN),
+        not_before=_not_before(user),
+    )
+    reservation = _reserve(db, booking, ReservationType.SIMULATOR)
+    db.add(SimulatorSession(reservation_id=reservation.id, enrollment_id=enrollment.id))
+    _confirm(db, user, learner, "simulator_session.booked", reservation)
+    db.commit()
+    return _out(reservation)
+
+
+@router.post("/simulator/bookings", status_code=201, summary="Book a simulator session")
+def create_simulator_booking(
+    body: SimulatorSessionCreate,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> ReservationOut:
+    if body.learner_id is None:
+        if user.role == UserRole.LEARNER:
+            learner = db.scalar(select(Learner).where(Learner.user_id == user.id))
+        else:
+            raise AppException(422, "learner_id is required.")
+    else:
+        learner = db.scalar(visible_learners(user).where(Learner.id == body.learner_id))
+    if learner is None:
+        raise AppException(403, "You do not have access to this learner.")
     db.refresh(learner, with_for_update=True)
     enrollment = _active_enrollment(db, learner, body.enrollment_id)
     used = db.scalar(
@@ -387,6 +519,94 @@ def list_free_slots(
     return find_free_slots(db, booking, days=0, limit=None)
 
 
+@router.get("/availability", summary="Find resource-conflict-free availability")
+def availability(
+    date: date,
+    enrollment_id: UUID | None = None,
+    learner_id: UUID | None = None,
+    vehicle_type: VehicleType | None = None,
+    vehicle_id: UUID | None = None,
+    instructor_id: UUID | None = None,
+    on_simulator: bool = False,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    if enrollment_id is not None:
+        enrollment = db.get(Enrollment, enrollment_id)
+        if enrollment is None:
+            raise AppException(404, "Enrollment not found.")
+        learner = db.get(Learner, enrollment.learner_id)
+        if learner is None:
+            raise AppException(404, "Learner not found.")
+        if learner_id is not None and learner_id != learner.id:
+            raise AppException(403, "The enrollment belongs to another learner.")
+    elif learner_id is not None:
+        learner = db.scalar(visible_learners(user).where(Learner.id == learner_id))
+        if learner is None:
+            raise AppException(403, "You do not have access to this learner.")
+        enrollment = None
+    else:
+        if user.role == UserRole.LEARNER:
+            learner = db.scalar(select(Learner).where(Learner.user_id == user.id))
+        elif user.role == UserRole.PARENT:
+            learner = None
+        else:
+            learner = None
+        if learner is None:
+            raise AppException(422, "Provide learner_id or enrollment_id.")
+        enrollment = None
+
+    if user.role not in STAFF:
+        permitted = db.scalar(visible_learners(user).where(Learner.id == learner.id))
+        if permitted is None:
+            raise AppException(403, "You do not have access to this learner.")
+
+    minutes = (
+        enrollment.lesson_duration_min
+        if enrollment is not None
+        else TRIAL_LENGTH_MIN
+    )
+    resolved_vehicle_type = vehicle_type or learner.vehicle_pref
+    if enrollment is not None:
+        package = db.get_one(Package, enrollment.package_id)
+        _check_vehicle_type(db, package, vehicle_id)
+        resolved_vehicle_type = package.vehicle_type
+    if on_simulator:
+        if enrollment is not None:
+            minutes = SIMULATOR_LENGTH_MIN
+        else:
+            raise AppException(422, "Simulator availability requires an enrollment.")
+    if (vehicle_id and db.get(Vehicle, vehicle_id) is None) or (
+        instructor_id and db.get(Instructor, instructor_id) is None
+    ):
+        raise AppException(404, "Vehicle or instructor not found.")
+
+    opening = datetime.combine(date, OPENS, SCHOOL_TIMEZONE)
+    chosen = {"vehicle_id": vehicle_id, "instructor_id": instructor_id}
+    booking = Booking(
+        learner_id=learner.id,
+        start_at=opening,
+        end_at=opening + timedelta(minutes=minutes),
+        not_before=_not_before(user),
+        buffer_min=0 if on_simulator else DEFAULT_BUFFER_MIN,
+        on_simulator=on_simulator,
+        vehicle_type=resolved_vehicle_type,
+        **chosen,
+        fixed=tuple(field for field, value in chosen.items() if value),
+        wants_woman_instructor=learner.wants_woman_instructor,
+    )
+    slots = find_free_slots(db, booking, days=0, limit=None)
+    return {
+        "success": True,
+        "data": {
+            "date": date.isoformat(),
+            "timezone": "Asia/Kolkata",
+            "lesson_duration_minutes": minutes,
+            "available_slots": slots,
+        },
+    }
+
+
 @router.post(
     "/reservations", status_code=201, summary="Block a vehicle, simulator or instructor"
 )
@@ -446,6 +666,82 @@ def list_reservations(
     return [_out(reservation, lesson) for reservation, lesson in db.execute(rows)]
 
 
+@router.get("/schedule", summary="Calendar-friendly booking schedule")
+def schedule(
+    start_date: date,
+    end_date: date,
+    status: SessionStatus | None = None,
+    instructor_id: UUID | None = None,
+    vehicle_id: UUID | None = None,
+    learner_id: UUID | None = None,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    if not 0 <= (end_date - start_date).days < MAX_TIMETABLE_DAYS:
+        raise AppException(422, f"Ask for 1 to {MAX_TIMETABLE_DAYS} days.")
+    rows = (
+        select(Reservation, Lesson)
+        .outerjoin(Lesson, Lesson.reservation_id == Reservation.id)
+        .where(
+            Reservation.is_active,
+            Reservation.start_at
+            < datetime.combine(end_date, time.min, SCHOOL_TIMEZONE) + timedelta(days=1),
+            Reservation.end_at
+            > datetime.combine(start_date, time.min, SCHOOL_TIMEZONE),
+        )
+        .order_by(Reservation.start_at, Reservation.id)
+    )
+    if status is not None:
+        rows = rows.outerjoin(
+            SimulatorSession, SimulatorSession.reservation_id == Reservation.id
+        ).where(
+            or_(Lesson.status == status, SimulatorSession.status == status)
+        )
+    if instructor_id is not None:
+        rows = rows.where(Reservation.instructor_id == instructor_id)
+    if vehicle_id is not None:
+        rows = rows.where(Reservation.vehicle_id == vehicle_id)
+    if learner_id is not None:
+        rows = rows.where(booked_for([learner_id]))
+    if user.role == UserRole.INSTRUCTOR:
+        rows = rows.where(
+            Reservation.instructor_id.in_(
+                select(Instructor.id).where(Instructor.user_id == user.id)
+            )
+        )
+    elif user.role not in STAFF:
+        rows = rows.where(
+            booked_for(visible_learners(user).with_only_columns(Learner.id))
+        )
+    events = []
+    for reservation, lesson in db.execute(rows):
+        events.append(
+            {
+                "id": str(reservation.id),
+                "title": "Simulator Session"
+                if reservation.reservation_type == ReservationType.SIMULATOR
+                else "RTO Duty"
+                if reservation.reservation_type == ReservationType.RTO_DUTY
+                else "Car Lesson",
+                "start": reservation.start_at.astimezone(UTC).isoformat(),
+                "end": reservation.end_at.astimezone(UTC).isoformat(),
+                "resource": {
+                    "vehicle_id": str(reservation.vehicle_id)
+                    if reservation.vehicle_id
+                    else None,
+                    "instructor_id": str(reservation.instructor_id)
+                    if reservation.instructor_id
+                    else None,
+                    "simulator_id": str(reservation.simulator_id)
+                    if reservation.simulator_id
+                    else None,
+                },
+                "status": lesson.status if lesson else "BLOCKED",
+            }
+        )
+    return {"timezone": "Asia/Kolkata", "events": events}
+
+
 class Target(NamedTuple):
     """A reservation and whatever it was made for. A block has none of these."""
 
@@ -495,7 +791,108 @@ def _lock_for_change(db: Session, user: User, reservation_id: UUID) -> Target:
     return Target(reservation, learner, lesson, case, session)
 
 
+@router.get("/reservations/{reservation_id}", summary="Retrieve a booking")
+@router.get("/bookings/{reservation_id}", summary="Retrieve a booking")
+def get_booking(
+    reservation_id: UUID,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> ReservationOut:
+    reservation = db.get(Reservation, reservation_id)
+    if reservation is None:
+        raise AppException(404, "Reservation not found.")
+    lesson = db.scalar(
+        select(Lesson).where(Lesson.reservation_id == reservation_id)
+    )
+    if user.role not in STAFF:
+        if user.role == UserRole.INSTRUCTOR:
+            instructor = db.scalar(
+                select(Instructor).where(Instructor.user_id == user.id)
+            )
+            if instructor is None or reservation.instructor_id != instructor.id:
+                raise AppException(403, "You do not have access to this booking.")
+        elif lesson is not None:
+            learner = db.get(Learner, lesson.learner_id)
+            if learner is None or learner.user_id != user.id:
+                raise AppException(403, "You do not have access to this booking.")
+        else:
+            raise AppException(403, "You do not have access to this booking.")
+    return _out(reservation, lesson)
+
+
+def _change_simulator_status(
+    db: Session,
+    user: User,
+    reservation_id: UUID,
+    old: SessionStatus,
+    new: SessionStatus,
+    action: str,
+) -> ReservationOut:
+    """Lessons go through /lessons/{id}/proofs, with a code or an audited exception."""
+    reservation = db.get(Reservation, reservation_id, with_for_update=True)
+    if reservation is None or not reservation.is_active:
+        raise AppException(404, "Reservation not found.")
+    session = db.scalar(
+        select(SimulatorSession).where(SimulatorSession.reservation_id == reservation_id)
+    )
+    if session is None:
+        raise AppException(
+            409, "Only a simulator session can do this. A lesson needs its proof code."
+        )
+    if session.status != old:
+        raise AppException(409, f"This session is {session.status}.")
+    if datetime.now(UTC) < reservation.start_at - EARLY_START:
+        raise AppException(409, "It is too early to start this session.")
+    session.status = new
+    record(db, user, action, reservation, _slot(reservation))
+    db.commit()
+    return _out(reservation)
+
+
+@router.post(
+    "/reservations/{reservation_id}/start", summary="Start a simulator session"
+)
+@router.post("/bookings/{reservation_id}/start", summary="Start a simulator session")
+def start_booking(
+    reservation_id: UUID,
+    user: User = Depends(require_roles(*STAFF)),
+    db: Session = Depends(get_db),
+) -> ReservationOut:
+    return _change_simulator_status(
+        db,
+        user,
+        reservation_id,
+        SessionStatus.BOOKED,
+        SessionStatus.IN_PROGRESS,
+        "reservation.started",
+    )
+
+
+@router.post(
+    "/reservations/{reservation_id}/complete", summary="Complete a simulator session"
+)
+@router.post(
+    "/bookings/{reservation_id}/complete", summary="Complete a simulator session"
+)
+def complete_booking(
+    reservation_id: UUID,
+    user: User = Depends(require_roles(*STAFF)),
+    db: Session = Depends(get_db),
+) -> ReservationOut:
+    return _change_simulator_status(
+        db,
+        user,
+        reservation_id,
+        SessionStatus.IN_PROGRESS,
+        SessionStatus.COMPLETED,
+        "reservation.completed",
+    )
+
+
+@router.patch("/reservations/{reservation_id}/reschedule", summary="Move a booking")
+@router.patch("/bookings/{reservation_id}/reschedule", summary="Move a booking")
 @router.post("/reservations/{reservation_id}/reschedule", summary="Move a booking")
+@router.post("/bookings/{reservation_id}/reschedule", summary="Move a booking")
 def reschedule(
     reservation_id: UUID,
     body: Reschedule,
@@ -572,7 +969,43 @@ def reschedule(
     return _out(reservation, lesson)
 
 
+@router.get("/reservations/{reservation_id}/cancel-preview", summary="Preview a cancellation")
+@router.get("/bookings/{reservation_id}/cancel-preview", summary="Preview a cancellation")
+def cancellation_preview(
+    reservation_id: UUID,
+    user: User = Depends(require_roles(*BOOKING_ROLES)),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    reservation, learner, lesson, case, session = _lock_for_change(
+        db, user, reservation_id
+    )
+    late = reservation.start_at <= datetime.now(UTC) + timedelta(hours=3)
+    quota_deduction = 0
+    if lesson is not None and lesson.lesson_type in (
+        LessonType.COURSE,
+        LessonType.REFRESHER,
+    ) and lesson.enrollment_id is not None:
+        enrollment = db.get_one(Enrollment, lesson.enrollment_id)
+        quota_deduction = (
+            1
+            if late
+            and enrollment.allow_late_cancel_deduction
+            and not lesson.quota_deducted
+            else 0
+        )
+    return {
+        "booking_id": str(reservation.id),
+        "late_cancellation": late,
+        "quota_deduction": quota_deduction,
+        "confirmation_required": quota_deduction == 1,
+        "message": "Cancelling this lesson may deduct one lesson from the enrollment quota."
+        if quota_deduction
+        else "This cancellation will not deduct a lesson.",
+    }
+
+
 @router.post("/reservations/{reservation_id}/cancel", summary="Cancel a booking")
+@router.post("/bookings/{reservation_id}/cancel", summary="Cancel a booking")
 def cancel(
     reservation_id: UUID,
     body: Cancel,

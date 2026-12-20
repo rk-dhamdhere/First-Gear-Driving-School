@@ -2,7 +2,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, date, datetime, time, timedelta
 from time import monotonic, sleep
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -28,7 +28,7 @@ from app.models import (
 from app.models.identity import UserRole
 from app.models.onboarding import LearnerStatus, VehicleType
 from app.models.scheduling import Gender, ReservationType, ShiftType, VehicleStatus
-from app.models.training import LessonType, RtoStatus
+from app.models.training import LessonType, RtoStatus, SessionStatus
 from app.services.automation import SCHOOL_TIMEZONE
 from app.services.learners import new_enrollment
 from tests.conftest import add_learner, add_user, auth
@@ -744,3 +744,47 @@ def test_lists_show_only_what_can_be_booked(desk: Desk, db: Session) -> None:
     }  # fmt: skip
     simulators = listed("simulators")
     assert str(simulator.id) in simulators and str(off.id) not in simulators
+
+
+def test_a_lesson_cannot_start_without_its_proof_code(desk: Desk, db: Session) -> None:
+    lesson = desk.direct(datetime.now(UTC) - timedelta(minutes=5))
+
+    for action in ("start", "complete"):
+        assert desk.act(lesson, action).status_code == 409
+
+    row = db.scalars(select(Lesson).where(Lesson.reservation_id == UUID(lesson))).one()
+    assert row.status == SessionStatus.BOOKED
+
+
+def test_a_simulator_session_starts_on_time_and_completes_once(
+    desk: Desk, db: Session
+) -> None:
+    desk.enrollment.simulator_quota = 1
+    db.commit()
+    booked = book_simulator(desk, add_simulator(db), next_wednesday(10)).json()
+    assert desk.act(booked["id"], "start").status_code == 409
+
+    reservation = db.get_one(Reservation, UUID(booked["id"]))
+    reservation.start_at = datetime.now(UTC)
+    reservation.end_at = reservation.start_at + timedelta(minutes=30)
+    db.commit()
+
+    codes = [
+        desk.act(booked["id"], action).status_code
+        for action in ("complete", "start", "start", "complete", "complete")
+    ]
+    assert codes == [409, 200, 409, 200, 409]
+
+
+def test_schedule_can_be_filtered_by_status_and_learner(desk: Desk) -> None:
+    lesson = desk.book(next_wednesday(10)).json()["id"]
+    day = str(next_wednesday().date())
+    params = {"start_date": day, "end_date": day, "learner_id": str(desk.learner.id)}
+
+    def shown(status: str) -> list[str]:
+        answer = desk.api.get(
+            f"{API}/schedule", params=params | {"status": status}, headers=desk.headers
+        )
+        return [event["id"] for event in answer.json()["events"]]
+
+    assert (shown("BOOKED"), shown("COMPLETED")) == ([lesson], [])

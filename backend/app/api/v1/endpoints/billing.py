@@ -11,7 +11,14 @@ from app.core.config import settings
 from app.core.exceptions import AppException
 from app.db.session import get_db
 from app.dependencies.auth import STAFF, get_current_user, learner_access
-from app.models import Enrollment, Invoice, Learner, Payment, PaymentAdjustment, User
+from app.models import (
+    Enrollment,
+    Invoice,
+    Learner,
+    Payment,
+    PaymentAdjustment,
+    User,
+)
 from app.models.identity import UserRole
 from app.schemas.billing import (
     AdjustmentCreate,
@@ -24,6 +31,7 @@ from app.schemas.billing import (
 )
 from app.services.automation import SCHOOL_TIMEZONE
 from app.services.events import record, tell
+from app.services.finance import current_enrollment_balance
 
 router = APIRouter(prefix="/learners/{learner_id}", tags=["billing"])
 
@@ -115,6 +123,12 @@ def create_payment(
     if payment := db.scalar(select(Payment).where(Payment.idempotency_key == key)):
         _check_replay(payment, **sent)
         return _with_adjustments(db, [payment])[0]
+    enrollment = db.get(Enrollment, body.enrollment_id)
+    if enrollment is None:
+        raise AppException(404, "Enrollment not found.")
+    balance = current_enrollment_balance(db, enrollment)
+    if body.amount > balance:
+        raise AppException(409, f"Payment exceeds the outstanding balance of {balance}.")
     payment = Payment(**sent, idempotency_key=key, received_by_user_id=user.id)
     db.add(payment)
     db.flush()
@@ -151,6 +165,12 @@ def adjust_payment(
     )
     if payment is None:
         raise AppException(404, "Payment not found.")
+    db.scalar(
+        select(Learner)
+        .join(Enrollment, Enrollment.learner_id == Learner.id)
+        .where(Enrollment.id == payment.enrollment_id)
+        .with_for_update(of=Learner)
+    )
     key = f"desk:{body.idempotency_key}"
     sent = {
         "adjusts_payment_id": payment.id,
@@ -210,12 +230,15 @@ def get_billing(
     ),
     db: Session = Depends(get_db),
 ) -> BillingOut:
-    enrollments = select(Enrollment.id).where(Enrollment.learner_id == learner.id)
+    enrollment_rows = db.scalars(
+        select(Enrollment).where(Enrollment.learner_id == learner.id)
+    ).all()
+    enrollment_ids = [enrollment.id for enrollment in enrollment_rows]
     invoices = [
         _invoice_out(invoice)
         for invoice in db.scalars(
             select(Invoice)
-            .where(Invoice.enrollment_id.in_(enrollments))
+            .where(Invoice.enrollment_id.in_(enrollment_ids))
             .order_by(Invoice.issued_at)
         )
     ]
@@ -223,13 +246,20 @@ def get_billing(
         db,
         db.scalars(
             select(Payment)
-            .where(Payment.enrollment_id.in_(enrollments))
+            .where(Payment.enrollment_id.in_(enrollment_ids))
             .order_by(Payment.paid_at)
         ).all(),
     )
     invoiced = sum((i.total_amount for i in invoices), Decimal("0.00"))
     received = sum(
-        (p.amount + sum(a.amount for a in p.adjustments) for p in payments),
+        (
+            payment.amount + sum(adjustment.amount for adjustment in payment.adjustments)
+            for payment in payments
+        ),
+        Decimal("0.00"),
+    )
+    due = sum(
+        (current_enrollment_balance(db, enrollment) for enrollment in enrollment_rows),
         Decimal("0.00"),
     )
     return BillingOut(
@@ -237,5 +267,5 @@ def get_billing(
         payments=payments,
         invoiced=invoiced,
         received=received,
-        due=invoiced - received,
+        due=due,
     )

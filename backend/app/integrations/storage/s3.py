@@ -1,4 +1,4 @@
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 from uuid import UUID
 
 from botocore.client import BaseClient
@@ -10,8 +10,12 @@ from app.integrations.storage.base import ObjectMetadata, StorageError
 class S3DocumentStorage:
     is_local = False
 
-    def __init__(self, client: BaseClient, bucket: str) -> None:
+    def __init__(
+        self, client: BaseClient, signing_client: BaseClient, bucket: str
+    ) -> None:
         self.client = client
+        # Browsers may reach the storage at another address than this server does.
+        self.signing_client = signing_client
         self.bucket = bucket
 
     def put(
@@ -38,7 +42,10 @@ class S3DocumentStorage:
         try:
             result = self.client.head_object(Bucket=self.bucket, Key=key)
             return ObjectMetadata(
-                filename=unquote(result["Metadata"]["original-filename"]),
+                # A file sent to a signed upload URL has no name.
+                filename=unquote(
+                    result["Metadata"].get("original-filename", key.rsplit("/")[-1])
+                ),
                 content_type=result["ContentType"],
                 size=result["ContentLength"],
             )
@@ -56,7 +63,7 @@ class S3DocumentStorage:
     ) -> str:
         disposition = f"attachment; filename*=UTF-8''{quote(filename, safe='')}"
         try:
-            return self.client.generate_presigned_url(
+            return self.signing_client.generate_presigned_url(
                 "get_object",
                 Params={
                     "Bucket": self.bucket,

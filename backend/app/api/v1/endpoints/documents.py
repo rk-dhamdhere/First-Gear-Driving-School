@@ -1,31 +1,47 @@
 import logging
+from datetime import UTC, datetime
 from typing import Annotated
 from urllib.parse import quote
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, File, Form, Query, Request, UploadFile
 from fastapi.responses import Response
+from sqlalchemy import Select, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import AppException
 from app.db.session import get_db
-from app.dependencies.auth import require_roles
+from app.dependencies.auth import (
+    STAFF,
+    get_current_user,
+    learner_access,
+    require_roles,
+)
 from app.integrations.storage import (
     DocumentStorage,
     StorageError,
     get_document_storage,
 )
-from app.models import User
+from app.models import Learner, LearnerDocument, User
 from app.models.identity import UserRole
-from app.models.onboarding import DocumentType
+from app.models.onboarding import DocumentType, VerificationStatus
 from app.schemas.document import (
     DocumentOut,
     DocumentReject,
     DownloadLink,
     SignatureConsent,
 )
+from app.schemas.documents import (
+    DocumentCreate,
+    DocumentCreated,
+    DocumentReview,
+    SignedUrl,
+)
+from app.schemas.documents import DocumentOut as LearnerDocumentOut
 from app.services import document_service
+from app.services.events import record, tell
+from app.services.storage import sign_download, sign_upload
 
 router = APIRouter(tags=["documents"])
 _DOCUMENT_READERS = (UserRole.OWNER, UserRole.OFFICER, UserRole.LEARNER)
@@ -46,7 +62,7 @@ def document_storage() -> DocumentStorage:
     "/documents/upload",
     status_code=201,
     response_model=DocumentOut,
-    summary="Upload an enrolled learner's private document",
+    summary="Upload a learner's private document",
 )
 async def upload_document(
     learner_id: Annotated[UUID, Form()],
@@ -99,18 +115,99 @@ async def upload_document(
     return document_service.document_out(document, metadata)
 
 
-@router.get(
-    "/learners/{learner_id}/documents",
-    response_model=list[DocumentOut],
-    summary="List a learner's documents visible to the authenticated user",
+LEARNER_DOCUMENTS = "/learners/{learner_id}/documents"
+# ID proofs: parents and instructors get no access, even to a learner they can see.
+DOCUMENT_ROLES = (*STAFF, UserRole.LEARNER)
+
+
+def _document(learner: Learner, document_id: UUID) -> Select[tuple[LearnerDocument]]:
+    return select(LearnerDocument).where(
+        LearnerDocument.id == document_id, LearnerDocument.learner_id == learner.id
+    )
+
+
+@router.post(
+    LEARNER_DOCUMENTS, status_code=201, summary="Register a document and get its upload URL"
 )
-def list_documents(
-    learner_id: UUID,
-    user: User = Depends(require_roles(*_DOCUMENT_READERS)),
+def create_document(
+    body: DocumentCreate,
+    learner: Learner = Depends(learner_access(*DOCUMENT_ROLES)),
+    user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
-    storage: DocumentStorage = Depends(document_storage),
-) -> list[DocumentOut]:
-    return document_service.list_learner_documents(db, storage, user, learner_id)
+) -> DocumentCreated:
+    document = LearnerDocument(
+        learner_id=learner.id,
+        document_type=body.document_type,
+        # No user input in the key, not even the file name.
+        object_key=f"learners/{learner.id}/{uuid4()}",
+    )
+    db.add(document)
+    db.flush()
+    record(
+        db,
+        user,
+        "document.created",
+        document,
+        {"document_type": body.document_type},
+    )
+    upload = sign_upload(document.object_key, body.content_type, body.size_bytes)
+    db.commit()
+    return DocumentCreated(document=document, upload=upload)
+
+
+@router.get(LEARNER_DOCUMENTS, summary="List a learner's documents")
+def list_documents(
+    learner: Learner = Depends(learner_access(*DOCUMENT_ROLES)),
+    db: Session = Depends(get_db),
+) -> list[LearnerDocumentOut]:
+    return db.scalars(
+        select(LearnerDocument)
+        .where(LearnerDocument.learner_id == learner.id)
+        .order_by(LearnerDocument.created_at)
+    ).all()
+
+
+@router.get(
+    LEARNER_DOCUMENTS + "/{document_id}/url", summary="Get a short-lived download URL"
+)
+def get_document_url(
+    document_id: UUID,
+    learner: Learner = Depends(learner_access(*DOCUMENT_ROLES)),
+    db: Session = Depends(get_db),
+) -> SignedUrl:
+    document = db.scalar(_document(learner, document_id))
+    if document is None:
+        raise AppException(404, "Document not found.")
+    return sign_download(document.object_key)
+
+
+@router.post(
+    LEARNER_DOCUMENTS + "/{document_id}/review", summary="Verify or reject a document"
+)
+def review_document(
+    document_id: UUID,
+    body: DocumentReview,
+    learner: Learner = Depends(learner_access(*STAFF)),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> LearnerDocumentOut:
+    # shortcut: does not check the file was uploaded, add a storage HEAD call if staff verify blind
+    document = db.scalar(_document(learner, document_id).with_for_update())
+    if document is None:
+        raise AppException(404, "Document not found.")
+    if document.status != VerificationStatus.PENDING:
+        raise AppException(409, "This document has already been reviewed.")
+    document.status = body.status
+    document.reviewed_by_user_id = user.id
+    document.reviewed_at = datetime.now(UTC)
+    audit_id = record(
+        db, user, "document.reviewed", document, {"status": body.status}
+    )
+    if body.status == VerificationStatus.REJECTED:
+        name = document.document_type.replace("_", " ").lower()
+        tell(db, audit_id, learner, "document_rejected", document=name)
+    db.commit()
+    return document
 
 
 @router.post(
@@ -143,6 +240,10 @@ def reject_document(
     storage: DocumentStorage = Depends(document_storage),
 ) -> DocumentOut:
     document = document_service.reject_document(db, user, document_id, body.reason)
+    name = document.document_type.replace("_", " ").lower()
+    learner = db.get_one(Learner, document.learner_id)
+    # A document is rejected at most once, so its ID makes the message unique.
+    tell(db, document.id, learner, "document_rejected", document=name)
     metadata = document_service.get_metadata(storage, document.object_key)
     db.commit()
     return document_service.document_out(document, metadata)

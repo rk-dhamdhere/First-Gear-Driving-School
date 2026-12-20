@@ -8,9 +8,9 @@ The stable `code` is not mutable. Money is represented by `Decimal` and stored i
 
 ## Enrollment and quota processing
 
-`POST /enrollments` resolves an existing learner, locks that learner, locks the package, checks package activity and active-enrollment duplication, then copies the available entitlement columns. It also converts the unified learner profile, stops pending unqueued follow-ups, records audit data, and queues `enrollment.created` with an idempotency key before one commit.
+`POST /enrollments` resolves an existing learner, locks that learner, checks package activity and active-enrollment duplication, then copies the available entitlement columns. It also converts the unified learner profile, stops pending follow-ups, records audit data, and queues the `enrolled` message before one commit. Queue messages with `notify()` or `tell()` only: n8n cannot send any other outbox event.
 
-The row lock serializes concurrent service requests for a learner, but a database partial unique index is still needed for a database-wide guarantee. Numeric entitlements, the late-cancellation flag, and four package feature flags are snapshotted. Package name and full cancellation-policy details are not yet snapshotted. Refresher enrollment is refused until the database can prove existing licence eligibility.
+The row lock serializes concurrent service requests for a learner, but a database partial unique index is still needed for a database-wide guarantee. Numeric entitlements, the late-cancellation flag, and four package feature flags are snapshotted. Package name and full cancellation-policy details are not yet snapshotted. For a Refresher, staff check the driving licence: the database cannot prove it yet.
 
 Quota service calculations are read-only and use lesson/session statuses and the existing per-lesson `quota_deducted` flag. Cancelled lessons are counted separately; no cancellation is automatically deducted. Extra charges are calculated with `Decimal`. `require_quota_available()` is available for future scheduling integration.
 
@@ -21,7 +21,7 @@ Uploads require an enrolled learner profile and multipart fields `learner_id`, `
 `app/integrations/storage/` contains the storage protocol, S3-compatible adapter, explicit local-development adapter, and factory:
 
 - `DOCUMENT_STORAGE_BACKEND=local` is accepted only with `ENVIRONMENT=development`. Files are stored under the ignored `.local-private-documents/` directory by default and downloads use five-minute HMAC links.
-- `DOCUMENT_STORAGE_BACKEND=s3` requires bucket, region, access key, and secret key. An endpoint URL may be configured for MinIO, R2, or another compatible service. The bucket must remain private with public access blocked; API access is via short-lived signed GET URLs only.
+- `DOCUMENT_STORAGE_BACKEND=s3` requires bucket, region, access key, and secret key. An endpoint URL may be configured for MinIO, R2, or another compatible service. `DOCUMENT_STORAGE_ENDPOINT_URL` is the address for the backend and `S3_ENDPOINT_URL` the one for browsers; both must lead to the same storage. The bucket must remain private with public access blocked; API access is via short-lived signed GET URLs only.
 - The default backend is `s3`; missing configuration returns 503. It never silently falls back to local storage.
 
 Configure S3 in `backend/.env` (do not commit credentials):

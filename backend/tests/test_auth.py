@@ -196,6 +196,8 @@ def test_bad_tokens_and_deactivated_users_are_rejected(
 PUBLIC = {
     "/api/v1/health",
     "/api/v1/health/db",
+    "/api/v1/health/live",
+    "/api/v1/health/ready",
     "/api/v1/auth/otp/request",
     "/api/v1/auth/otp/verify",
     # The secret token is the key; the gateway signs its webhook.
@@ -240,6 +242,12 @@ INVOICE = ONCE | {
     "school_fee_amount": 1,
     "govt_licence_fee_amount": 0,
 }
+VEHICLE = {
+    "name": "A",
+    "registration_number": "A",
+    "vehicle_type": "CAR",
+    "model": "A",
+}
 STAFF_ONLY = [
     ("post", "/api/v1/learners", {"full_name": "A", "phone": "+919800000000"}),
     ("patch", LEARNER, {"full_name": "Changed"}),
@@ -247,6 +255,14 @@ STAFF_ONLY = [
     ("post", f"{LEARNER}/parents", {"full_name": "A", "phone": "+919800000000"}),
     ("post", f"{LEARNER}/documents/{ANY_ID}/review", {"status": "VERIFIED"}),
     ("post", f"{LEARNER}/enrollments", {"package_id": ANY_ID}),
+    ("post", "/api/v1/enrollments", {"package_id": ANY_ID}),
+    ("post", f"/api/v1/bookings/{ANY_ID}/start", {}),
+    ("post", f"/api/v1/bookings/{ANY_ID}/complete", {}),
+    ("post", "/api/v1/fleet/vehicles", VEHICLE),
+    ("patch", f"/api/v1/fleet/vehicles/{ANY_ID}", {"name": "A"}),
+    ("get", "/api/v1/fleet/maintenance", None),
+    ("get", "/api/v1/fleet/fuel-records", None),
+    ("post", f"/api/v1/breakdowns/{ANY_ID}/resolve", {}),
     ("post", f"{LEARNER}/rto-duty", RTO_DUTY),
     ("post", "/api/v1/reservations", BLOCK),
     ("post", f"{LEARNER}/rto-cases", {"enrollment_id": ANY_ID}),

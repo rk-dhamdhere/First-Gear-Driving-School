@@ -114,13 +114,42 @@ The login endpoint must issue HS256 tokens signed with `JWT_SECRET`, with `sub` 
 
 Create enquiries with `create_enquiry()`, not by adding a `Learner` directly, or they get no follow-ups. Converting a learner needs no extra step: changing `status` stops them.
 
+## Waitlist
+
+| Endpoints | Who |
+| :--- | :--- |
+| `POST`, `GET /learners/{id}/waitlist`, `DELETE /learners/{id}/waitlist/{entry_id}` | Officers, owners, the learner and their parents |
+| `POST /learners/{id}/waitlist/offers/{offer_id}/accept` | The same |
+| `POST /automation/jobs/waitlist-offers` | n8n |
+
+A learner waits for a time of day, such as 07:00 to 08:00. When a lesson is cancelled, the job offers its slot to the learner who has waited longest and can take it. The offer lasts 30 minutes, then the next learner is asked. It does not hold the slot: the first confirmed booking wins, and accepting too late gives `409`. Only cancelled lessons free a slot, not moved ones.
+
+## Owner KPIs
+
+Owners only. Dates are whole days in school time, both included. Without dates, the range is this month until today.
+
+| Endpoint | Returns |
+| :--- | :--- |
+| `GET /owner/kpis?start_date=&end_date=` | The same report for the `selected` dates, `today`, `this_week` (from Monday) and `this_month` |
+| `GET /owner/kpis/export?format=csv&start_date=&end_date=` | A file with the selected dates, as `csv` or `pdf`. Each export adds a `kpis.exported` audit event |
+
+| KPI | How it is worked out |
+| :--- | :--- |
+| Collected, refunded | Payments and adjustments made in the period, with GST and government fees |
+| School fees, GST, government fees | From the invoices issued in the period, because a payment is not split between them |
+| Outstanding | Unpaid invoices of all learners at the end of the period, however old. One learner's advance does not reduce another's dues |
+| Cost per km | Fuel and maintenance costs ÷ distance between the first and last odometer reading in the period |
+| First-try pass rate | Learners who passed their first RTO test ÷ learners whose first test was in the period, by test date |
+| Enquiry conversion | Learners who have enrolled since ÷ enquiries received in the period |
+
+A rate or cost without a denominator is `null`, and "N/A" in the files.
 ## Phase 4: packages, enrollments, quotas, and documents
 
 The package and enrollment endpoints use existing database tables. Package configuration is owner-only; package reads are available to owners, officers, learners, and instructors. Enrollment creation uses an existing learner profile, snapshots the fields currently supported by the schema, and writes the enrollment, audit event, learner conversion, follow-up stop, and outbox event in one database transaction.
 
 Documents are stored outside PostgreSQL. The development adapter is opt-in via `DOCUMENT_STORAGE_BACKEND=local` and only runs when `ENVIRONMENT=development`. Production must explicitly configure a private S3-compatible bucket. Uploads accept PDF, JPEG, and PNG files up to 10 MiB. Document access is limited to owners, officers, and the learner who owns the profile; parents and instructors are denied.
 
-Some Phase 4 requirements are blocked by database-owned schema gaps: the full entitlement snapshot, verified licence document types and expiry metadata, rejection reason columns, and explicit e-signature consent persistence. The service reports refresher eligibility and consent persistence as unavailable instead of treating them as successful. See the [API contract](docs/API_CONTRACT.md), [database requirements](docs/DATABASE_REQUIREMENTS.md), [backend workflow](docs/BACKEND_WORKFLOW.md), and [implementation status](docs/IMPLEMENTATION_STATUS.md).
+Some Phase 4 requirements are blocked by database-owned schema gaps: the full entitlement snapshot, verified licence document types and expiry metadata, rejection reason columns, and explicit e-signature consent persistence. The service reports consent persistence as unavailable instead of treating it as successful. Staff check the driving licence before a refresher enrollment. See the [API contract](docs/API_CONTRACT.md), [database requirements](docs/DATABASE_REQUIREMENTS.md), [backend workflow](docs/BACKEND_WORKFLOW.md), and [implementation status](docs/IMPLEMENTATION_STATUS.md).
 
 Default packages are seeded only by the explicit seed command; application startup does not create production package rows. Coordinate seed execution and database changes with the database owner.
 
@@ -144,6 +173,10 @@ All paths start with `/api/v1`. Field details are in the Swagger UI.
 | | `GET /impact-alerts` | Officers, owners, and instructors for their own |
 | | `POST /impact-alerts/{id}/review` | The instructor in the vehicle |
 | Fleet health | `GET /fleet/health?days=90` | Officers and owners |
+| Vehicle records | `GET /fleet/vehicles`, `POST /fleet/vehicles/{id}/odometer`, `POST /fleet/fuel-records` | Officers, owners and instructors |
+| | Other changes under `/fleet/vehicles`, `/fleet/maintenance`, reading fuel records | Officers and owners |
+| Replacement car | `POST /breakdowns/{id}/replace-vehicle`, then `/confirm` to tell the learner | Officers and owners |
+| In-app notifications | `GET /notifications`, `POST /notifications/{id}/read`, `/acknowledge` | The person or role they are for |
 | Payment links | `POST /enrollments/{id}/payment-links` | Officers and owners |
 | | `POST /webhooks/payments/{RAZORPAY or CASHFREE}` | The gateway, by signature |
 
@@ -152,6 +185,39 @@ All paths start with `/api/v1`. Field details are in the Swagger UI.
 - **Live map:** the first message must be `{"token": "<access token>"}`. Start the made-up GPS with `python -m app.simulate_gps`. It only tracks vehicles whose booking is running now.
 - **Not available:** `cost_per_km`, `km_logged` and `health_score` are null when the records behind them are missing. Show "N/A".
 - **Payment links:** sandbox only. The API does not call the gateway: create a UPI-only link in its test dashboard, with the returned `id` as `reference_id` (Razorpay) or `link_id` (Cashfree). A webhook stays off until `RAZORPAY_TEST_WEBHOOK_SECRET` or `CASHFREE_TEST_CLIENT_SECRET` is set, and always in production.
+
+## Phase 11 and 12: automation and advanced integration
+
+Notification reads, unread counts, read/all acknowledgement operations, notification
+template discovery, workflow execution visibility for staff,
+role-authorized dashboard/search views, explainable scheduling suggestions,
+operational alerts, and liveness/readiness/integration health are available through
+`/api/v1`.
+
+Notification preferences and persisted notification templates require database-owned
+tables and are reported as HTTP 503 rather than stored in memory or fabricated.
+Production WebSocket delivery requires a shared multi-instance event broker; the
+authenticated `/ws/notifications` connection currently supplies a session-aware
+connection endpoint without claiming broker-backed fan-out. Its first message must be
+`{"token": "<access token>"}`, as for the live map.
+
+## Phase 9 and 10: finance, payroll, analytics
+
+The backend adds paginated payment and invoice reads, learner-authorized payment
+and receipt retrieval, payment-balance checks, sandbox gateway reconciliation
+reporting, monthly draft payroll from completed lessons with verified proof events, owner payroll
+approval, and owner-only financial/operational analytics. All period filters use
+the configured school timezone. See the [API contract](docs/API_CONTRACT.md) for
+roles, endpoints, and metric definitions.
+
+No expense API, installment schedule, explicit payment/refund lifecycle,
+invoice allocation, or payroll payment recording is enabled because the current
+database schema has no durable representation for those workflows. Details and
+recommended schema structures are in
+[Phase 9 and 10 database requirements](docs/PHASE_9_10_DATABASE_REQUIREMENTS.md).
+Gateway processing remains signed, test-mode webhook reconciliation only; the
+backend does not create live Razorpay/Cashfree orders or claim that a refund or
+salary transfer has been sent.
 
 ## Tests
 

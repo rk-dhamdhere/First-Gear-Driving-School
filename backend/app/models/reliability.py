@@ -52,6 +52,12 @@ class FollowUpStopReason(StrEnum):
     SUPERSEDED = "SUPERSEDED"
 
 
+class NotificationSeverity(StrEnum):
+    INFO = "INFO"
+    WARNING = "WARNING"
+    CRITICAL = "CRITICAL"
+
+
 class AuditEvent(Base):
     """Append-only: a trigger created in the migration rejects changes."""
 
@@ -127,6 +133,36 @@ class Notification(Base):
     sent_at: Mapped[datetime | None]
     created_at: Mapped[CreatedAt]
     updated_at: Mapped[UpdatedAt]
+
+
+class InternalNotification(Base):
+    """Role-visible in-app notification centre item."""
+
+    __tablename__ = "internal_notifications"
+    __table_args__ = (
+        CheckConstraint(
+            "acknowledged_at IS NULL OR read_at IS NOT NULL",
+            name="notification_ack_requires_read",
+        ),
+        Index("ix_internal_notifications_role_unread", "audience_role", "read_at"),
+    )
+
+    id: Mapped[UuidPk]
+    audience_role: Mapped[str | None] = mapped_column(String(20))
+    audience_user_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
+    learner_id: Mapped[UUID | None] = mapped_column(ForeignKey("learners.id"))
+    category: Mapped[str] = mapped_column(String(50))
+    severity: Mapped[NotificationSeverity] = mapped_column(
+        Enum(NotificationSeverity, name="notification_severity"),
+        server_default="INFO",
+    )
+    title: Mapped[str] = mapped_column(String(200))
+    body: Mapped[str] = mapped_column(Text)
+    entity_type: Mapped[str | None] = mapped_column(String(100))
+    entity_id: Mapped[UUID | None]
+    read_at: Mapped[datetime | None]
+    acknowledged_at: Mapped[datetime | None]
+    created_at: Mapped[CreatedAt]
 
 
 class FollowUpLog(Base):

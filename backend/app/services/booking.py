@@ -7,12 +7,13 @@ from datetime import datetime, time, timedelta
 from typing import Any, NoReturn
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, or_, select
+from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.dialects.postgresql import Range
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import AppException
+from app.core.config import settings
 from app.models import (
     Enrollment,
     Instructor,
@@ -26,9 +27,11 @@ from app.models import (
 )
 from app.models.onboarding import VehicleType
 from app.models.scheduling import Gender, VehicleStatus
+from app.models.training import LessonType, SessionStatus
 from app.services.automation import SCHOOL_TIMEZONE
 
-OPENS, CLOSES = time(6), time(20)
+OPENS = time.fromisoformat(settings.school_open_time)
+CLOSES = time.fromisoformat(settings.school_close_time)
 
 SLOT_STEP = timedelta(minutes=15)
 SEARCH_DAYS = 7
@@ -86,6 +89,17 @@ def booked_for(learner_ids: Any) -> ColumnElement[bool]:
             through_enrollment(RtoCase, RtoCase.rto_duty_reservation_id)
         ),
     )
+
+
+def lessons_left(db: Session, enrollment: Enrollment) -> int:
+    used = db.scalar(
+        select(func.count()).where(
+            Lesson.enrollment_id == enrollment.id,
+            Lesson.lesson_type != LessonType.EXTRA,
+            or_(Lesson.status != SessionStatus.CANCELLED, Lesson.quota_deducted),
+        )
+    )
+    return enrollment.lesson_quota - used
 
 
 def _is_open(start: datetime, end: datetime) -> bool:

@@ -73,6 +73,10 @@ MESSAGES = {
         "Hi {name}, your {what} has moved from {previous} to {start}."
         " Contact us if you cannot make it."
     ),
+    "waitlist_offer": (
+        "Hi {name}, a lesson slot has opened on {start}. Sign in to take it before"
+        " {until}. The first to confirm gets it."
+    ),
     "booking_cancelled": (
         "Hi {name}, your {what} on {start} is cancelled. {note}"
         " Contact us with any questions."
