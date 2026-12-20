@@ -1138,7 +1138,7 @@
 .officer-payments-page .payments-summary-card {
   display: block;
   min-width: 0;
-  padding: 0 24px 0 0;
+  padding: 16px;
   border: 0;
   border-right: 1px solid #e3e1da;
   border-radius: 0;
@@ -1403,10 +1403,8 @@
   }
 
   .officer-payments-page .payments-summary-card {
-    padding: 0;
     border-right: 0;
     border-bottom: 1px solid #e3e1da;
-    padding-bottom: 12px;
   }
 
   .officer-payments-page .payments-summary-card:last-child {

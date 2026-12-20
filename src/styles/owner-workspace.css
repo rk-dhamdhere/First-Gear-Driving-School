@@ -207,7 +207,7 @@
 
 .owner-stat-row {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   margin: 0 0 24px;
   overflow: hidden;
   border: 1px solid #E3E1DA;
@@ -507,6 +507,10 @@
   color: #55555A;
   background: #FFFFFF;
   font-size: 12px;
+}
+
+.owner-live-leaflet .leaflet-top.leaflet-left {
+  top: 48px;
 }
 
 .live-map-counts {

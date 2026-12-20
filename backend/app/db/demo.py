@@ -270,6 +270,7 @@ class Demo:
         test: Reservation | None = None,
     ) -> RtoCase:
         issued = self.today - timedelta(days=issued_days_ago)
+        self.db.get_one(Learner, enrollment.learner_id).has_learner_licence = True
         case = RtoCase(
             enrollment_id=enrollment.id,
             status=status,
