@@ -27,7 +27,8 @@ The login asks for a phone number and a 6-digit code. The seed data has:
 | Owner | `0000000101` |
 | Officer | `0000000102` |
 | Instructors | `0000000001` to `0000000010` |
-| Learners | `0000000201` to `0000000204` (enrolled), `0000000205` and `0000000206` (enquiries) |
+| Learners | `0000000201` to `0000000204`, `0000000207`, `0000000208` (enrolled), `0000000205` (trial), `0000000206` (enquiry) |
+| Parent | `0000000301` (demo data only) |
 
 n8n sends the code by WhatsApp. In development, ask for the code on the login page and
 then print it:
