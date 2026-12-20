@@ -3,15 +3,12 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import {
   AlertTriangle,
-  ArrowUpRight,
   Award,
   CalendarDays,
-  Check,
   ChevronRight,
   Clock3,
   ClipboardCheck,
   MapPin,
-  Navigation,
   NotebookPen,
   Shield,
   UserRound,
@@ -19,24 +16,19 @@ import {
 } from 'lucide-react'
 import { api } from '@/lib/api'
 import { addDays, prettyDate, prettyDateTime, prettyTime, schoolDate, weekday } from '@/lib/time'
-import { LessonStatusBadge } from '@/components/shared/LessonStatusBadge'
 import { LoadingSkeleton } from '@/components/shared/LoadingSkeleton'
 import { PageQueryState } from '@/components/shared/PageQueryState'
-import { useRoleStore } from '@/stores/roleStore'
 import type { FleetVehicle, Learner, Lesson, LessonStatus } from '@/types/domain'
 import '@/styles/instructor-today.css'
 
 type RouteLesson = Lesson & { learner?: Learner; vehicle?: FleetVehicle; address: string }
 
-const shiftLabels = { MORNING: 'Morning shift', EVENING: 'Evening shift', SPLIT: 'Split shift' }
 const statusText: Record<LessonStatus, string> = {
   BOOKED: 'Upcoming lesson', IN_PROGRESS: 'Lesson in progress', COMPLETED: 'Lesson completed', CANCELLED: 'Lesson cancelled', NO_SHOW: 'Learner did not attend',
 }
-const initials = (name: string) => name.split(' ').map((part) => part[0]).slice(0, 2).join('')
 const getMapUrl = (address: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`
 
 export default function InstructorTodayPage() {
-  const user = useRoleStore((state) => state.user)
   const today = schoolDate()
   // Yesterday stays, for a scorecard left open.
   const dates = Array.from({ length: 7 }, (_, index) => addDays(today, index - 1))
@@ -82,14 +74,9 @@ export default function InstructorTodayPage() {
   return (
     <main className="instructor-today-page">
       <header className="instructor-today-header">
-        <div><p className="instructor-today-eyebrow">YOUR SHIFT</p><h1>Good to see you, {user?.full_name.split(' ')[0]}</h1><p>{prettyDate(activeDate, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p></div>
+        <div><p className="instructor-today-eyebrow">INSTRUCTOR</p><h1>Today</h1><p>{prettyDate(activeDate, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p></div>
         {instructor && <span className="instructor-shift-pill"><i />{isOff ? 'Weekly off day' : 'Working day'}</span>}
       </header>
-
-      <section className="instructor-shift-card" aria-label="Shift details">
-        <div className="instructor-shift-main"><span className="instructor-shift-icon"><Clock3 size={17} /></span><div><strong>{instructor ? shiftLabels[instructor.shiftType] : 'No lessons in these days'}</strong><small>{instructor ? 'Set by the office' : 'The office books your lessons'}</small></div></div>
-        <div className="instructor-shift-stats"><span><strong>{routeLessons.length}</strong> lessons</span><i /><span><strong>{routeLessons.filter((lesson) => lesson.status === 'COMPLETED').length}</strong> completed</span></div>
-      </section>
 
       {impacts.map((alert) => <section className="instructor-profile-section" key={alert.id} role="alert">
         <header><div className="instructor-profile-section-icon"><AlertTriangle size={15} /></div><div><h3>Was there an impact?{alert.is_simulated ? ' (simulated)' : ''}</h3><span>{vehicles.find((item) => item.id === alert.vehicle_id)?.registration ?? 'Your vehicle'} · {prettyDateTime(alert.occurred_at)} · {alert.g_force} g</span></div></header>
@@ -111,30 +98,25 @@ export default function InstructorTodayPage() {
         })}</div>
       </section>
 
-      {nextLesson && <button type="button" className="instructor-next-card" onClick={() => setSelectedLesson(nextLesson)}>
-        <span className="instructor-next-flag"><Navigation size={13} />NEXT LESSON</span>
-        <div className="instructor-next-details"><span className="instructor-next-time">{prettyTime(nextLesson.startTime)}</span><div><strong>{nextLesson.learner?.name ?? 'Learner'}</strong><span>{nextLesson.vehicle?.model} · {nextLesson.durationMinutes} min</span><LessonStatusBadge status={nextLesson.status} compact /></div><ChevronRight size={18} /></div>
-        <div className="instructor-next-address"><MapPin size={14} /><span>{nextLesson.address}</span></div>
-      </button>}
-
       <section className="instructor-timeline-section">
-        <header className="instructor-section-heading"><div><p className="instructor-today-eyebrow">YOUR ROUTE</p><h2>{activeDate === today ? 'Today’s lessons' : 'Lessons'}</h2></div><span>{routeLessons.length} stops</span></header>
+        <header className="instructor-section-heading"><div><h2>Lessons</h2></div><span>{routeLessons.length} {routeLessons.length === 1 ? 'lesson' : 'lessons'}</span></header>
         {routeLessons.length ? <div className="instructor-timeline">{routeLessons.map((lesson) => {
-          const isNext = lesson.id === nextLesson?.id
           const name = lesson.learner?.name ?? 'Learner'
-          return <article className={`instructor-lesson${isNext ? ' is-next' : ''}${lesson.status === 'COMPLETED' ? ' is-completed' : ''}`} key={lesson.id}>
-            <div className="instructor-lesson-time"><strong>{prettyTime(lesson.startTime)}</strong><small>{lesson.durationMinutes} min</small></div>
-            <span className="instructor-timeline-marker" aria-hidden="true">{lesson.status === 'COMPLETED' ? <Check size={12} /> : null}</span>
-            <div className="instructor-lesson-card">
-              <button type="button" className="instructor-learner-button" onClick={() => setSelectedLesson(lesson)}>
-                <span className="instructor-learner-avatar">{initials(name)}</span>
-                <span><strong>{name}</strong><small>{isNext && lesson.status === 'BOOKED' ? 'Next lesson' : statusText[lesson.status]}</small><LessonStatusBadge status={lesson.status} compact /></span>
-                <ChevronRight size={17} />
-              </button>
-              <div className="instructor-lesson-vehicle"><span className="instructor-vehicle-symbol">{lesson.vehicle?.type === 'SCOOTER' ? '2W' : 'CAR'}</span><div><strong>{lesson.vehicle?.model}</strong><small>{lesson.vehicle?.registration}</small></div></div>
-              <div className="instructor-pickup-row"><MapPin size={15} /><span>{lesson.address}</span>{lesson.pickupMode === 'HOME' && <a href={getMapUrl(lesson.address)} target="_blank" rel="noreferrer" aria-label={`Open map for ${name} pickup`}><ArrowUpRight size={15} /><span>Map</span></a>}</div>
-            </div>
-          </article>
+          return <button
+            aria-label={`${prettyTime(lesson.startTime)}, ${name}, ${lesson.vehicle?.model}, pick-up ${lesson.address}, ${statusText[lesson.status]}`}
+            className={`instructor-lesson-row${lesson.id === nextLesson?.id ? ' is-next' : ''}${lesson.status === 'COMPLETED' ? ' is-completed' : ''}`}
+            key={lesson.id}
+            onClick={() => setSelectedLesson(lesson)}
+            type="button"
+          >
+            <span className="instructor-lesson-time"><strong>{prettyTime(lesson.startTime)}</strong><small>{lesson.durationMinutes} min</small></span>
+            <span className="instructor-lesson-copy">
+              <span className="instructor-lesson-learner"><strong>{name}</strong><small>{lesson.id === nextLesson?.id && lesson.status === 'BOOKED' ? 'Next lesson' : statusText[lesson.status]}</small></span>
+              <span className="instructor-lesson-vehicle"><strong>{lesson.vehicle?.model}</strong><small>{lesson.vehicle?.registration}</small></span>
+              <span className="instructor-pickup-row"><MapPin size={15} /><span>{lesson.address}</span></span>
+            </span>
+            <ChevronRight aria-hidden="true" size={18} />
+          </button>
         })}</div> : <div className="instructor-empty-route"><CalendarDays size={21} /><strong>No lessons scheduled</strong><span>New bookings appear here on their own.</span></div>}
       </section>
 
@@ -169,7 +151,7 @@ function LearnerQuickProfile({ lesson, onClose }: { lesson: RouteLesson; onClose
   return <div className="instructor-sheet-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
     <section className="instructor-quick-sheet" role="dialog" aria-modal="true" aria-labelledby="instructor-profile-name">
       <div className="instructor-sheet-grab" />
-      <header className="instructor-sheet-header"><div><p className="instructor-today-eyebrow">LEARNER QUICK PROFILE</p><h2 id="instructor-profile-name">{lesson.learner?.name ?? 'Learner'}</h2><span><MapPin size={13} />{lesson.address}</span></div><button type="button" aria-label="Close learner profile" onClick={onClose}><X size={18} /></button></header>
+      <header className="instructor-sheet-header"><div><p className="instructor-today-eyebrow">LEARNER QUICK PROFILE</p><h2 id="instructor-profile-name">{lesson.learner?.name ?? 'Learner'}</h2>{lesson.pickupMode === 'HOME' ? <a href={getMapUrl(lesson.address)} rel="noreferrer" target="_blank"><MapPin size={13} />{lesson.address} · open map</a> : <span><MapPin size={13} />{lesson.address}</span>}</div><button type="button" aria-label="Close learner profile" onClick={onClose}><X size={18} /></button></header>
       <div className="instructor-profile-scroll">
         {profile.isPending && <LoadingSkeleton lines={4} />}
         {profile.error && <p role="alert">{profile.error.message}</p>}

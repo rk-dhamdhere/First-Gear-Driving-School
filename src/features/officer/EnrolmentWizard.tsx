@@ -58,7 +58,7 @@ export default function EnrolmentWizard({ learner, onCancel, onComplete }: {
                       <span className="enrolment-package-facts">
                         <span><Gauge size={14} />{course.lessonQuota} {course.lessonQuota === 1 ? 'lesson' : 'lessons'}</span>
                         <span><Clock3 size={14} />{course.durationMinutes} min each</span>
-                        <span><FileSignature size={14} />{course.simulatorQuota || 'No'} simulator sessions</span>
+                        <span><FileSignature size={14} />{course.simulatorQuota || 'No'} simulator {course.simulatorQuota === 1 ? 'session' : 'sessions'}</span>
                       </span>
                       {course.extraLessonRate !== null && <span className="enrolment-package-extra">Extra lesson: {currency.format(course.extraLessonRate)}</span>}
                     </span>
@@ -66,7 +66,7 @@ export default function EnrolmentWizard({ learner, onCancel, onComplete }: {
                   </button>
                 ))}
               </div>
-              <p className="enrolment-package-note"><ShieldCheck size={14} />The government licence fee is always charged on top of the package price.</p>
+              <p className="enrolment-package-note"><ShieldCheck size={14} />Government licence fees are billed separately from school fees.</p>
             </section>
           )}
 

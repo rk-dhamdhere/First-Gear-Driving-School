@@ -14,6 +14,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
+import { PageHeader } from '@/components/shared/PageHeader'
 import { StatusBadge, type StatusVariant } from '@/components/shared/StatusBadge'
 import { LessonStatusBadge } from '@/components/shared/LessonStatusBadge'
 import { BookLessonForm } from '@/features/officer/BookLessonForm'
@@ -26,6 +27,7 @@ import EnrolmentWizard from '@/features/officer/EnrolmentWizard'
 import { api } from '@/lib/api'
 import { prettyDate, prettyDateTime } from '@/lib/time'
 import type { LearnerRecord, LearnerStatus, RtoStage } from '@/types/domain'
+import '@/styles/officer-screens.css'
 
 const learnerTabs = ['Overview', 'Lessons', 'Progress', 'Documents', 'Payments', 'RTO'] as const
 type LearnerTab = typeof learnerTabs[number]
@@ -74,7 +76,6 @@ export default function LearnersPage() {
 
   const selectedLearner = records.find((learner) => learner.id === requestedLearnerId) ?? null
   const activeTab = tabSelection.learnerId === requestedLearnerId ? tabSelection.tab : 'Overview'
-  const dueTotal = records.reduce((sum, learner) => sum + due(learner), 0)
 
   function closeDrawer() {
     if (requestedLearnerId) {
@@ -115,29 +116,24 @@ export default function LearnersPage() {
 
   return (
     <div className="role-page learners-page">
-      <header className="learners-page-heading">
-        <div>
-          <p className="role-eyebrow">Officer workspace · Pune</p>
-          <h1>Learners</h1>
-          <p>Find a learner and keep their learning journey on track.</p>
-        </div>
-        <div className="learners-heading-count"><GraduationCap aria-hidden="true" size={17} />{records.length} learner records</div>
-      </header>
+      <PageHeader
+        actions={<span className="learners-heading-count">{records.length} learner records</span>}
+        description="Search learner records by name or phone."
+        eyebrow="Officer workspace"
+        title="Learners"
+      />
 
-      <section aria-label="Learner overview" className="learners-summary">
-        <article><span>Total learners</span><strong>{records.length}</strong><small>Across every pipeline stage</small></article>
-        <article><span>Enrolled</span><strong>{records.filter((learner) => learner.status === 'ENROLLED').length}</strong><small>Active course records</small></article>
-        <article><span>Outstanding dues</span><strong>{currency.format(dueTotal)}</strong><small>Agreed price and extras, less payments</small></article>
-      </section>
+      <div className="learners-filter-bar">
+        <label className="learners-search">
+          <Search aria-hidden="true" size={17} />
+          <input aria-label="Search learners by name or phone" onChange={(event) => setSearch(event.target.value)} placeholder="Search name or phone" value={search} />
+          {search && <button aria-label="Clear learner search" onClick={() => setSearch('')} type="button"><X size={15} /></button>}
+        </label>
+      </div>
 
       <section aria-label="Learners directory" className="learners-directory">
         <header className="learners-directory-header">
           <div><h2>All learners</h2><p>{filteredRecords.length} of {records.length} records</p></div>
-          <label className="learners-search">
-            <Search aria-hidden="true" size={17} />
-            <input aria-label="Search learners by name or phone" onChange={(event) => setSearch(event.target.value)} placeholder="Search name or phone" value={search} />
-            {search && <button aria-label="Clear learner search" onClick={() => setSearch('')} type="button"><X size={15} /></button>}
-          </label>
         </header>
 
         {isPending && <div className="learners-query-state" role="status"><span className="sr-only">Loading learner records</span><LoadingSkeleton lines={5} /></div>}
@@ -151,7 +147,7 @@ export default function LearnersPage() {
             <table className="learners-table">
               <thead><tr>
                 <th scope="col">Learner</th><th scope="col">Phone</th><th scope="col">Course</th><th scope="col">Status</th>
-                <th scope="col">Quota left</th><th scope="col">LL status</th><th scope="col">Dues</th>
+                <th scope="col">Lessons left</th><th scope="col">LL state</th><th scope="col">Dues</th>
               </tr></thead>
               <tbody>
                 {filteredRecords.map((learner) => (
@@ -162,7 +158,7 @@ export default function LearnersPage() {
                     onKeyDown={(event) => handleRowKeyDown(event, learner.id)}
                     tabIndex={0}
                   >
-                    <td><span className="learners-name-cell"><span className="learners-avatar" aria-hidden="true">{learner.name.split(' ').map((part) => part[0]).slice(0, 2).join('')}</span><span><strong>{learner.name}</strong><small>{learner.area}</small></span></span></td>
+                    <td><strong>{learner.name}</strong></td>
                     <td className="learners-phone-cell">{learner.phone}</td>
                     <td>{courseName(learner)}</td>
                     <td><StatusBadge variant={statusVariants[learner.status]}>{statusLabels[learner.status]}</StatusBadge></td>

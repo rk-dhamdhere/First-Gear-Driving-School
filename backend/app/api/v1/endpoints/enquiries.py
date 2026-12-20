@@ -21,3 +21,13 @@ def create_enquiry(body: EnquiryCreate, db: Session = Depends(get_db)) -> Learne
     learner = automation.create_enquiry(db, **body.model_dump())
     db.commit()
     return learner
+
+
+@router.post("/public", summary="Send an enquiry from the website", status_code=202)
+def send_public_enquiry(
+    body: EnquiryCreate, db: Session = Depends(get_db)
+) -> dict[str, str]:
+    automation.create_public_enquiry(db, **body.model_dump())
+    db.commit()
+    # The same answer for a known number, so nobody can look up who is a learner.
+    return {"status": "RECEIVED"}

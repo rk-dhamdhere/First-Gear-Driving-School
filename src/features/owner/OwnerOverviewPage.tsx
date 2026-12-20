@@ -1,17 +1,15 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { ArrowUpRight, CalendarDays, Check, Download, Gauge, TrendingUp, Wallet, X } from 'lucide-react'
+import { CalendarDays, Check, Download, X } from 'lucide-react'
 import {
   Bar,
   BarChart,
   CartesianGrid,
   Cell,
-  Legend,
   Line,
   LineChart,
-  Pie,
-  PieChart,
+  ReferenceDot,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -23,10 +21,10 @@ import { addDays, prettyDate, schoolDate } from '@/lib/time'
 import { PageQueryState } from '@/components/shared/PageQueryState'
 import type { Rate } from '@/types/domain'
 import '@/styles/owner-overview.css'
+import '@/styles/owner-workspace.css'
 
 type DateRange = { startDate: string; endDate: string }
 
-const chartColors = ['#177a58', '#e7a84c', '#5686a5', '#9477ae', '#db7666', '#7da587']
 const currency = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 })
 const rateText = (rate: Rate) => rate.percent === null ? 'N/A' : `${Math.round(Number(rate.percent))}%`
 
@@ -68,10 +66,10 @@ export default function OwnerOverviewPage() {
   />
 
   const { selected, today: todayReport, this_week: week, this_month: month } = data.kpis
-  const courseTotal = selected.courses.reduce((sum, course) => sum + Math.max(Number(course.net_collected), 0), 0)
   const courseIncome = selected.courses
-    .map((course) => ({ id: course.package_id, name: course.name, income: Number(course.net_collected), share: courseTotal ? Number(course.net_collected) / courseTotal * 100 : 0 }))
+    .map((course) => ({ id: course.package_id, name: course.name, income: Number(course.net_collected) }))
     .filter((course) => course.income > 0).sort((left, right) => right.income - left.income)
+  const lastDay = data.daily.at(-1)
   const dueRecords = data.learners.filter((learner) => Number(learner.billing?.due) > 0)
     .sort((left, right) => Number(right.billing?.due) - Number(left.billing?.due)).slice(0, 5)
   // Only vehicles with a known distance count, so cost and distance cover the same ones.
@@ -93,13 +91,8 @@ export default function OwnerOverviewPage() {
   return (
     <main className="owner-overview-page">
       <header className="owner-overview-heading">
-        <div><p className="owner-overview-eyebrow">OWNER WORKSPACE / ANALYTICS</p><h1>Overview</h1><p>Revenue, conversion, and fleet efficiency at a glance.</p></div>
-        <div className="owner-overview-actions">{(['csv', 'pdf'] as const).map((format) => (
-          <button type="button" className="owner-export-button" disabled={!isValid || exportReport.isPending} key={format} onClick={() => exportReport.mutate(format)}><Download size={15} /> {format.toUpperCase()}</button>
-        ))}</div>
-      </header>
-
-      <section className="owner-filter-bar">
+        <div><p className="owner-overview-eyebrow">OWNER WORKSPACE / ANALYTICS</p><h1>Overview</h1><p>Revenue, dues and learner outcomes.</p></div>
+        <div className="owner-overview-actions">
         <div className="owner-period-control" role="group" aria-label="Analytics date preset">
           {(['7', '30', '90', 'custom'] as const).map((preset) => <button key={preset} type="button" className={rangePreset === preset ? 'is-active' : ''} aria-pressed={rangePreset === preset} onClick={() => applyPreset(preset)}>{preset === 'custom' ? 'Custom' : `Last ${preset} days`}</button>)}
         </div>
@@ -109,61 +102,54 @@ export default function OwnerOverviewPage() {
           <span>to</span>
           <label>To<input type="date" aria-label="Date range to" min={range.startDate} max={today} value={range.endDate} onChange={(event) => updateRange({ endDate: event.target.value })} /></label>
         </div>
-      </section>
+          {(['csv', 'pdf'] as const).map((format) => (
+          <button type="button" className="owner-export-button" disabled={!isValid || exportReport.isPending} key={format} onClick={() => exportReport.mutate(format)}><Download size={15} /> {format.toUpperCase()}</button>
+        ))}
+        </div>
+      </header>
 
       {!isValid && <p className="owner-export-error" role="alert">Choose a start date before the end date, at most one year apart.</p>}
       {(overview.error ?? exportReport.error) && <p className="owner-export-error" role="alert">{(overview.error ?? exportReport.error)?.message}</p>}
       {notice && <div className="owner-overview-notice" role="status"><Check className="owner-notice-check" size={14} /><span>{notice}</span><button aria-label="Dismiss update" type="button" onClick={() => setNotice('')}><X size={15} /></button></div>}
 
-      <section className="owner-revenue-cards" aria-label="Revenue summary">
-        <RevenueCard label="Today" value={currency.format(Number(todayReport.revenue.net_collected))} detail={prettyDate(today)} icon={<ArrowUpRight size={17} />} trend="positive" />
-        <RevenueCard label="This week" value={currency.format(Number(week.revenue.net_collected))} detail={`Since ${prettyDate(week.start_date)}`} icon={<TrendingUp size={17} />} trend="positive" />
-        <RevenueCard label="This month" value={currency.format(Number(month.revenue.net_collected))} detail={`Since ${prettyDate(month.start_date)}`} icon={<Wallet size={17} />} trend="neutral" />
+      <section aria-label="Owner metrics" className="owner-stat-row">
+        <StatItem label="Collected this month" value={currency.format(Number(month.revenue.net_collected))} detail={`Since ${prettyDate(month.start_date)}`} />
+        <StatItem label="Collected today" value={currency.format(Number(todayReport.revenue.net_collected))} detail={`${currency.format(Number(week.revenue.net_collected))} this week`} />
+        <StatItem label="Pending dues" value={currency.format(Number(selected.revenue.outstanding))} detail={`Owed on ${prettyDate(selected.end_date)}`} />
+        <StatItem label="Enquiry conversion" value={rateText(conversion)} detail={`${conversion.numerator} of ${conversion.denominator} enquiries enrolled`} />
+        <StatItem label="First-try pass rate" value={rateText(passRate)} detail={`${passRate.numerator} of ${passRate.denominator} first RTO tests passed`} />
+        <StatItem label="Cost / km" value={distance ? `₹${(cost / distance).toFixed(2)}` : 'N/A'} detail={`${measured.length} of ${selected.vehicles.length} vehicles with a distance`} />
       </section>
 
       <section className="owner-chart-grid">
         <article className="owner-chart-card owner-revenue-chart">
-          <header className="owner-card-heading"><div><h2>Collections over time</h2><p>Payments taken, before refunds · {prettyDate(range.startDate)} – {prettyDate(range.endDate)}</p></div><span className="owner-chart-legend"><i /> Revenue</span></header>
+          <header className="owner-card-heading"><div><h2>Revenue</h2><p>Payments taken, before refunds · {prettyDate(range.startDate)} – {prettyDate(range.endDate)}</p></div></header>
           <div className="owner-line-chart">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={data.daily} margin={{ top: 12, right: 12, left: 0, bottom: 0 }}>
-                <CartesianGrid stroke="#edf1ee" vertical={false} />
+                <CartesianGrid stroke="#E3E1DA" vertical={false} />
                 <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: '#89958e', fontSize: 9 }} minTickGap={25} />
                 <YAxis axisLine={false} tickLine={false} tick={{ fill: '#89958e', fontSize: 9 }} tickFormatter={(value: number) => value >= 1000 ? `₹${Math.round(value / 1000)}k` : `₹${value}`} width={48} />
                 <Tooltip formatter={(value) => currency.format(Number(value))} labelFormatter={(label) => String(label)} contentStyle={{ border: '1px solid #e2e9e4', borderRadius: 8, fontSize: 10 }} />
-                <Line type="monotone" dataKey="revenue" name="Revenue" stroke="#18815b" strokeWidth={2.5} dot={false} activeDot={{ r: 4, fill: '#18815b', stroke: '#fff', strokeWidth: 2 }} />
+                <Line type="monotone" dataKey="revenue" name="Revenue" stroke="#18181A" strokeWidth={2} dot={false} activeDot={{ r: 4, fill: '#18181A', stroke: '#fff', strokeWidth: 2 }} />
+                {lastDay && <ReferenceDot x={lastDay.label} y={lastDay.revenue} r={3} fill="#18181A" stroke="#FFFFFF" />}
               </LineChart>
             </ResponsiveContainer>
           </div>
           {!data.daily.some((day) => day.revenue) && <p className="owner-chart-empty">No collected payments in this date range.</p>}
         </article>
-        <article className="owner-chart-card owner-course-chart">
-          <header className="owner-card-heading"><div><h2>Course-wise income</h2><p>Share of collections, after refunds</p></div></header>
-          <div className="owner-donut-wrap">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie data={courseIncome} dataKey="income" nameKey="name" cx="50%" cy="50%" innerRadius={58} outerRadius={83} paddingAngle={3} stroke="none">
-                  {courseIncome.map((course, index) => <Cell key={course.id} fill={chartColors[index % chartColors.length]} />)}
-                </Pie>
-                <Tooltip formatter={(value) => currency.format(Number(value))} contentStyle={{ border: '1px solid #e2e9e4', borderRadius: 8, fontSize: 10 }} />
-              </PieChart>
-            </ResponsiveContainer>
-            <div className="owner-donut-center"><strong>{currency.format(courseIncome.reduce((sum, course) => sum + course.income, 0))}</strong><span>income</span></div>
-          </div>
-          <div className="owner-course-legend">{courseIncome.slice(0, 5).map((course, index) => <div key={course.id}><i style={{ backgroundColor: chartColors[index % chartColors.length] }} /><span>{course.name}</span><strong>{course.share.toFixed(0)}%</strong></div>)}</div>
-          {!courseIncome.length && <p className="owner-chart-empty">No course income in this date range.</p>}
-        </article>
         <article className="owner-chart-card owner-course-bar-card">
-          <header className="owner-card-heading"><div><h2>Income by course</h2><p>Collections after refunds, by package</p></div></header>
+          <header className="owner-card-heading"><div><h2>Course income</h2><p>Collections after refunds, by package</p></div><span className="owner-course-selected">{courseIncome[0] && `Highest income: ${courseIncome[0].name}`}</span></header>
           <div className="owner-bar-chart">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={courseIncome} margin={{ top: 7, right: 10, left: 0, bottom: 2 }}>
-                <CartesianGrid stroke="#edf1ee" vertical={false} />
+                <CartesianGrid stroke="#E3E1DA" vertical={false} />
                 <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#7e8b83', fontSize: 8 }} interval={0} angle={-15} textAnchor="end" height={50} />
                 <YAxis axisLine={false} tickLine={false} tick={{ fill: '#89958e', fontSize: 8 }} tickFormatter={(value: number) => value >= 1000 ? `₹${Math.round(value / 1000)}k` : `₹${value}`} width={45} />
                 <Tooltip formatter={(value) => currency.format(Number(value))} contentStyle={{ border: '1px solid #e2e9e4', borderRadius: 8, fontSize: 10 }} />
-                <Legend verticalAlign="top" height={24} iconType="circle" iconSize={7} wrapperStyle={{ fontSize: 9, color: '#758179' }} />
-                <Bar dataKey="income" name="Course income" fill="#418967" radius={[4, 4, 0, 0]} maxBarSize={38} />
+                <Bar dataKey="income" name="Course income" fill="#18181A" maxBarSize={38}>
+                  {courseIncome.map((course, index) => <Cell key={course.id} fill={index === 0 ? '#FFDD00' : '#18181A'} />)}
+                </Bar>
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -171,24 +157,8 @@ export default function OwnerOverviewPage() {
         </article>
       </section>
 
-
-      <section className="owner-kpi-grid" aria-label="Business metrics">
-        <MetricCard title="Pending dues" value={currency.format(Number(selected.revenue.outstanding))} detail={`Owed on ${prettyDate(selected.end_date)}`} icon={<Wallet size={17} />} tone="amber">
-          <div className="owner-mini-indicator"><span>{currency.format(Number(selected.revenue.net_collected))} collected in range</span></div>
-        </MetricCard>
-        <MetricCard title="Enquiry conversion" value={rateText(conversion)} detail={`${conversion.numerator} of ${conversion.denominator} enquiries enrolled`} icon={<ArrowUpRight size={17} />} tone="green">
-          <div className="owner-ratio-track"><i style={{ width: `${conversion.percent ?? 0}%` }} /></div>
-        </MetricCard>
-        <MetricCard title="First-try pass rate" value={rateText(passRate)} detail={`${passRate.numerator} of ${passRate.denominator} first RTO tests passed`} icon={<TrendingUp size={17} />} tone="blue">
-          <div className="owner-ratio-track owner-ratio-track--blue"><i style={{ width: `${passRate.percent ?? 0}%` }} /></div>
-        </MetricCard>
-        <MetricCard title="Cost / km" value={distance ? `₹${(cost / distance).toFixed(2)}` : 'N/A'} detail={distance ? `${distance.toLocaleString('en-IN')} km from odometer readings` : 'No distance recorded in this range'} icon={<Gauge size={17} />} tone="violet">
-          <div className="owner-cost-detail">{measured.length} of {selected.vehicles.length} vehicles with a distance</div>
-        </MetricCard>
-      </section>
-
       <section className="owner-dues-card">
-        <header className="owner-card-heading"><div><h2>Top pending dues</h2><p>Largest learner balances right now</p></div><Link to="/officer/payments">Open payments</Link></header>
+        <header className="owner-card-heading"><div><h2>Pending dues</h2><p>Largest learner balances right now</p></div><Link to="/officer/payments">Open payments</Link></header>
         <div className="owner-dues-table-scroll">
           <table className="owner-dues-table"><thead><tr><th>Learner</th><th>Course</th><th>Outstanding</th></tr></thead><tbody>
             {dueRecords.map((learner) => <tr key={learner.id}><td><strong>{learner.name}</strong></td><td>{learner.course?.name ?? 'Course no longer sold'}</td><td>{currency.format(Number(learner.billing?.due))}</td></tr>)}
@@ -200,10 +170,6 @@ export default function OwnerOverviewPage() {
   )
 }
 
-function RevenueCard({ label, value, detail, icon, trend }: { label: string; value: string; detail: string; icon: ReactNode; trend: 'positive' | 'neutral' }) {
-  return <article className="owner-revenue-card"><span className={`owner-revenue-icon owner-revenue-icon--${trend}`}>{icon}</span><div><p>{label}</p><strong>{value}</strong><small>{detail}</small></div><span className={`owner-revenue-trend owner-revenue-trend--${trend}`}>{trend === 'positive' ? 'Collected' : 'Period total'}</span></article>
-}
-
-function MetricCard({ title, value, detail, icon, tone, children }: { title: string; value: string; detail: string; icon: ReactNode; tone: string; children: ReactNode }) {
-  return <article className={`owner-metric-card owner-metric-card--${tone}`}><div className="owner-metric-top"><span>{icon}</span><strong>{title}</strong></div><div className="owner-metric-value">{value}</div><p>{detail}</p>{children}</article>
+function StatItem({ label, value, detail }: { label: string; value: string; detail: string }) {
+  return <article className="owner-stat-item"><span>{label}</span><strong>{value}</strong><small>{detail}</small></article>
 }

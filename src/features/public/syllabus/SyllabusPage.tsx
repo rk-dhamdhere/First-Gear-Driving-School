@@ -1,7 +1,8 @@
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { drivingSyllabus, syllabusDrillCount } from '@/data/drivingSyllabus'
-import SyllabusChapterCard from './SyllabusChapterCard'
+import { site } from '@/content/site'
+import '@/styles/public-inner.css'
 
 function SyllabusPage() {
   const { slug } = useParams()
@@ -9,73 +10,72 @@ function SyllabusPage() {
 
   if (slug && !chapter) {
     return (
-      <section aria-labelledby="syllabus-not-found-title" className="public-container public-syllabus-not-found">
-        <p className="public-eyebrow">SYLLABUS · FIRSTGEAR</p>
-        <h1 id="syllabus-not-found-title">Chapter not found.</h1>
-        <Link className="fg-button fg-button-primary" to="/syllabus">
-          View all chapters <ArrowRight aria-hidden="true" className="size-4" />
+      <div className="inner-page inner-syllabus-page">
+        <p className="w1-eyebrow">{site.syllabus.eyebrow}</p>
+        <h1>{site.syllabus.chapterNotFound}</h1>
+        <Link className="w1-button w1-button--primary" to="/syllabus">
+          {site.syllabus.allChapters} <ArrowRight aria-hidden="true" />
         </Link>
-      </section>
+      </div>
     )
   }
 
   if (chapter) {
     return (
-      <section aria-labelledby="syllabus-chapter-title" className="public-syllabus-detail">
-        <div className="public-container">
-          <Link className="public-course-back" to="/syllabus">
-            <ArrowLeft aria-hidden="true" className="size-4" /> Full syllabus
-          </Link>
-          <header className="public-syllabus-detail-header">
-            <p className="public-eyebrow">CHAPTER {chapter.number} · {chapter.drills.length} DRILLS</p>
-            <h1 id="syllabus-chapter-title">{chapter.title}</h1>
-            <p>{chapter.description}</p>
-          </header>
-          <div className="public-syllabus-detail-content">
-            <div className="public-syllabus-detail-tip">
-              <span>{chapter.tip.label}</span>
-              <p>{chapter.tip.rule}</p>
-            </div>
-            <section aria-labelledby="chapter-drills-title" className="public-syllabus-drills">
-              <div>
-                <p className="public-eyebrow">PRACTISE · REPEAT · BUILD THE HABIT</p>
-                <h2 id="chapter-drills-title">Drills in this chapter</h2>
-              </div>
-              <ol>
-                {chapter.drills.map((drill, index) => (
-                  <li key={drill}>
-                    <span>{String(index + 1).padStart(2, '0')}</span>
-                    {drill}
-                  </li>
-                ))}
-              </ol>
-            </section>
-          </div>
-          <Link className="fg-button fg-button-primary public-syllabus-enrol" to="/courses">
-            Find a course <ArrowRight aria-hidden="true" className="size-4" />
-          </Link>
-        </div>
-      </section>
+      <div className="inner-page inner-syllabus-page">
+        <Link className="inner-back-link" to="/syllabus">
+          <ArrowLeft aria-hidden="true" /> {site.syllabus.fullSyllabus}
+        </Link>
+        <header className="inner-page-header">
+          <p className="w1-eyebrow">{site.syllabus.eyebrow} · {chapter.number} · {chapter.drills.length} {site.syllabus.drills}</p>
+          <h1>{chapter.title}</h1>
+          <p>{chapter.description}</p>
+        </header>
+        <section aria-labelledby="chapter-drills-title" className="inner-drill-section">
+          <h2 id="chapter-drills-title">{site.syllabus.drillsTitle}</h2>
+          <ol className="inner-drill-list">
+            {chapter.drills.map((drill) => <li key={drill}>{drill}</li>)}
+          </ol>
+        </section>
+        <Link className="w1-button w1-button--primary" to="/courses">
+          {site.syllabus.findCourse} <ArrowRight aria-hidden="true" />
+        </Link>
+      </div>
     )
   }
 
   return (
-    <section aria-labelledby="syllabus-title" className="public-syllabus-page">
-      <div className="public-container">
-        <p className="public-eyebrow">
-          SYLLABUS · {drivingSyllabus.length} CHAPTERS · {syllabusDrillCount} DRILLS
-        </p>
-        <h1 id="syllabus-title">More to driving than passing the test.</h1>
-        <p className="public-syllabus-page-intro">
-          Named skills, steady practice, and clear habits to support every part of your driving journey.
-        </p>
-        <div className="public-syllabus-grid">
-          {drivingSyllabus.map((item) => (
-            <SyllabusChapterCard chapter={item} key={item.slug} />
-          ))}
-        </div>
+    <div className="inner-page inner-syllabus-page">
+      <header className="inner-page-header">
+        <p className="w1-eyebrow">{site.syllabus.eyebrow} · {drivingSyllabus.length} {site.syllabus.chapters} · {syllabusDrillCount} {site.syllabus.drills}</p>
+        <h1>{site.innerPages.syllabus.title}</h1>
+        <p>{site.innerPages.syllabus.description}</p>
+      </header>
+      <div className="inner-syllabus-table-wrap">
+        <table className="inner-syllabus-table">
+          <thead>
+            <tr>
+              <th scope="col" data-numeric="true">{site.innerPages.syllabus.number}</th>
+              <th scope="col">{site.innerPages.syllabus.chapter}</th>
+              <th scope="col" data-numeric="true">{site.innerPages.syllabus.drills}</th>
+              <th scope="col">{site.innerPages.syllabus.rule}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {drivingSyllabus.map((item) => (
+              <tr key={item.slug}>
+                <td data-numeric="true">{item.number}</td>
+                <th scope="row">
+                  <Link to={`/syllabus/${item.slug}`}>{item.title}</Link>
+                </th>
+                <td data-numeric="true">{item.drills.length}</td>
+                <td>{item.tip.rule}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
-    </section>
+    </div>
   )
 }
 

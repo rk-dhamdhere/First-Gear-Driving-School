@@ -2,8 +2,6 @@ import { useMemo, useState, type DragEvent, type FormEvent } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import {
   Archive,
-  CalendarDays,
-  CarFront,
   Check,
   ChevronDown,
   Filter,
@@ -14,16 +12,18 @@ import {
 } from 'lucide-react'
 import { ErrorState } from '@/components/shared/ErrorState'
 import { LoadingSkeleton } from '@/components/shared/LoadingSkeleton'
+import { PageHeader } from '@/components/shared/PageHeader'
 import { api, type LearnerInput } from '@/lib/api'
 import { prettyDate, schoolDate } from '@/lib/time'
 import type { Learner, LearnerStatus, VehicleType } from '@/types/domain'
+import '@/styles/officer-screens.css'
 
 const stages = [
-  { id: 'new', label: 'New Enquiry' },
-  { id: 'day1', label: 'Follow-up Day 1' },
-  { id: 'week1', label: 'Follow-up Week 1' },
-  { id: 'week2', label: 'Follow-up Week 2' },
-  { id: 'trial', label: 'Trial Booked' },
+  { id: 'new', label: 'New' },
+  { id: 'day1', label: 'Day 1' },
+  { id: 'week1', label: 'Week 1' },
+  { id: 'week2', label: 'Week 2' },
+  { id: 'trial', label: 'Trial booked' },
   { id: 'enrolled', label: 'Enrolled' },
   { id: 'cold', label: 'Cold/Closed' },
 ] as const
@@ -78,10 +78,9 @@ export default function EnquiriesBoardPage() {
     return matchesSearch
       && (vehicleFilter === 'All vehicles' || enquiry.vehicleName === vehicleFilter)
       && (licenceFilter === 'Any LL status' || enquiry.licence === licenceFilter)
-      && (showArchive || enquiry.stage !== 'cold')
-  }), [enquiries, licenceFilter, search, showArchive, vehicleFilter])
+  }), [enquiries, licenceFilter, search, vehicleFilter])
 
-  const archiveCount = enquiries.filter((enquiry) => enquiry.stage === 'cold').length
+  const archived = visibleEnquiries.filter((enquiry) => enquiry.stage === 'cold')
 
   function handleDrop(event: DragEvent<HTMLElement>, stage: StageId) {
     event.preventDefault()
@@ -111,16 +110,12 @@ export default function EnquiriesBoardPage() {
 
   return (
     <div className="role-page enquiry-page">
-      <header className="enquiry-heading">
-        <div>
-          <p className="role-eyebrow">Officer workspace · Pune</p>
-          <h1>Enquiries</h1>
-          <p>Keep every learner moving from first hello to first lesson.</p>
-        </div>
-        <button className="enquiry-primary-button" onClick={() => setShowAddForm(true)} type="button">
-          <Plus aria-hidden="true" size={17} /> Add enquiry
-        </button>
-      </header>
+      <PageHeader
+        actions={<button className="enquiry-primary-button" onClick={() => setShowAddForm(true)} type="button"><Plus aria-hidden="true" size={16} />Add enquiry</button>}
+        description="Track new enquiries, follow-ups, trials, and enrolments."
+        eyebrow="Officer workspace"
+        title="Enquiries"
+      />
 
       <div className="enquiry-toolbar">
         <label className="enquiry-search">
@@ -150,7 +145,7 @@ export default function EnquiriesBoardPage() {
         >
           <Archive aria-hidden="true" size={16} />
           {showArchive ? 'Hide archive' : 'Show archive'}
-          <span>{archiveCount}</span>
+          <span>{archived.length}</span>
         </button>
       </div>
 
@@ -158,12 +153,12 @@ export default function EnquiriesBoardPage() {
       {learnersQuery.isPending && <LoadingSkeleton lines={4} />}
       {learnersQuery.error && <ErrorState description={learnersQuery.error.message} onRetry={() => { void learnersQuery.refetch() }} title="Could not load enquiries" />}
       <div aria-label="Enquiry pipeline" className="enquiry-board">
-        {stages.map((stage) => {
+        {stages.filter((stage) => stage.id !== 'cold').map((stage) => {
           const cards = visibleEnquiries.filter((enquiry) => enquiry.stage === stage.id)
           return (
             <section
               aria-label={`${stage.label}, ${cards.length} enquiries`}
-              className={`enquiry-column${stage.id === 'cold' ? ' enquiry-column--archive' : ''}`}
+              className="enquiry-column"
               key={stage.id}
               onDragOver={(event) => event.preventDefault()}
               onDrop={(event) => handleDrop(event, stage.id)}
@@ -172,13 +167,7 @@ export default function EnquiriesBoardPage() {
                 <h2>{stage.label}</h2><span>{cards.length}</span>
               </header>
               <div className="enquiry-card-list">
-                {stage.id === 'cold' && !showArchive ? (
-                  <div className="enquiry-archive-empty">
-                    <Archive aria-hidden="true" size={20} />
-                    <p>Closed enquiries are tucked away.</p>
-                    <button onClick={() => setShowArchive(true)} type="button">View archive</button>
-                  </div>
-                ) : cards.length ? cards.map((enquiry) => (
+                {cards.length ? cards.map((enquiry) => (
                     <article
                       aria-label={`${enquiry.name}, ${stage.label}`}
                       className="enquiry-card"
@@ -190,30 +179,16 @@ export default function EnquiriesBoardPage() {
                       }}
                     >
                       <div className="enquiry-card-top">
-                        <div className="enquiry-avatar" aria-hidden="true">{enquiry.name.split(' ').map((part) => part[0]).slice(0, 2).join('')}</div>
                         <div className="enquiry-card-identity"><h3>{enquiry.name}</h3><span>{enquiry.phone}</span></div>
-                        {stage.id === 'cold' && (
-                          <button
-                            aria-label={`Reopen ${enquiry.name}`}
-                            className="enquiry-reopen-button"
-                            disabled={move.isPending}
-                            onClick={() => move.mutate({ id: enquiry.id, status: 'ENQUIRY' })}
-                            title="Reopen enquiry"
-                            type="button"
-                          ><Check aria-hidden="true" size={14} /> Reopen</button>
-                        )}
-                      </div>
-                      <div className="enquiry-card-tags">
-                        <span className={`enquiry-vehicle-tag enquiry-vehicle-tag--${enquiry.vehicle === 'SCOOTER' ? 'scooter' : 'car'}`}><CarFront aria-hidden="true" size={13} />{enquiry.vehicleName}</span>
-                        <span className={`enquiry-ll-tag${enquiry.licence === 'Have LL' ? ' has-licence' : ''}`}>{enquiry.licence}</span>
                         {(stage.id === 'trial' || stage.id === 'enrolled') && <span className="enquiry-paused-tag"><span />Automation paused</span>}
                       </div>
                       <div className="enquiry-card-details">
+                        <span>{enquiry.vehicleName} · {enquiry.licence}</span>
                         <span><MapPin aria-hidden="true" size={14} />{enquiry.area}</span>
                       </div>
                       <footer className="enquiry-card-footer">
                         <span>{enquiry.age < 1 ? 'Enquired today' : `${enquiry.age}d since enquiry`}</span>
-                        <span><CalendarDays aria-hidden="true" size={13} />{prettyDate(enquiry.createdAt, { day: 'numeric', month: 'short' })}</span>
+                        {stage.id !== 'enrolled' && <button className="enquiry-close-button" onClick={() => setPendingClose(enquiry.id)} type="button">Close</button>}
                       </footer>
                     </article>
                 )) : (
@@ -224,6 +199,32 @@ export default function EnquiriesBoardPage() {
           )
         })}
       </div>
+
+      {showArchive && (
+        <section aria-labelledby="enquiry-archive-title" className="enquiry-archive-panel">
+          <header className="enquiry-archive-heading">
+            <div><h2 id="enquiry-archive-title">Cold/Closed archive</h2><p>{archived.length} archived enquiries</p></div>
+          </header>
+          <div className="enquiry-archive-table-scroll">
+            <table className="enquiry-archive-table">
+              <thead><tr><th>Learner</th><th>Phone</th><th>Vehicle</th><th>Area</th><th>Enquired</th><th>Action</th></tr></thead>
+              <tbody>
+                {archived.map((enquiry) => (
+                  <tr key={enquiry.id}>
+                    <td>{enquiry.name}</td>
+                    <td>{enquiry.phone}</td>
+                    <td>{enquiry.vehicleName}</td>
+                    <td>{enquiry.area}</td>
+                    <td>{prettyDate(enquiry.createdAt)}</td>
+                    <td><button aria-label={`Reopen ${enquiry.name}`} className="enquiry-reopen-button" disabled={move.isPending} onClick={() => move.mutate({ id: enquiry.id, status: 'ENQUIRY' })} type="button"><Check aria-hidden="true" size={14} />Reopen</button></td>
+                  </tr>
+                ))}
+                {!archived.length && <tr><td className="enquiry-archive-empty-cell" colSpan={6}>No closed enquiries match these filters.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
 
       {showAddForm && (
         <div className="enquiry-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowAddForm(false) }}>

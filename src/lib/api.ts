@@ -113,6 +113,8 @@ export const api = {
     const [learner, packages] = await Promise.all([get<LearnerOut>(`/learners/${id}`), getPackages()])
     return withCourse(toLearner(learner), packages)
   },
+  /** From the public website, without signing in. */
+  sendEnquiry: (body: Partial<LearnerInput>) => post<unknown>('/enquiries/public', body),
   createLearner: (body: LearnerInput) => post<LearnerOut>('/learners', body),
   updateLearner: (id: string, body: Partial<LearnerInput> & { status?: LearnerStatus }) => patch<LearnerOut>(`/learners/${id}`, body),
   createLogin: (id: string) => post<unknown>(`/learners/${id}/login`, {}),

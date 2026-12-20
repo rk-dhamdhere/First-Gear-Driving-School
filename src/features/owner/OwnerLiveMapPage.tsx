@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { AlertTriangle, Bell, Check, CircleHelp, Clock3, Gauge, MapPin, Navigation, ShieldAlert, X } from 'lucide-react'
+import { AlertTriangle, Bell, Check, Clock3, Gauge, MapPin, Navigation, ShieldAlert, X } from 'lucide-react'
 import { CircleMarker, MapContainer, TileLayer, Tooltip } from 'react-leaflet'
 import type { LatLngExpression } from 'leaflet'
 import { PageQueryState } from '@/components/shared/PageQueryState'
@@ -10,6 +10,7 @@ import { useSocket } from '@/lib/useSocket'
 import type { Booking, FleetVehicle } from '@/types/domain'
 import 'leaflet/dist/leaflet.css'
 import '@/styles/owner-live-map.css'
+import '@/styles/owner-workspace.css'
 
 type VehicleState = 'ON_LESSON' | 'IDLE' | 'AT_RTO' | 'BREAKDOWN'
 type Position = { vehicle_id: string; name: string; latitude: number; longitude: number; speed_kmh: number; recorded_at: string; is_simulated: boolean }
@@ -81,14 +82,9 @@ export default function OwnerLiveMapPage() {
         <div className="live-map-heading-meta"><span className="live-map-status-dot" />{positions.length} on the map<span className="live-map-meta-divider">·</span><span>{status === 'live' ? 'Connected' : status === 'connecting' ? 'Connecting…' : 'Not connected'}</span></div>
       </header>
 
-      {isSimulated && <div className="live-map-simulation-banner" role="note">
-        <span><CircleHelp size={15} /></span>
-        <strong>SIMULATED GPS</strong>
-        <p>Bookings and alerts are real. Positions and speeds come from a simulator, so do not dispatch from them.{status === 'live' && !positions.length && ' No vehicle is sending a position right now.'}</p>
-      </div>}
-
       <section className={`live-map-workspace${alertsOpen ? '' : ' alerts-closed'}`}>
         <div className="live-map-canvas">
+          {isSimulated && <span className="live-map-simulation-label" title="Bookings and alerts are real. Positions and speeds come from a simulator.">Simulated GPS{status === 'live' && !positions.length && ' · no vehicle is sending a position'}</span>}
           <div className="live-map-counts" aria-label="Vehicle status counts">
             {(Object.keys(stateLabels) as VehicleState[]).map((state) => (
               <span key={state}><i style={{ backgroundColor: stateColors[state] }} />{stateLabels[state]} <strong>{activeVehicles.filter((item) => stateOf(item.id) === state).length}</strong></span>
@@ -123,20 +119,40 @@ export default function OwnerLiveMapPage() {
         {alertsOpen && (
           <aside className="live-map-alerts" aria-label="Fleet alerts">
             <header className="live-map-alerts-header">
-              <div><span className="live-map-alerts-icon"><Bell size={16} /></span><div><h2>Alerts</h2><p>{breakdowns.length + pendingImpacts} need attention</p></div></div>
+              <div><div><h2>Fleet and alerts</h2><p>{activeVehicles.length} vehicles · {breakdowns.length + pendingImpacts} need attention</p></div></div>
               <button type="button" aria-label="Close alerts drawer" onClick={() => setAlertsOpen(false)}><X size={17} /></button>
             </header>
+            <section aria-label="Vehicle list" className="live-map-vehicle-list">
+              <h3>Vehicles</h3>
+              <div>
+                {activeVehicles.map((item) => (
+                  <button
+                    aria-pressed={selectedVehicleId === item.id}
+                    className={`live-map-vehicle-list-item${selectedVehicleId === item.id ? ' is-selected' : ''}`}
+                    key={item.id}
+                    onClick={() => setSelectedVehicleId(item.id)}
+                    type="button"
+                  >
+                    <i style={{ backgroundColor: stateColors[stateOf(item.id)] }} />
+                    <span><strong>{item.registration}</strong><small>{item.model}</small></span>
+                    <em>{stateLabels[stateOf(item.id)]}</em>
+                  </button>
+                ))}
+              </div>
+            </section>
+            <div className="live-map-alerts-subheading"><h3>Alerts</h3><span>{breakdowns.length + pendingImpacts}</span></div>
             <div className="live-map-alert-list">
               {resolve.error && <p role="alert">{resolve.error.message}</p>}
               {!breakdowns.length && !impacts.length && <p className="live-map-alert-description">No breakdowns or impacts.</p>}
               {breakdowns.map((item) => <article className="live-map-alert-card live-map-alert-card--breakdown" key={item.id}>
                 <div className="live-map-alert-card-heading"><span><AlertTriangle size={16} /></span><b>Breakdown SOS</b><time><Clock3 size={11} /> {prettyDateTime(item.occurred_at)}</time></div>
-                <p className="live-map-alert-description"><strong>{registration(item.vehicle_id)}</strong> · {item.description}{item.location && ` · ${item.location}`}</p>
+                <p className="live-map-alert-vehicle"><strong>Vehicle</strong>{registration(item.vehicle_id)}</p>
+                <p className="live-map-alert-description">{item.description}{item.location && ` · ${item.location}`}</p>
                 <button className="live-map-alert-action live-map-alert-action--sos" type="button" disabled={resolve.isPending} onClick={() => resolve.mutate(item.id)}><Check size={14} /> Mark resolved</button>
               </article>)}
               {impacts.slice(0, 10).map((item) => <article className="live-map-alert-card live-map-alert-card--impact" key={item.id}>
                 <div className="live-map-alert-card-heading"><span><ShieldAlert size={16} /></span><b>Impact alert{item.is_simulated && ' (simulated)'}</b><time><Clock3 size={11} /> {prettyDateTime(item.occurred_at)}</time></div>
-                <p className="live-map-alert-description"><strong>{registration(item.vehicle_id)}</strong> · {item.g_force} g</p>
+                <p className="live-map-alert-vehicle"><strong>Vehicle</strong>{registration(item.vehicle_id)} · {item.g_force} g</p>
                 <p className="live-map-impact-copy">{item.outcome === 'CONFIRMED' ? 'Confirmed by the instructor. The family was told.' : item.outcome === 'FALSE_ALARM' ? 'False alarm, says the instructor.' : 'Waiting for the instructor to confirm. The family is not told before that.'}</p>
               </article>)}
             </div>

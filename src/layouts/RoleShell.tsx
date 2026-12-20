@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { ChevronRight, LogOut, Search, X } from 'lucide-react'
+import { ChevronRight, House, LogOut, Search, X } from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { roleLabels, roleNavigation } from '@/config/roleNavigation'
 import { api } from '@/lib/api'
@@ -190,6 +190,10 @@ function RoleShell({ role }: { role: DemoRole }) {
     return pathname === itemPath || (index !== 0 && pathname.startsWith(`${itemPath}/`)) || (role === 'instructor' && index === 0 && pathname === basePath)
   }) ?? navigation[0]
 
+  const currentPageLabel = role === 'learner' && pathname === basePath ? 'Home' : currentPage.label
+  const mobileNavigation = role === 'learner'
+    ? [{ label: 'Home', segment: '', icon: House }, ...navigation]
+    : navigation
   const isMobileRole = role === 'instructor' || role === 'learner'
 
   return (
@@ -234,7 +238,7 @@ function RoleShell({ role }: { role: DemoRole }) {
                 <span className="role-brand-mark" aria-hidden="true">FG</span>
                 <div>
                   <span className="role-mobile-role">{roleLabels[role]} app</span>
-                  <strong>{currentPage.label}</strong>
+                  <strong>{currentPageLabel}</strong>
                 </div>
               </>
             ) : (
@@ -291,13 +295,15 @@ function RoleShell({ role }: { role: DemoRole }) {
 
         {isMobileRole && (
           <nav aria-label="Main tabs" className="role-bottom-tabs">
-            {navigation.map((item, index) => {
+            {mobileNavigation.map((item, index) => {
               const Icon = item.icon
-              const to = (role === 'instructor' || role === 'learner') && index === 0 ? `${basePath}/${item.segment}` : index === 0 ? basePath : `${basePath}/${item.segment}`
+              const isLearnerHome = role === 'learner' && item.segment === ''
+              const isInstructorHome = role === 'instructor' && index === 0 && pathname === basePath
+              const to = isLearnerHome ? basePath : (role === 'instructor' || role === 'learner') && index === 0 ? `${basePath}/${item.segment}` : index === 0 ? basePath : `${basePath}/${item.segment}`
               return (
                 <NavLink
-                  className={({ isActive }) => `role-bottom-tab${isActive ? ' is-active' : ''}`}
-                  end={index === 0}
+                  className={({ isActive }) => `role-bottom-tab${isActive || isInstructorHome ? ' is-active' : ''}`}
+                  end={isLearnerHome || index === 0}
                   key={item.segment}
                   to={to}
                 >

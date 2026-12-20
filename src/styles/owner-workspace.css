@@ -1,0 +1,2100 @@
+.owner-overview-page,
+.owner-live-map-page,
+.owner-vehicles-page,
+.owner-payroll-page,
+.owner-audit-page {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1440px;
+  min-width: 0;
+  margin: 0 auto;
+  padding: 24px;
+  color: #18181A;
+  background: #F3F2EE;
+  font-family: Overpass, sans-serif;
+}
+
+.owner-overview-page *,
+.owner-live-map-page *,
+.owner-vehicles-page *,
+.owner-payroll-page *,
+.owner-audit-page * {
+  box-sizing: border-box;
+}
+
+.owner-overview-page [hidden],
+.owner-live-map-page [hidden],
+.owner-vehicles-page [hidden],
+.owner-payroll-page [hidden],
+.owner-audit-page [hidden] {
+  display: none !important;
+}
+
+.owner-overview-heading,
+.live-map-heading,
+.owner-vehicles-heading,
+.owner-payroll-heading,
+.owner-audit-heading {
+  max-width: none;
+  align-items: flex-end;
+  gap: 24px;
+  margin: 0 0 24px;
+}
+
+.owner-overview-heading h1,
+.live-map-heading h1,
+.owner-vehicles-heading h1,
+.owner-payroll-heading h1,
+.owner-audit-heading h1 {
+  margin: 4px 0 8px;
+  color: #18181A;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+}
+
+.owner-overview-heading > div:first-child > p:last-child,
+.live-map-heading > div:first-child > p:last-child,
+.owner-vehicles-heading > div:first-child > p:last-child,
+.owner-payroll-heading > div:first-child > p:last-child,
+.owner-audit-heading > div > span {
+  margin: 0;
+  color: #55555A;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.owner-overview-eyebrow,
+.live-map-eyebrow,
+.owner-vehicles-eyebrow,
+.owner-payroll-eyebrow,
+.owner-audit-heading > div > p {
+  margin: 0;
+  color: #55555A;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.owner-overview-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.owner-period-control {
+  gap: 0;
+  padding: 0;
+  border: 1px solid #E3E1DA;
+  border-radius: 8px;
+  background: #FFFFFF;
+}
+
+.owner-period-control button {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 0;
+  color: #55555A;
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.owner-period-control button:first-child {
+  border-radius: 7px 0 0 7px;
+}
+
+.owner-period-control button:last-child {
+  border-radius: 0 7px 7px 0;
+}
+
+.owner-period-control button.is-active {
+  color: #18181A;
+  background: #FFDD00;
+  box-shadow: none;
+  font-weight: 700;
+}
+
+.owner-date-range {
+  gap: 8px;
+  color: #55555A;
+}
+
+.owner-date-range > svg {
+  display: none;
+}
+
+.owner-date-range > span,
+.owner-date-range label {
+  color: #55555A;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.owner-date-range input {
+  width: 132px;
+  height: 36px;
+  padding: 0 8px;
+  border: 1px solid #E3E1DA;
+  border-radius: 8px;
+  outline: none;
+  color: #18181A;
+  background: #FFFFFF;
+  font: inherit;
+  font-size: 12px;
+}
+
+.owner-export-button,
+.owner-audit-export,
+.owner-payroll-finalize,
+.owner-invite-button,
+.owner-review-approve,
+.owner-review-reject-confirm {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid #18181A;
+  border-radius: 8px;
+  color: #FFFFFF;
+  background: #18181A;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.owner-export-button:hover,
+.owner-audit-export:hover,
+.owner-payroll-finalize:hover:not(:disabled),
+.owner-invite-button:hover,
+.owner-review-approve:hover,
+.owner-review-reject-confirm:hover {
+  border-color: #55555A;
+  background: #55555A;
+}
+
+.owner-export-menu {
+  border: 1px solid #E3E1DA;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .08);
+}
+
+.owner-overview-notice,
+.owner-payroll-notice {
+  max-width: none;
+  min-height: 0;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+  color: #1E7A4C;
+  background: transparent;
+  font-size: 13px;
+}
+
+.owner-overview-notice > span:nth-child(2),
+.owner-payroll-notice span {
+  flex: 0 1 auto;
+}
+
+.owner-overview-notice button,
+.owner-payroll-notice button {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+}
+
+.owner-stat-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 0 0 24px;
+  overflow: hidden;
+  border: 1px solid #E3E1DA;
+  border-radius: 12px;
+  background: #FFFFFF;
+}
+
+.owner-stat-item {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+  align-content: start;
+  padding: 16px;
+  border-right: 1px solid #E3E1DA;
+}
+
+.owner-stat-item:last-child {
+  border-right: 0;
+}
+
+.owner-stat-item > span {
+  color: #55555A;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.owner-stat-item > strong {
+  overflow-wrap: anywhere;
+  color: #18181A;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.owner-stat-item > small {
+  color: #8A8A8F;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.owner-stat-denied {
+  grid-column: span 3;
+  padding: 16px;
+}
+
+.owner-chart-grid {
+  max-width: none;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0 0 24px;
+}
+
+.owner-chart-card,
+.owner-dues-card,
+.owner-vehicles-table-card,
+.owner-payroll-table-card,
+.owner-audit-table-card {
+  border: 1px solid #E3E1DA;
+  border-radius: 12px;
+  background: #FFFFFF;
+  box-shadow: none;
+}
+
+.owner-card-heading,
+.owner-vehicles-table-heading,
+.owner-payroll-card-heading {
+  min-height: 64px;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #E3E1DA;
+}
+
+.owner-card-heading h2,
+.owner-vehicles-table-heading h2,
+.owner-payroll-card-heading h2 {
+  margin: 0;
+  color: #18181A;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.owner-card-heading p,
+.owner-vehicles-table-heading p,
+.owner-payroll-card-heading p {
+  margin: 4px 0 0;
+  color: #55555A;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.owner-card-heading a {
+  color: #18181A !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+}
+
+.owner-course-selected {
+  color: #55555A;
+  font-size: 12px;
+  font-weight: 400;
+  text-align: right;
+}
+
+.owner-line-chart,
+.owner-bar-chart {
+  height: 300px;
+  padding: 12px 16px;
+}
+
+.owner-course-bar-card {
+  grid-column: auto;
+}
+
+.owner-chart-empty {
+  margin: -24px 0 12px;
+  color: #55555A;
+  font-size: 13px;
+}
+
+.owner-dues-card {
+  max-width: none;
+  margin: 0;
+  overflow: hidden;
+}
+
+.owner-due-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border-radius: 0;
+  color: #55555A;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.owner-due-status i,
+.owner-payroll-status i,
+.owner-staff-access i {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #B26A00;
+}
+
+.owner-due-status--overdue i {
+  background: #C62828;
+}
+
+.owner-due-status--pending i {
+  background: #B26A00;
+}
+
+.owner-dues-table,
+.owner-vehicles-table,
+.owner-payroll-table,
+.owner-staff-table,
+.owner-audit-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  color: #18181A;
+  font-variant-numeric: tabular-nums;
+}
+
+.owner-dues-table th,
+.owner-vehicles-table th,
+.owner-payroll-table th,
+.owner-staff-table th,
+.owner-audit-table th {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  height: 32px;
+  padding: 0 12px;
+  border-bottom: 1px solid #E3E1DA;
+  color: #55555A;
+  background: #F3F2EE;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: left;
+}
+
+.owner-dues-table td,
+.owner-vehicles-table td,
+.owner-payroll-table td,
+.owner-staff-table td,
+.owner-audit-table td {
+  height: 40px;
+  padding: 8px 12px;
+  border-bottom: 1px solid #E3E1DA;
+  color: #55555A;
+  font-size: 13px;
+  font-weight: 400;
+  vertical-align: middle;
+}
+
+.owner-dues-table tbody tr:last-child td,
+.owner-vehicles-table tbody tr:last-child td,
+.owner-payroll-table tbody tr:last-child td,
+.owner-staff-table tbody tr:last-child td,
+.owner-audit-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.owner-dues-table th:nth-child(3),
+.owner-dues-table td:nth-child(3),
+.owner-vehicles-table th:nth-child(2),
+.owner-vehicles-table th:nth-child(3),
+.owner-vehicles-table th:nth-child(4),
+.owner-vehicles-table th:nth-child(5),
+.owner-vehicles-table td:nth-child(2),
+.owner-vehicles-table td:nth-child(3),
+.owner-vehicles-table td:nth-child(4),
+.owner-vehicles-table td:nth-child(5),
+.owner-payroll-table th:nth-child(2),
+.owner-payroll-table th:nth-child(3),
+.owner-payroll-table th:nth-child(4),
+.owner-payroll-table th:nth-child(5),
+.owner-payroll-table th:nth-child(6),
+.owner-payroll-table td:nth-child(2),
+.owner-payroll-table td:nth-child(3),
+.owner-payroll-table td:nth-child(4),
+.owner-payroll-table td:nth-child(5),
+.owner-payroll-table td:nth-child(6) {
+  text-align: right;
+}
+
+.owner-dues-table td strong,
+.owner-vehicle-name strong,
+.owner-cost-value,
+.owner-payroll-total,
+.owner-staff-user strong {
+  color: #18181A;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.owner-table-empty {
+  height: 64px;
+  color: #55555A !important;
+  text-align: center;
+}
+
+.live-map-heading {
+  margin-bottom: 16px;
+}
+
+.live-map-heading-meta {
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  color: #55555A;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.live-map-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #1E7A4C;
+  box-shadow: none;
+}
+
+.live-map-workspace {
+  max-width: none;
+  height: max(460px, calc(100vh - 196px));
+  min-height: 460px;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 16px;
+  margin: 0;
+}
+
+.live-map-workspace.alerts-closed {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.live-map-canvas {
+  border: 1px solid #E3E1DA;
+  border-radius: 12px;
+  background: #FFFFFF;
+  box-shadow: none;
+}
+
+.live-map-simulation-label {
+  position: absolute;
+  z-index: 500;
+  top: 12px;
+  right: 12px;
+  padding: 4px 8px;
+  border: 1px solid #E3E1DA;
+  border-radius: 8px;
+  color: #55555A;
+  background: #FFFFFF;
+  font-size: 12px;
+}
+
+.live-map-counts {
+  top: 12px;
+  left: 12px;
+  gap: 8px 12px;
+  max-width: calc(100% - 150px);
+  padding: 8px 12px;
+  border: 1px solid #E3E1DA;
+  border-radius: 8px;
+  background: #FFFFFF;
+  box-shadow: none;
+}
+
+.live-map-counts span {
+  min-height: 0;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: #55555A;
+  background: transparent;
+  box-shadow: none;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.live-map-counts strong {
+  color: #18181A;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.live-map-alert-toggle {
+  top: auto;
+  right: 12px;
+  bottom: 12px;
+  min-height: 36px;
+  gap: 8px;
+  padding: 0 12px;
+  border: 1px solid #18181A;
+  border-radius: 8px;
+  color: #FFFFFF;
+  background: #18181A;
+  box-shadow: none;
+  font-size: 13px;
+}
+
+.live-map-alert-toggle b {
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  border-radius: 0;
+  color: inherit;
+  background: transparent;
+  font-size: 13px;
+}
+
+.live-map-alerts {
+  display: grid;
+  min-width: 0;
+  grid-template-rows: auto minmax(110px, .75fr) auto minmax(0, 1.25fr);
+  border: 1px solid #E3E1DA;
+  border-radius: 12px;
+  background: #FFFFFF;
+  box-shadow: none;
+}
+
+.live-map-alerts-header {
+  min-height: 56px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #E3E1DA;
+}
+
+.live-map-alerts-header > div {
+  gap: 0;
+}
+
+.live-map-alerts-header h2,
+.live-map-vehicle-list h3,
+.live-map-alerts-subheading h3 {
+  margin: 0;
+  color: #18181A;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.live-map-alerts-header p {
+  margin: 4px 0 0;
+  color: #55555A;
+  font-size: 12px;
+}
+
+.live-map-alerts-header > button,
+.live-map-vehicle-panel header > button {
+  border-radius: 8px;
+  color: #55555A;
+  background: transparent;
+}
+
+.live-map-vehicle-list {
+  min-height: 0;
+  padding: 12px 16px 8px;
+  overflow: hidden;
+}
+
+.live-map-vehicle-list h3 {
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+
+.live-map-vehicle-list > div {
+  max-height: 100%;
+  overflow: auto;
+}
+
+.live-map-vehicle-list-item {
+  display: grid;
+  width: 100%;
+  min-height: 40px;
+  grid-template-columns: 6px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border: 0;
+  border-bottom: 1px solid #E3E1DA;
+  color: #18181A;
+  background: #FFFFFF;
+  text-align: left;
+  cursor: pointer;
+}
+
+.live-map-vehicle-list-item.is-selected {
+  background: #FFF9CC;
+}
+
+.live-map-vehicle-list-item > i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.live-map-vehicle-list-item > span {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.live-map-vehicle-list-item strong {
+  overflow: hidden;
+  color: #18181A;
+  font-size: 12px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.live-map-vehicle-list-item small,
+.live-map-vehicle-list-item em {
+  overflow: hidden;
+  color: #55555A;
+  font-size: 12px;
+  font-style: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.live-map-alerts-subheading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  border-top: 1px solid #E3E1DA;
+  border-bottom: 1px solid #E3E1DA;
+}
+
+.live-map-alerts-subheading h3 {
+  font-size: 14px;
+}
+
+.live-map-alerts-subheading span {
+  color: #55555A;
+  font-size: 12px;
+}
+
+.live-map-alert-list {
+  display: block;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 16px;
+}
+
+.live-map-alert-card,
+.live-map-alert-card--impact,
+.live-map-alert-card--breakdown {
+  padding: 12px 0;
+  border: 0;
+  border-bottom: 1px solid #E3E1DA;
+  border-radius: 0;
+  background: #FFFFFF;
+}
+
+.live-map-alert-card-heading {
+  gap: 8px;
+}
+
+.live-map-alert-card-heading > span {
+  display: none;
+}
+
+.live-map-alert-card-heading > b {
+  color: #18181A;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.live-map-alert-card-heading time {
+  color: #8A8A8F;
+  font-size: 12px;
+}
+
+.live-map-alert-card-heading time svg {
+  display: none;
+}
+
+.live-map-alert-vehicle {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 8px 0 0;
+  color: #18181A;
+  font-size: 12px;
+}
+
+.live-map-alert-vehicle strong {
+  color: #55555A;
+  font-weight: 400;
+}
+
+.live-map-alert-description {
+  margin: 6px 0;
+  color: #55555A;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.live-map-alert-description strong {
+  color: #18181A;
+}
+
+.live-map-impact-stages {
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.live-map-impact-stages > div {
+  gap: 8px;
+  color: #55555A;
+  font-size: 12px;
+}
+
+.live-map-impact-stages > div > i {
+  width: 6px;
+  height: 6px;
+  border: 0;
+  border-radius: 50%;
+  color: transparent;
+  background: #8A8A8F;
+  font-size: 0;
+}
+
+.live-map-impact-stages > div.is-current > i {
+  border: 0;
+  background: #B26A00;
+}
+
+.live-map-impact-stages > div.is-complete > i {
+  border: 0;
+  background: #1E7A4C;
+}
+
+.live-map-impact-copy {
+  margin: 8px 0;
+  padding: 0;
+  color: #55555A;
+  background: transparent;
+  font-size: 12px;
+}
+
+.live-map-alert-action {
+  min-height: 36px;
+  justify-content: center;
+  padding: 0 12px;
+  border: 1px solid #18181A;
+  border-radius: 8px;
+  color: #FFFFFF;
+  background: #18181A;
+  font-size: 12px;
+}
+
+.live-map-alert-action:hover,
+.live-map-alert-action--sos:hover {
+  color: #FFFFFF;
+  background: #55555A;
+}
+
+.live-map-alert-action--sos {
+  border-color: #18181A;
+  color: #FFFFFF;
+  background: #18181A;
+}
+
+.live-map-alert-complete {
+  color: #1E7A4C;
+  font-size: 12px;
+}
+
+.live-map-sos-details {
+  gap: 12px;
+  margin: 8px 0;
+}
+
+.live-map-sos-details span {
+  color: #55555A;
+  font-size: 12px;
+}
+
+.live-map-sos-details strong {
+  color: #8A8A8F;
+  font-size: 12px;
+}
+
+.live-map-sos-status {
+  min-height: 0;
+  margin: 8px 0;
+  padding: 0;
+  color: #C62828;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.live-map-sos-status--dispatched {
+  color: #B26A00;
+  background: transparent;
+}
+
+.live-map-sos-status--resolved {
+  color: #1E7A4C;
+  background: transparent;
+}
+
+.live-map-scale {
+  padding: 6px 8px;
+  border: 1px solid #E3E1DA;
+  border-radius: 8px;
+  color: #55555A;
+  background: #FFFFFF;
+  box-shadow: none;
+  font-size: 12px;
+}
+
+.live-map-vehicle-panel {
+  padding: 16px;
+  border: 1px solid #E3E1DA;
+  border-radius: 12px;
+  background: #FFFFFF;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .08);
+}
+
+.live-map-vehicle-symbol {
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  color: #18181A;
+  background: transparent;
+}
+
+.live-map-vehicle-title h2 {
+  color: #18181A;
+  font-size: 18px;
+}
+
+.live-map-state-pill {
+  gap: 8px;
+  padding: 0;
+  border-radius: 0;
+  color: #55555A;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.live-map-state-pill i {
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+}
+
+.live-map-state-pill--idle,
+.live-map-state-pill--at_rto,
+.live-map-state-pill--breakdown {
+  background: transparent;
+}
+
+.live-map-detail-pair {
+  padding: 8px 0;
+  border-top: 1px solid #E3E1DA;
+}
+
+.live-map-detail-pair span,
+.live-map-detail-pair strong {
+  font-size: 12px;
+}
+
+.live-map-telemetry {
+  gap: 12px;
+}
+
+.live-map-telemetry > div,
+.live-map-telemetry > div:nth-child(2) {
+  padding: 8px 0;
+  border-top: 1px solid #E3E1DA;
+  border-radius: 0;
+  color: #55555A;
+  background: transparent;
+}
+
+.live-map-telemetry strong,
+.live-map-telemetry small,
+.live-map-vehicle-updated {
+  color: #55555A;
+  font-size: 12px;
+}
+
+.owner-vehicles-heading {
+  margin-bottom: 24px;
+}
+
+.owner-vehicles-data-note,
+.owner-payroll-demo-tag {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: #55555A;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.owner-vehicles-table-card,
+.owner-payroll-table-card {
+  max-width: none;
+  margin: 0 0 16px;
+  overflow: hidden;
+}
+
+.owner-vehicles-table-heading {
+  min-height: 64px;
+}
+
+.owner-vehicles-range-chip,
+.owner-payroll-card-heading > span {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: #55555A;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.owner-vehicles-table,
+.owner-payroll-table,
+.owner-staff-table {
+  min-width: 860px;
+}
+
+.owner-vehicles-table th,
+.owner-vehicles-table td,
+.owner-payroll-table th,
+.owner-payroll-table td,
+.owner-staff-table th,
+.owner-staff-table td {
+  padding-right: 16px;
+  padding-left: 16px;
+}
+
+.owner-vehicles-table tbody tr,
+.owner-payroll-main-row {
+  transition: background-color 120ms ease;
+}
+
+.owner-vehicles-table tbody tr:hover,
+.owner-payroll-main-row:hover,
+.owner-payroll-main-row.is-expanded {
+  background: #F3F2EE;
+}
+
+.owner-vehicles-table tbody tr.owner-vehicle-row--repeat,
+.owner-vehicles-table tbody tr.owner-vehicle-row--repeat:hover {
+  background: #FFFFFF;
+}
+
+.owner-vehicle-type-icon {
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  color: #55555A;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.owner-vehicle-type-icon--scooter {
+  color: #55555A;
+  background: transparent;
+}
+
+.owner-vehicle-name {
+  gap: 8px;
+}
+
+.owner-vehicle-name div {
+  gap: 2px;
+}
+
+.owner-vehicle-name small,
+.owner-cost-subtext {
+  color: #8A8A8F;
+  font-size: 12px;
+}
+
+.owner-cost-subtext {
+  max-width: 260px;
+}
+
+.owner-per-km-value,
+.owner-na-value {
+  color: #18181A;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.owner-na-value small {
+  color: #8A8A8F;
+  font-size: 12px;
+}
+
+.owner-breakdown-count,
+.owner-breakdown-count.is-repeat {
+  min-width: 0;
+  gap: 4px;
+  padding: 0;
+  border-radius: 0;
+  color: #18181A;
+  background: transparent;
+  font-size: 13px;
+}
+
+.owner-breakdown-count small {
+  color: #C62828;
+  font-size: 12px;
+}
+
+.owner-health-badge,
+.owner-health-badge--watch,
+.owner-health-badge--provisional,
+.owner-health-badge--action,
+.owner-health-badge--pending {
+  min-width: 0;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: #55555A;
+  background: transparent;
+}
+
+.owner-health-badge > i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #1E7A4C;
+}
+
+.owner-health-badge--watch > i,
+.owner-health-badge--provisional > i {
+  background: #B26A00;
+}
+
+.owner-health-badge--action > i {
+  background: #C62828;
+}
+
+.owner-health-badge--pending > i {
+  background: #8A8A8F;
+}
+
+.owner-health-badge strong,
+.owner-health-badge small {
+  color: inherit;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.owner-vehicle-drawer {
+  width: min(560px, 100%);
+  padding: 24px;
+  border-left: 1px solid #E3E1DA;
+  background: #FFFFFF;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .08);
+  animation: none;
+}
+
+.owner-vehicle-drawer-backdrop,
+.owner-audit-drawer-backdrop {
+  background: rgba(24, 24, 26, .24);
+  backdrop-filter: none;
+}
+
+.owner-vehicle-drawer-header {
+  margin-bottom: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #E3E1DA;
+}
+
+.owner-vehicle-drawer-header h2 {
+  color: #18181A;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.owner-vehicle-drawer-header > div > p:last-child {
+  color: #55555A;
+  font-size: 13px;
+}
+
+.owner-repeat-alert,
+.owner-missing-data-warning {
+  display: block;
+  margin: 0 0 12px;
+  padding: 8px 0;
+  border: 0;
+  border-top: 1px solid #E3E1DA;
+  border-radius: 0;
+  color: #55555A;
+  background: transparent;
+  font-size: 13px;
+}
+
+.owner-missing-data-warning h3,
+.owner-missing-data-warning ul {
+  color: #55555A;
+  font-size: 13px;
+}
+
+.owner-vehicle-detail-stats {
+  gap: 0;
+  margin-bottom: 16px;
+  border: 1px solid #E3E1DA;
+  border-radius: 8px;
+}
+
+.owner-vehicle-detail-stats > div {
+  gap: 8px;
+  padding: 12px;
+  border: 0;
+  border-right: 1px solid #E3E1DA;
+  border-radius: 0;
+  background: #FFFFFF;
+}
+
+.owner-vehicle-detail-stats > div:last-child {
+  border-right: 0;
+}
+
+.owner-vehicle-detail-stats span,
+.owner-vehicle-detail-stats strong {
+  color: #18181A;
+  font-size: 13px;
+}
+
+.owner-vehicle-detail-section {
+  margin-bottom: 16px;
+  padding: 16px 0;
+  border: 0;
+  border-top: 1px solid #E3E1DA;
+  border-radius: 0;
+  background: #FFFFFF;
+}
+
+.owner-vehicle-detail-section > header h3 {
+  color: #18181A;
+  font-size: 16px;
+}
+
+.owner-vehicle-detail-section > header p,
+.owner-cost-breakdown > header > span {
+  color: #55555A;
+  font-size: 13px;
+}
+
+.owner-cost-chart[hidden] {
+  display: none !important;
+}
+
+.owner-cost-legend {
+  gap: 0;
+  margin-top: 8px;
+}
+
+.owner-cost-legend > div {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid #E3E1DA;
+  color: #55555A;
+  font-size: 13px;
+}
+
+.owner-cost-legend i {
+  display: none;
+}
+
+.owner-cost-legend strong {
+  color: #18181A;
+  font-size: 13px;
+}
+
+.owner-history-count,
+.owner-history-count.is-repeat {
+  color: #55555A;
+  background: transparent;
+  font-size: 13px;
+}
+
+.owner-breakdown-history li strong,
+.owner-breakdown-history li p,
+.owner-breakdown-history li small {
+  font-size: 13px;
+}
+
+.owner-history-empty {
+  margin-top: 12px;
+  padding: 8px 0;
+  border-radius: 0;
+  color: #55555A;
+  background: transparent;
+  font-size: 13px;
+}
+
+.owner-score-grid label {
+  color: #55555A;
+  font-size: 12px;
+}
+
+.owner-score-grid label > span,
+.owner-score-grid input {
+  font-size: 13px;
+}
+
+.owner-score-formula,
+.owner-vehicle-drawer-footer {
+  color: #55555A;
+  font-size: 12px;
+}
+
+.owner-payroll-page {
+  color: #18181A;
+}
+
+.owner-payroll-heading {
+  margin-bottom: 24px;
+}
+
+.owner-payroll-tabs {
+  width: auto;
+  max-width: none;
+  gap: 24px;
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid #E3E1DA;
+  border-radius: 0;
+  background: transparent;
+}
+
+.owner-payroll-tabs button {
+  position: relative;
+  min-height: 40px;
+  gap: 8px;
+  padding: 0 0 8px;
+  border-radius: 0;
+  color: #55555A;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.owner-payroll-tabs button.is-active {
+  color: #18181A;
+  background: transparent;
+  font-weight: 700;
+}
+
+.owner-payroll-tabs button.is-active::after {
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 3px;
+  background: #FFDD00;
+  content: '';
+}
+
+.owner-payroll-toolbar {
+  max-width: none;
+  align-items: center;
+  margin: 0 0 16px;
+}
+
+.owner-payroll-toolbar > label {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid #E3E1DA;
+  border-radius: 8px;
+  color: #55555A;
+  background: #FFFFFF;
+  font-size: 13px;
+}
+
+.owner-payroll-toolbar select {
+  min-height: 34px;
+  color: #18181A;
+  font-size: 13px;
+}
+
+.owner-payroll-finalize {
+  gap: 8px;
+}
+
+.owner-payroll-finalize:disabled {
+  border-color: #E3E1DA;
+  color: #8A8A8F;
+  background: #E3E1DA;
+}
+
+.owner-payroll-review-count {
+  color: #B26A00;
+  font-size: 13px;
+}
+
+.owner-payroll-card-heading h2 {
+  font-size: 16px;
+}
+
+.owner-payroll-card-heading p {
+  font-size: 12px;
+}
+
+.owner-payroll-table {
+  min-width: 1000px;
+}
+
+.owner-payroll-table td {
+  white-space: normal;
+}
+
+.owner-payroll-main-row {
+  cursor: pointer;
+}
+
+.owner-payroll-person {
+  gap: 8px;
+}
+
+.owner-payroll-person > span,
+.owner-staff-user > span {
+  display: inline;
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  color: #55555A;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.owner-payroll-person strong,
+.owner-staff-user strong {
+  color: #18181A;
+  font-size: 13px;
+}
+
+.owner-payroll-person small,
+.owner-staff-user small,
+.owner-payroll-rate-unit,
+.owner-payroll-pending-inline {
+  color: #8A8A8F;
+  font-size: 12px;
+}
+
+.owner-payroll-status,
+.owner-payroll-status--draft,
+.owner-payroll-status--approved,
+.owner-payroll-status--finalized {
+  width: auto;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: #55555A;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.owner-payroll-status i {
+  background: #B26A00;
+}
+
+.owner-payroll-status--approved i {
+  background: #1E7A4C;
+}
+
+.owner-payroll-status--finalized i {
+  background: #18181A;
+}
+
+.owner-payroll-detail-row > td,
+.owner-payroll-detail {
+  background: #F3F2EE;
+}
+
+.owner-payroll-detail {
+  padding: 16px;
+  border-bottom: 1px solid #E3E1DA;
+}
+
+.owner-payroll-detail-heading h3 {
+  color: #18181A;
+  font-size: 14px;
+}
+
+.owner-payroll-detail-heading p,
+.owner-payroll-entry-date,
+.owner-payroll-entry-main > span,
+.owner-payroll-approver {
+  color: #55555A;
+  font-size: 12px;
+}
+
+.owner-payroll-detail-heading button {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid #E3E1DA;
+  border-radius: 8px;
+  color: #18181A;
+  background: #FFFFFF;
+  font-size: 13px;
+}
+
+.owner-payroll-entry {
+  min-height: 40px;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid #E3E1DA;
+  border-radius: 0;
+  background: transparent;
+}
+
+.owner-payroll-entry.is-exception {
+  border-color: #E3E1DA;
+  background: transparent;
+}
+
+.owner-payroll-entry-main strong,
+.owner-payroll-entry-hours,
+.owner-payroll-decision {
+  color: #18181A;
+  font-size: 13px;
+}
+
+.owner-payroll-entry-main em {
+  color: #B26A00;
+  font-size: 12px;
+}
+
+.owner-payroll-entry-actions button {
+  min-height: 32px;
+  padding: 0 8px;
+  border: 1px solid #E3E1DA;
+  border-radius: 8px;
+  color: #18181A;
+  background: #FFFFFF;
+  font-size: 12px;
+}
+
+.owner-payroll-table tfoot td {
+  border-top: 1px solid #E3E1DA;
+  color: #18181A;
+  background: #F3F2EE;
+  font-size: 13px;
+}
+
+.owner-staff-layout {
+  max-width: none;
+}
+
+.owner-staff-access,
+.owner-staff-access--pending {
+  width: auto;
+  gap: 8px;
+  padding: 0;
+  border-radius: 0;
+  color: #55555A;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.owner-staff-access i {
+  background: #1E7A4C;
+}
+
+.owner-staff-access--pending i {
+  background: #B26A00;
+}
+
+.owner-staff-role-select select {
+  min-height: 36px;
+  padding: 0 28px 0 8px;
+  border-color: #E3E1DA;
+  border-radius: 8px;
+  color: #18181A;
+  font-size: 13px;
+}
+
+.owner-audit-card .owner-payroll-card-heading h2 {
+  gap: 8px;
+}
+
+.owner-audit-list li {
+  padding: 12px 0;
+  border-color: #E3E1DA;
+}
+
+.owner-audit-icon {
+  display: none;
+}
+
+.owner-audit-list li > div > strong,
+.owner-audit-list li p,
+.owner-audit-list li small {
+  color: #55555A;
+  font-size: 12px;
+}
+
+.owner-audit-list li p span:last-child {
+  color: #18181A;
+}
+
+.owner-audit-empty {
+  color: #55555A;
+}
+
+.owner-payroll-footnote {
+  max-width: none;
+  margin: 12px 0 0;
+  color: #8A8A8F;
+  font-size: 12px;
+}
+
+.owner-payroll-modal,
+.owner-audit-drawer {
+  border: 1px solid #E3E1DA;
+  border-radius: 12px;
+  background: #FFFFFF;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .08);
+}
+
+.owner-payroll-modal header h2,
+.owner-audit-drawer header h2 {
+  color: #18181A;
+  font-size: 24px;
+}
+
+.owner-payroll-modal-copy,
+.owner-review-detail span,
+.owner-review-detail small,
+.owner-review-detail strong {
+  color: #55555A;
+  font-size: 13px;
+}
+
+.owner-review-detail {
+  padding: 12px 0;
+  border: 0;
+  border-top: 1px solid #E3E1DA;
+  border-bottom: 1px solid #E3E1DA;
+  border-radius: 0;
+  color: #55555A;
+  background: #FFFFFF;
+}
+
+.owner-review-reject,
+.owner-invite-cancel {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid #E3E1DA;
+  border-radius: 8px;
+  color: #18181A;
+  background: #FFFFFF;
+  font-size: 13px;
+}
+
+.owner-invite-modal > p {
+  color: #55555A;
+  font-size: 12px;
+}
+
+.owner-audit-page {
+  display: block;
+}
+
+.owner-audit-page .owner-audit-privacy-note {
+  display: block;
+  margin: -8px 0 16px;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  color: #55555A !important;
+  background: transparent !important;
+  font-size: 12px;
+}
+
+.owner-audit-heading {
+  align-items: flex-end;
+}
+
+.owner-audit-heading > div > p {
+  margin-bottom: 4px;
+}
+
+.owner-audit-heading > div > span {
+  display: block;
+  margin-top: 0;
+}
+
+.owner-audit-export {
+  gap: 8px;
+}
+
+.owner-audit-privacy-note {
+  margin: -8px 0 16px;
+  padding: 0;
+  border: 0;
+  color: #55555A;
+  background: transparent;
+  font-size: 12px;
+}
+
+.owner-audit-filters {
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 12px;
+  border: 1px solid #E3E1DA;
+  border-radius: 12px;
+  background: #FFFFFF;
+}
+
+.owner-audit-search,
+.owner-audit-filters select {
+  min-height: 36px;
+  height: 36px;
+  border: 1px solid #E3E1DA;
+  border-radius: 8px;
+  color: #55555A;
+  background: #FFFFFF;
+  font-size: 13px;
+}
+
+.owner-audit-search input,
+.owner-audit-filters select {
+  color: #18181A;
+  font-size: 13px;
+}
+
+.owner-audit-filters > label:not(.owner-audit-search) {
+  color: #55555A;
+  font-size: 12px;
+}
+
+.owner-audit-result-count {
+  margin-left: auto;
+  color: #55555A;
+  font-size: 12px;
+}
+
+.owner-audit-table-card {
+  overflow: hidden;
+}
+
+.owner-audit-table {
+  min-width: 1040px;
+}
+
+.owner-audit-actor,
+.owner-audit-action {
+  display: inline;
+  padding: 0;
+  border-radius: 0;
+  color: #55555A;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.owner-audit-action {
+  color: #18181A;
+}
+
+.owner-audit-entity {
+  color: #18181A;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.owner-audit-entity small,
+.owner-audit-time,
+.owner-audit-reason {
+  color: #55555A !important;
+  font-size: 12px;
+}
+
+.owner-audit-table code,
+.owner-audit-history-values code {
+  color: #55555A;
+  font-size: 12px;
+}
+
+.owner-audit-empty > strong,
+.owner-audit-empty > span {
+  color: #55555A;
+  font-size: 13px;
+}
+
+table.owner-audit-table td.owner-audit-empty {
+  height: 120px !important;
+  color: #55555A !important;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.owner-audit-empty > svg {
+  display: none;
+}
+
+.owner-audit-drawer {
+  width: min(560px, 100%);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .08);
+}
+
+.owner-audit-drawer > header {
+  padding: 24px;
+  border-color: #E3E1DA;
+}
+
+.owner-audit-drawer header > div > p {
+  color: #55555A;
+  font-size: 12px;
+}
+
+.owner-audit-drawer header > div > span,
+.owner-audit-history-meta time,
+.owner-audit-history-entry p,
+.owner-audit-drawer > footer {
+  color: #55555A;
+  font-size: 12px;
+}
+
+.owner-audit-history-list {
+  padding: 16px 24px;
+}
+
+.owner-audit-history-meta strong {
+  color: #18181A;
+  font-size: 14px;
+}
+
+.owner-audit-history-values > span {
+  border-color: #E3E1DA;
+  border-radius: 8px;
+  background: #FFFFFF;
+}
+
+.owner-audit-history-values small {
+  color: #8A8A8F;
+  font-size: 12px;
+}
+
+.owner-audit-drawer > footer {
+  border-color: #E3E1DA;
+  background: #FFFFFF;
+}
+
+.owner-overview-page button:focus-visible,
+.owner-live-map-page button:focus-visible,
+.owner-vehicles-page button:focus-visible,
+.owner-payroll-page button:focus-visible,
+.owner-audit-page button:focus-visible,
+.owner-overview-page input:focus-visible,
+.owner-live-map-page input:focus-visible,
+.owner-vehicles-page input:focus-visible,
+.owner-payroll-page input:focus-visible,
+.owner-audit-page input:focus-visible,
+.owner-payroll-page select:focus-visible,
+.owner-audit-page select:focus-visible {
+  outline: 2px solid #18181A;
+  outline-offset: 2px;
+}
+
+@media (max-width: 1100px) {
+  .owner-overview-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .owner-overview-actions {
+    justify-content: flex-start;
+  }
+
+  .owner-stat-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .owner-stat-item:nth-child(3) {
+    border-right: 0;
+  }
+
+  .owner-stat-item:nth-child(n + 4) {
+    border-top: 1px solid #E3E1DA;
+  }
+}
+
+@media (max-width: 900px) {
+  .owner-overview-page,
+  .owner-live-map-page,
+  .owner-vehicles-page,
+  .owner-payroll-page,
+  .owner-audit-page {
+    padding: 16px;
+  }
+
+  .owner-chart-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .live-map-workspace {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    height: max(460px, calc(100vh - 176px));
+  }
+
+  .owner-payroll-heading {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 700px) {
+  .owner-overview-heading h1,
+  .live-map-heading h1,
+  .owner-vehicles-heading h1,
+  .owner-payroll-heading h1,
+  .owner-audit-heading h1 {
+    font-size: 24px;
+  }
+
+  .owner-overview-actions {
+    width: 100%;
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .owner-period-control {
+    width: fit-content;
+    max-width: 100%;
+    overflow: auto;
+  }
+
+  .owner-date-range {
+    flex-wrap: wrap;
+  }
+
+  .owner-stat-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .owner-stat-item,
+  .owner-stat-item:nth-child(3) {
+    border-right: 1px solid #E3E1DA;
+    border-top: 1px solid #E3E1DA;
+  }
+
+  .owner-stat-item:nth-child(2n) {
+    border-right: 0;
+  }
+
+  .owner-stat-item:nth-child(-n + 2) {
+    border-top: 0;
+  }
+
+  .owner-stat-denied {
+    grid-column: span 2;
+  }
+
+  .live-map-heading,
+  .owner-vehicles-heading,
+  .owner-payroll-heading,
+  .owner-audit-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .live-map-heading-meta {
+    align-self: flex-start;
+  }
+
+  .live-map-workspace,
+  .live-map-workspace.alerts-closed {
+    height: auto;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .live-map-canvas {
+    min-height: 460px;
+  }
+
+  .live-map-alerts {
+    min-height: 640px;
+    grid-template-rows: auto 220px auto minmax(240px, 1fr);
+  }
+
+  .owner-payroll-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .owner-payroll-finalize-wrap {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .owner-payroll-entry {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .owner-payroll-entry-main {
+    flex-basis: calc(100% - 65px);
+  }
+
+  .owner-audit-filters {
+    align-items: stretch;
+  }
+
+  .owner-audit-search {
+    flex-basis: 100%;
+  }
+
+  .owner-audit-filters > label:not(.owner-audit-search) {
+    flex: 1 1 120px;
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .owner-audit-filters select {
+    width: 100%;
+    max-width: none;
+  }
+
+  .owner-audit-result-count {
+    align-self: center;
+  }
+}
+
+.role-shell .role-main .owner-overview-page .owner-chart-card,
+.role-shell .role-main .owner-overview-page .owner-dues-card,
+.role-shell .role-main .owner-vehicles-page .owner-vehicles-table-card,
+.role-shell .role-main .owner-payroll-page .owner-payroll-table-card,
+.role-shell .role-main .owner-audit-page .owner-audit-table-card {
+  border: 1px solid #E3E1DA !important;
+  border-radius: 12px !important;
+  color: #18181A !important;
+  background: #FFFFFF !important;
+  box-shadow: none !important;
+}
+
+.owner-overview-page .owner-course-bar-card .recharts-bar-rectangle:first-child path {
+  fill: #FFDD00 !important;
+}
+
+.role-shell .role-main .owner-payroll-page .owner-payroll-tabs button.is-active {
+  border-color: transparent;
+  color: #18181A;
+  background: transparent;
+}
+
+.role-shell .role-main .owner-live-map-page .live-map-workspace {
+  height: max(460px, calc(100vh - 196px));
+  min-height: 460px;
+  grid-template-columns: minmax(0, 1fr) 360px;
+}
+
+.role-shell .role-main .owner-live-map-page .live-map-workspace.alerts-closed {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.role-shell .role-main .owner-live-map-page .live-map-alert-toggle {
+  top: auto !important;
+  right: 12px !important;
+  bottom: 12px !important;
+  height: 36px !important;
+}
+
+.role-shell .role-main .owner-live-map-page .live-map-alerts,
+.role-shell .role-main .owner-live-map-page .live-map-alert-card,
+.role-shell .role-main .owner-live-map-page .live-map-vehicle-panel {
+  border-color: #E3E1DA;
+  color: #18181A;
+  background: #FFFFFF;
+  box-shadow: none;
+}
+
+.role-shell .role-main .owner-live-map-page .live-map-alerts :is(h2, h3, strong) {
+  color: #18181A;
+}
+
+.role-shell .role-main .owner-live-map-page .live-map-alerts :is(p, span, small) {
+  color: #55555A;
+}
+
+.role-shell .role-main .owner-live-map-page .live-map-alerts .live-map-alert-card-heading time {
+  color: #8A8A8F;
+}
+
+.role-shell .role-main .owner-live-map-page .live-map-alerts .live-map-alert-action,
+.role-shell .role-main .owner-live-map-page .live-map-alerts .live-map-alert-action--sos {
+  border-color: #18181A;
+  color: #FFFFFF;
+  background: #18181A;
+}
+
+.role-shell .role-main .owner-live-map-page .live-map-alerts .live-map-alert-action:hover {
+  background: #55555A;
+}
+
+.role-shell .role-main .owner-live-map-page .live-map-vehicle-panel :is(h2, h3, strong) {
+  color: #18181A;
+}
+
+.role-shell .role-main .owner-live-map-page .live-map-vehicle-panel :is(p, span, small) {
+  color: #55555A;
+}
+
+@media (max-width: 900px) {
+  .role-shell .role-main .owner-live-map-page .live-map-workspace {
+    height: max(460px, calc(100vh - 176px));
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+}
+
+@media (max-width: 700px) {
+  .role-shell .role-main .owner-live-map-page .live-map-workspace,
+  .role-shell .role-main .owner-live-map-page .live-map-workspace.alerts-closed {
+    height: auto;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .role-shell .role-main .owner-live-map-page .live-map-alerts {
+    min-height: 640px;
+    grid-template-rows: auto 220px auto minmax(240px, 1fr);
+  }
+}

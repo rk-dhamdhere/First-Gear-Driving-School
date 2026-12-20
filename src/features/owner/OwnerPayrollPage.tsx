@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { CalendarDays, Check, ChevronDown, Clock3, Plus, RefreshCw, Wallet } from 'lucide-react'
+import { CalendarDays, Check, ChevronDown, Plus, RefreshCw } from 'lucide-react'
 import { api } from '@/lib/api'
 import { addDays, prettyDate, schoolDate } from '@/lib/time'
 import { PageQueryState } from '@/components/shared/PageQueryState'
 import { EmptyState } from '@/components/shared/EmptyState'
+import '@/styles/owner-workspace.css'
 
 const currency = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 })
 const statusLabels = { DRAFT: 'Draft', APPROVED: 'Approved', PAID: 'Paid' }
@@ -39,13 +40,12 @@ export default function OwnerPayrollPage() {
 
   const periods = query.data
   const period = periods.find((item) => item.id === periodId) ?? periods[0]
-  const hours = period?.lines.reduce((sum, line) => sum + Number(line.teaching_hours), 0) ?? 0
   const isCreated = periods.some((item) => item.period_start.startsWith(month))
 
   return (
     <main className="owner-payroll-page">
       <header className="owner-payroll-heading">
-        <div><p className="owner-payroll-eyebrow">OWNER WORKSPACE / PEOPLE</p><h1>Payroll</h1><p>Teaching time from lessons that were started and ended with a learner code.</p></div>
+        <div><p className="owner-payroll-eyebrow">OWNER WORKSPACE / PEOPLE</p><h1>Payroll</h1><p>Teaching hours and pay, from lessons started and ended with a learner code.</p></div>
       </header>
 
       <section className="owner-payroll-toolbar">
@@ -58,14 +58,10 @@ export default function OwnerPayrollPage() {
       {run.error && <p role="alert">{run.error.message}</p>}
 
       {!period ? <EmptyState description="Choose a month above and create its payroll." title="No payroll yet" /> : <>
-        <div className="owner-payroll-summary">
-          <article><span className="owner-payroll-summary-icon"><Wallet size={16} /></span><div><small>Total pay</small><strong>{currency.format(Number(period.total_compensation))}</strong><span>{prettyDate(period.period_start)} – {prettyDate(period.period_end)}</span></div></article>
-          <article><span className="owner-payroll-summary-icon owner-payroll-summary-icon--blue"><Clock3 size={16} /></span><div><small>Teaching hours</small><strong>{hours.toFixed(1)} hrs</strong><span>{period.lines.length} instructors this period</span></div></article>
-          <article className="is-reviewed"><span className="owner-payroll-summary-icon owner-payroll-summary-icon--amber"><Check size={16} /></span><div><small>Status</small><strong>{statusLabels[period.status]}</strong><span>{period.approved_at ? `Approved ${prettyDate(period.approved_at)}` : 'Not approved yet'}</span></div></article>
-        </div>
         <section className="owner-payroll-table-card">
           <header className="owner-payroll-card-heading">
-            <div><h2>Instructor payroll</h2><p>{monthName(period.period_start)}</p></div>
+            <div><h2>Instructor payroll</h2><p>{prettyDate(period.period_start)} – {prettyDate(period.period_end)} · {period.lines.length} instructors</p></div>
+            <span className={`owner-payroll-status owner-payroll-status--${period.status.toLowerCase()}`}><i aria-hidden="true" />{statusLabels[period.status]}{period.approved_at && ` ${prettyDate(period.approved_at)}`}</span>
             {period.status === 'DRAFT' && <div className="owner-payroll-finalize-wrap">
               <button type="button" className="owner-invite-button" disabled={run.isPending} onClick={() => run.mutate('generate')}><RefreshCw size={15} />Add new lessons</button>
               {isConfirming
@@ -75,7 +71,7 @@ export default function OwnerPayrollPage() {
           </header>
           <div className="owner-payroll-table-scroll">
             <table className="owner-payroll-table">
-              <thead><tr><th>Instructor</th><th>Lessons</th><th>Teaching</th><th>Pay</th></tr></thead>
+              <thead><tr><th>Instructor</th><th>Lessons</th><th>Teaching hours</th><th>Total</th></tr></thead>
               <tbody>
                 {period.lines.map((line) => <tr key={line.instructor_id}><td><strong>{line.instructor_name}</strong></td><td>{line.completed_sessions}</td><td>{Number(line.teaching_hours).toFixed(1)} hrs</td><td><strong className="owner-payroll-total">{currency.format(Number(line.compensation))}</strong></td></tr>)}
                 {!period.lines.length && <tr><td colSpan={4}>No lessons with both codes verified in this month.</td></tr>}

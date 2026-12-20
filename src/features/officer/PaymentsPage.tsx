@@ -1,7 +1,6 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import {
-  ArrowDownLeft,
   Banknote,
   Check,
   CreditCard,
@@ -14,10 +13,12 @@ import {
 } from 'lucide-react'
 import { api } from '@/lib/api'
 import { Can } from '@/components/shared/Can'
+import { PageHeader } from '@/components/shared/PageHeader'
 import { PageQueryState } from '@/components/shared/PageQueryState'
 import { prettyDate, schoolDate } from '@/lib/time'
 import type { Invoice, LearnerRecord, Payment, PaymentMethod } from '@/types/domain'
 import '@/styles/officer-payments.css'
+import '@/styles/officer-screens.css'
 
 /** One ledger line: a payment, or an adjustment linked to it. */
 type LedgerEntry = {
@@ -153,30 +154,31 @@ export default function PaymentsPage() {
 
   return (
     <main className="officer-payments-page">
-      <header className="payments-heading">
-        <div>
-          <p className="payments-eyebrow">OFFICER WORKSPACE / FINANCE</p>
-          <h1>Payments</h1>
-          <p>Collections, learner balances, refunds, and GST invoices.</p>
-        </div>
-        <div className="payments-heading-actions">
+      <PageHeader
+        actions={<>
           <Can action="payment.invoice.gst.view"><button type="button" className="payments-secondary-button" disabled={!learners.length} onClick={() => openInvoice(learners[0])}><ReceiptText size={15} /> Generate invoice</button></Can>
           <Can action="payment.record"><button type="button" className="payments-primary-button" disabled={!learners.length} onClick={openPaymentDialog}><Plus size={16} /> Record payment</button></Can>
-        </div>
-      </header>
+        </>}
+        description="Collections, balances, refunds, and invoices."
+        eyebrow="Officer workspace"
+        title="Payments"
+      />
+
+      <div className="payments-filter-bar">
+        <label className="payments-search"><Search size={15} /><input aria-label="Search payments" placeholder="Search learner, course, reference" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
+      </div>
 
       {notice && <div className="payments-notice" role="status"><Check size={16} /><span>{notice}</span><button aria-label="Dismiss update" type="button" onClick={() => setNotice('')}><X size={15} /></button></div>}
 
       <section className="payments-summary" aria-label="Payment summary">
-        <SummaryCard icon={<ArrowDownLeft size={17} />} label="Collected today" value={currency.format(collectedToday)} detail={`${prettyDate(today)} · after refunds`} tone="green" />
-        <SummaryCard icon={<WalletCards size={17} />} label="Pending dues" value={currency.format(pendingDues)} detail={`${learners.filter((learner) => balanceOf(learner) > 0).length} learners with a balance`} tone="amber" />
-        <SummaryCard icon={<Undo2 size={17} />} label="Refunds" value={currency.format(totalRefunds || 0)} detail="Linked adjustments · all time" tone="blue" />
+        <SummaryCard label="Collected today" value={currency.format(collectedToday)} detail={`${prettyDate(today)} · after refunds`} />
+        <SummaryCard label="Pending dues" value={currency.format(pendingDues)} detail={`${learners.filter((learner) => balanceOf(learner) > 0).length} learners with a balance`} />
+        <SummaryCard label="Refunds" value={currency.format(totalRefunds || 0)} detail="Linked adjustments · all time" />
       </section>
 
       <section className="payments-table-panel">
         <header className="payments-table-header">
           <div><h2>Payments</h2><p>{filteredEntries.length} ledger entries · refunds remain linked adjustments</p></div>
-          <label className="payments-search"><Search size={15} /><input aria-label="Search payments" placeholder="Search learner, course, reference…" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
         </header>
         <div className="payments-table-scroll">
           <table className="payments-table">
@@ -206,9 +208,9 @@ export default function PaymentsPage() {
 
       {paymentOpen && (
         <Can action="payment.record">
-        <div className="payments-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setPaymentOpen(false) }}>
-          <form className="payments-dialog" role="dialog" aria-modal="true" aria-labelledby="record-payment-title" onSubmit={(event) => { event.preventDefault(); if (selectedLearner) pay.mutate(selectedLearner) }}>
-            <DialogHeader eyebrow="NEW COLLECTION" title="Record payment" subtitle="Record a full, partial, or split-tender payment." onClose={() => setPaymentOpen(false)} />
+        <div className="payments-modal-backdrop payments-modal-backdrop--drawer" onMouseDown={(event) => { if (event.target === event.currentTarget) setPaymentOpen(false) }}>
+          <form className="payments-dialog payments-dialog--drawer" role="dialog" aria-modal="true" aria-labelledby="record-payment-title" onSubmit={(event) => { event.preventDefault(); if (selectedLearner) pay.mutate(selectedLearner) }}>
+            <DialogHeader eyebrow="New collection" title="Record payment" subtitle="Record a full, partial, or split-tender payment." onClose={() => setPaymentOpen(false)} />
             {pay.error && <p className="payments-form-error" role="alert">{pay.error.message}</p>}
             <label className="payments-field">Learner
               <select required value={selectedLearnerId} onChange={(event) => setSelectedLearnerId(event.target.value)}>
@@ -249,7 +251,7 @@ export default function PaymentsPage() {
         <Can action="payment.reverseViaAdjustment">
         <div className="payments-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setRefundEntry(null) }}>
           <form className="payments-dialog payments-dialog--compact" role="dialog" aria-modal="true" aria-labelledby="refund-title" onSubmit={(event) => { event.preventDefault(); refund.mutate(refundEntry) }}>
-            <DialogHeader eyebrow="LINKED ADJUSTMENT" title="Reverse via adjustment" subtitle={`New adjustment linked to ${refundEntry.reference}. Original payment remains unchanged in the ledger.`} onClose={() => setRefundEntry(null)} />
+            <DialogHeader eyebrow="Linked adjustment" title="Reverse via adjustment" subtitle={`New adjustment linked to ${refundEntry.reference}. Original payment remains unchanged in the ledger.`} onClose={() => setRefundEntry(null)} />
             <div className="payments-linked-source"><Undo2 size={16} /><div><strong>{refundEntry.learner.name}</strong><span>Original {currency.format(refundEntry.amount)} · {modeLabels[refundEntry.payment.method]}</span></div></div>
             <label className="payments-field">Refund amount
               <input type="number" min="0.01" max={refundRemaining} step="0.01" required value={refundAmount} onChange={(event) => setRefundAmount(event.target.value)} />
@@ -269,7 +271,7 @@ export default function PaymentsPage() {
         <Can action="payment.invoice.gst.view">
         <div className="payments-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setInvoiceLearner(null) }}>
           <form className="payments-dialog payments-invoice-dialog" role="dialog" aria-modal="true" aria-labelledby="invoice-title" onSubmit={(event) => { event.preventDefault(); issue.mutate(invoiceLearner) }}>
-            <DialogHeader eyebrow="TAX INVOICE" title="GST invoice" subtitle="The server works out GST on the school fee and gives the invoice its number. The government licence fee is separate and not taxed." onClose={() => setInvoiceLearner(null)} />
+            <DialogHeader eyebrow="Tax invoice" title="GST invoice" subtitle="The server works out GST on the school fee and gives the invoice its number. The government licence fee is separate and not taxed." onClose={() => setInvoiceLearner(null)} />
             <div className="payments-invoice-layout">
               <fieldset className="payments-invoice-controls" disabled={Boolean(issue.data)}>
                 <label className="payments-field">Learner
@@ -290,8 +292,8 @@ export default function PaymentsPage() {
                 </label>
               </fieldset>
               <article className="payments-invoice-preview" aria-label="Invoice">
-                <div className="payments-invoice-brand"><span>FG</span><div><strong>FirstGear Driving School</strong><small>TAX INVOICE</small></div></div>
-                <div className="payments-invoice-number"><span>INVOICE</span><strong>{issue.data?.invoice_number ?? 'Not issued yet'}</strong></div>
+                <div className="payments-invoice-brand"><span>FG</span><div><strong>FirstGear Driving School</strong><small>Tax invoice</small></div></div>
+                <div className="payments-invoice-number"><span>Invoice</span><strong>{issue.data?.invoice_number ?? 'Not issued yet'}</strong></div>
                 <div className="payments-invoice-customer"><small>BILL TO</small><strong>{invoiceLearner.name}</strong><span>{invoiceLearner.course?.name}</span></div>
                 <div className="payments-invoice-lines">
                   <div className="payments-invoice-line payments-invoice-line--head"><span>Description</span><span>Amount</span></div>
@@ -314,8 +316,8 @@ export default function PaymentsPage() {
   )
 }
 
-function SummaryCard({ icon, label, value, detail, tone }: { icon: ReactNode; label: string; value: string; detail: string; tone: string }) {
-  return <article className={`payments-summary-card payments-summary-card--${tone}`}><span className="payments-summary-icon">{icon}</span><div><p>{label}</p><strong>{value}</strong><small>{detail}</small></div></article>
+function SummaryCard({ label, value, detail }: { label: string; value: string; detail: string }) {
+  return <article className="payments-summary-card"><p>{label}</p><strong>{value}</strong><small>{detail}</small></article>
 }
 
 function ModeIcon({ mode }: { mode: PaymentMethod }) {

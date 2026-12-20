@@ -47,13 +47,15 @@ docker compose exec backend python -m app.services.auth +910000000101
   message, never part of the URL.
 - Course pages read prices and lessons from `GET /packages/public`. Only the marketing text
   is in `src/config/coursePackages.ts`.
+- The enrol and contact forms send `POST /enquiries/public`, the only write that needs no
+  login. It adds a phone number once and accepts at most 30 an hour for the whole school.
 - A booking clash is a 409 that lists free times; the calendar shows them.
 - Payments carry an idempotency key per opened form, so a double click books one payment.
   Corrections are adjustments, never edits.
 
 ## Not in the backend yet
 
-- the public contact form
+- the course chosen on the public enrol form: the team confirms it by phone
 - saving the pre-trip checklist
 - staff accounts, roles and invitations
 - RTO duty, waiting time and overtime in payroll

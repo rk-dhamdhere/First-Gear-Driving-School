@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { Download, History, Search, ShieldCheck } from 'lucide-react'
+import { Download, History, Search } from 'lucide-react'
 import { api } from '@/lib/api'
 import { saveFile } from '@/lib/http'
 import { prettyDate, schoolDate } from '@/lib/time'
 import { PageQueryState } from '@/components/shared/PageQueryState'
 import type { AuditEvent } from '@/types/domain'
 import '@/styles/owner-audit.css'
+import '@/styles/owner-workspace.css'
 
 const pageSize = 200
 const timestamp = (at: string) => prettyDate(at, { dateStyle: 'medium', timeStyle: 'medium' })
@@ -56,7 +57,7 @@ export default function OwnerAuditPage() {
       <header className="owner-audit-heading">
         <div>
           <p>OWNER WORKSPACE / GOVERNANCE</p>
-          <h1>Audit Trail</h1>
+          <h1>Audit log</h1>
           <span>Append-only record of important workspace changes.</span>
         </div>
         <button className="owner-audit-export" disabled={!filtered.length} onClick={() => exportCsv(filtered)} type="button">
@@ -64,10 +65,7 @@ export default function OwnerAuditPage() {
         </button>
       </header>
 
-      <aside className="owner-audit-privacy-note">
-        <ShieldCheck size={16} />
-        <span>Read-only. The database refuses to change or delete these rows.</span>
-      </aside>
+      <p className="owner-audit-privacy-note">Read-only log. The database refuses to change or delete these rows.</p>
 
       <section aria-label="Audit trail filters" className="owner-audit-filters">
         <label className="owner-audit-search"><Search size={15} /><input aria-label="Filter by entity" onChange={(event) => setSearch(event.target.value)} placeholder="Search entity or ID" value={search} /></label>

@@ -153,3 +153,271 @@
 @media (prefers-reduced-motion: reduce) {
   .instructor-scorecard-submit, .instructor-skill-rating button { transition: none; }
 }
+
+.instructor-scorecard-page {
+  width: min(100%, 430px);
+  padding: 16px 16px 24px;
+  color: var(--w1-ink);
+  background: var(--w1-canvas);
+}
+
+.instructor-scorecard-heading {
+  margin-bottom: 16px;
+}
+
+.instructor-scorecard-eyebrow {
+  color: var(--w1-ink-2);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.instructor-scorecard-heading h1 {
+  color: var(--w1-ink);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.instructor-scorecard-heading > div > p:last-child {
+  color: var(--w1-ink-2);
+  font-size: 14px;
+}
+
+.instructor-scorecard-lesson,
+.instructor-skills-card,
+.instructor-scorecard-notes,
+.instructor-proof-card {
+  border-color: var(--w1-line);
+  border-radius: 12px;
+  background: var(--w1-surface);
+  box-shadow: none;
+}
+
+.instructor-scorecard-learner > div > strong,
+.instructor-scorecard-vehicle > div > strong,
+.instructor-skills-card > header h2,
+.instructor-scorecard-notes > header h2,
+.instructor-proof-card > header h2 {
+  color: var(--w1-ink);
+}
+
+.instructor-scorecard-learner > div > strong,
+.instructor-scorecard-vehicle > div > strong {
+  font-size: 16px;
+}
+
+.instructor-scorecard-learner > div > span,
+.instructor-scorecard-vehicle > div > small,
+.instructor-scorecard-heading > div > p:last-child,
+.instructor-skills-card > header > div > p:last-child {
+  color: var(--w1-ink-2);
+  font-size: 14px;
+}
+
+.instructor-scorecard-avatar,
+.instructor-scorecard-vehicle-icon,
+.instructor-proof-icon {
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  color: var(--w1-ink);
+  background: transparent;
+}
+
+.instructor-scorecard-avatar {
+  font-size: 14px;
+}
+
+.instructor-scorecard-vehicle-icon {
+  font-size: 12px;
+}
+
+.instructor-session-start,
+.instructor-session-end,
+.instructor-scorecard-submit {
+  min-height: 44px;
+  border: 1px solid var(--w1-ink);
+  border-radius: 8px;
+  color: var(--w1-surface);
+  background: var(--w1-ink);
+  box-shadow: none;
+  font-size: 14px;
+}
+
+.instructor-session-end {
+  border-color: var(--w1-ink);
+  background: var(--w1-ink);
+}
+
+.instructor-skills-card > header,
+.instructor-proof-card > header {
+  border-color: var(--w1-line);
+}
+
+.instructor-skills-card > header h2,
+.instructor-scorecard-notes > header h2 {
+  font-size: 18px;
+}
+
+.instructor-skills-card > header > div > p:last-child {
+  margin-top: 4px;
+}
+
+.instructor-skills-count {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--w1-ink-2);
+  background: transparent;
+  font-size: 14px;
+}
+
+.instructor-skill-row {
+  min-height: 60px;
+  gap: 8px;
+  border-color: var(--w1-line);
+}
+
+.instructor-skill-row > div:first-child > strong {
+  color: var(--w1-ink);
+  font-size: 14px;
+}
+
+.instructor-skill-row > div:first-child > small {
+  color: var(--w1-ink-2);
+  font-size: 12px;
+}
+
+.instructor-skill-rating {
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--w1-line);
+  border-radius: 8px;
+}
+
+.instructor-skill-rating button {
+  width: 44px;
+  height: 44px;
+  border-right: 1px solid var(--w1-line);
+  border-radius: 0;
+  color: var(--w1-ink-2);
+  background: var(--w1-surface);
+  font: 700 14px/1 var(--w1-font-family);
+  transition: background-color var(--w1-duration-color) ease, color var(--w1-duration-color) ease;
+}
+
+.instructor-skill-rating button:last-child {
+  border-right: 0;
+}
+
+.instructor-skill-rating button.is-selected {
+  color: var(--w1-ink);
+  background: var(--w1-accent-yellow);
+}
+
+.instructor-skill-rating button:hover {
+  color: var(--w1-ink);
+  background: var(--w1-canvas);
+}
+
+.instructor-skill-rating button.is-selected:hover {
+  background: var(--w1-accent-yellow);
+}
+
+.instructor-rating-scale {
+  padding: 0 12px 12px;
+  color: var(--w1-ink-2);
+  font-size: 12px;
+}
+
+.instructor-scorecard-notes > header {
+  color: var(--w1-ink);
+}
+
+.instructor-scorecard-notes > header p,
+.instructor-proof-card > header p {
+  color: var(--w1-ink-2);
+  font-size: 12px;
+}
+
+.instructor-note-field {
+  gap: 8px;
+  border-color: var(--w1-line);
+  border-radius: 8px;
+  background: var(--w1-surface);
+}
+
+.instructor-note-field > span {
+  color: var(--w1-ink);
+  font-size: 14px;
+}
+
+.instructor-note-field > small {
+  color: var(--w1-ink-2);
+  font-size: 12px;
+}
+
+.instructor-note-field textarea {
+  min-height: 88px;
+  padding: 12px;
+  border-color: var(--w1-line);
+  border-radius: 8px;
+  color: var(--w1-ink);
+  font-size: 14px;
+}
+
+.instructor-note-field--private {
+  background: var(--w1-canvas);
+}
+
+.instructor-note-field--private > span,
+.instructor-note-field--private > small {
+  color: var(--w1-ink-2);
+}
+
+.instructor-proof-card {
+  display: none;
+}
+
+.instructor-scorecard-submit {
+  min-height: 44px;
+}
+
+.instructor-scorecard-submit:disabled {
+  border-color: var(--w1-line);
+  color: var(--w1-ink-3);
+  background: var(--w1-line);
+}
+
+.instructor-scorecard-submit-hint {
+  color: var(--w1-ink-2);
+  font-size: 12px;
+}
+
+.instructor-scorecard-demo-note,
+.instructor-otp-note {
+  color: var(--w1-ink-2);
+  font-size: 12px;
+}
+
+.instructor-otp-note {
+  display: none;
+}
+
+@media (max-width: 390px) {
+  .instructor-skill-row {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 12px 0;
+  }
+
+  .instructor-skill-rating {
+    width: 100%;
+  }
+
+  .instructor-skill-rating button {
+    width: 20%;
+    min-height: 44px;
+  }
+}

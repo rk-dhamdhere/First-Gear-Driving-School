@@ -26,12 +26,14 @@ import { BookLessonForm, type BookingSeed } from '@/features/officer/BookLessonF
 import { ConflictBanner } from '@/components/shared/ConflictBanner'
 import { LessonStatusBadge } from '@/components/shared/LessonStatusBadge'
 import { LoadingSkeleton } from '@/components/shared/LoadingSkeleton'
+import { PageHeader } from '@/components/shared/PageHeader'
 import { PageQueryState } from '@/components/shared/PageQueryState'
 import { api, isLesson } from '@/lib/api'
 import { ApiError, errorText } from '@/lib/http'
 import { addDays, mondayOf, prettyDate, prettyDateTime, prettyTime, schoolDate, schoolTime, toInstant, weekday } from '@/lib/time'
 import type { Booking, Instructor, Learner, LessonStatus, ShiftType, Slot, VehicleType } from '@/types/domain'
 import '@/styles/officer-calendar.css'
+import '@/styles/officer-screens.css'
 
 type ResourceMode = 'vehicles' | 'instructors' | 'simulators'
 type Conflict = { message: string; bookingId: string; alternatives: Slot[] }
@@ -54,7 +56,7 @@ const resourceOf = (booking: Booking, mode: ResourceMode) =>
 // grid: column 0 is the selected date, column 1 the day after, and so on. Only the time is real.
 const columnOf = (day: string, selectedDate: string) => Math.round((Date.parse(day) - Date.parse(selectedDate)) / 86_400_000)
 
-function toEvents(booking: Booking, mode: ResourceMode, learners: Learner[], columnDays: Map<string, string>): EventInput[] {
+function toEvents(booking: Booking, mode: ResourceMode, learners: Learner[], vehicles: { id: string; type: VehicleType }[], columnDays: Map<string, string>): EventInput[] {
   const columnDay = columnDays.get(resourceOf(booking, mode) ?? '')
   if (!columnDay) return []
   const stamp = (at: string | Date) => `${columnDay}T${schoolTime(at)}:00`
@@ -64,7 +66,7 @@ function toEvents(booking: Booking, mode: ResourceMode, learners: Learner[], col
     title: lesson ? learners.find((item) => item.id === lesson.learnerId)?.name ?? 'Learner' : kindLabels[booking.kind],
     editable: lesson?.status === 'BOOKED',
     classNames: lesson
-      ? [`calendar-event--${lesson.pickupMode.toLowerCase()}`, `calendar-event--status-${lesson.status.toLowerCase()}`]
+      ? [`calendar-event--vehicle-${vehicles.find((item) => item.id === lesson.vehicleId)?.type.toLowerCase()}`, `calendar-event--${lesson.pickupMode.toLowerCase()}`, `calendar-event--status-${lesson.status.toLowerCase()}`]
       : [kindClasses[booking.kind]],
     extendedProps: { bookingId: booking.id },
   }
@@ -155,7 +157,7 @@ function ShiftEditorDialog({ instructor, date, onClose }: { instructor: Instruct
     <section className="calendar-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
       <form className="calendar-shift-dialog" role="dialog" aria-modal="true" aria-labelledby="shift-editor-title" onSubmit={(event) => { event.preventDefault(); saveWeek.mutate() }}>
         <header className="calendar-dialog-header">
-          <div><p className="calendar-dialog-eyebrow">EVERY WEEK</p><h2 id="shift-editor-title">{instructor.name}</h2></div>
+          <div><p className="calendar-dialog-eyebrow">Every week</p><h2 id="shift-editor-title">{instructor.name}</h2></div>
           <button type="button" className="calendar-dialog-close" aria-label="Close shift editor" onClick={onClose}><X size={18} /></button>
         </header>
         <label className="calendar-form-field">Shift
@@ -194,7 +196,7 @@ function ShiftsPanel({ instructors }: { instructors: Instructor[] }) {
     <section className="calendar-shifts-page">
       <header className="calendar-shifts-heading">
         <div>
-          <p className="calendar-dialog-eyebrow">TEAM AVAILABILITY</p>
+          <p className="calendar-dialog-eyebrow">Team availability</p>
           <h2>Shifts</h2>
           <p>Lessons can only be booked inside an instructor’s shift. RTO duty is booked per learner on the RTO page.</p>
         </div>
@@ -291,7 +293,7 @@ function OfficerCalendarPage() {
   }, [data, resourceMode, vehicleIds, womenIds, womenOnly])
   const events = useMemo(() => {
     const columnDays = new Map(resources.map(({ id }, index) => [id, addDays(selectedDate, index)]))
-    return visible.flatMap((booking) => toEvents(booking, resourceMode, data?.learners ?? [], columnDays))
+    return visible.flatMap((booking) => toEvents(booking, resourceMode, data?.learners ?? [], data?.vehicles ?? [], columnDays))
   }, [visible, resourceMode, data, resources, selectedDate])
   const resourceAt = (day: Date) => resources[columnOf(formatDate(day), selectedDate)]
 
@@ -316,18 +318,16 @@ function OfficerCalendarPage() {
 
   return (
     <main className="officer-calendar-page">
-      <header className="officer-calendar-heading">
-        <div>
-          <p className="officer-calendar-eyebrow">OFFICER WORKSPACE / SCHEDULING</p>
-          <h1>Calendar</h1>
-          <p>One clear view of every lesson, instructor, and vehicle.</p>
-        </div>
-        {activeTab === 'calendar' && (
+      <PageHeader
+        actions={activeTab === 'calendar' ? (
           <button type="button" className="calendar-primary-button" disabled={isPastDay} onClick={() => setBookingSeed({ date: selectedDate })}>
             <Plus size={17} /> {resourceMode === 'simulators' ? 'Book simulator session' : 'New booking'}
           </button>
-        )}
-      </header>
+        ) : undefined}
+        description="Schedule lessons across vehicles, instructors, and simulators."
+        eyebrow="Officer workspace"
+        title="Calendar"
+      />
 
       <nav className="calendar-page-tabs" role="tablist" aria-label="Calendar workspace tabs">
         <button type="button" role="tab" aria-selected={activeTab === 'calendar'} className={activeTab === 'calendar' ? 'is-active' : ''} onClick={() => setActiveTab('calendar')}><CalendarDays size={15} /> Calendar</button>
@@ -364,7 +364,7 @@ function OfficerCalendarPage() {
           <strong>{prettyDate(selectedDate, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</strong>
         </div>
         <div className="calendar-view-switch" role="group" aria-label="Calendar resource view">
-          <button type="button" className={resourceMode === 'vehicles' ? 'is-active' : ''} onClick={() => setResourceMode('vehicles')}><Car size={16} /> Cars + Scooters <span>{data.vehicles.length}</span></button>
+          <button type="button" className={resourceMode === 'vehicles' ? 'is-active' : ''} onClick={() => setResourceMode('vehicles')}><Car size={16} /> Cars and scooters <span>{data.vehicles.length}</span></button>
           <button type="button" className={resourceMode === 'instructors' ? 'is-active' : ''} onClick={() => setResourceMode('instructors')}><UserRound size={16} /> Instructors <span>{data.instructors.length}</span></button>
           <button type="button" className={resourceMode === 'simulators' ? 'is-active' : ''} onClick={() => setResourceMode('simulators')}><MonitorPlay size={16} /> Simulators <span>{data.simulators.length}</span></button>
         </div>
@@ -556,7 +556,7 @@ function BookingDrawer({ booking, title, vehicle, instructor, onClose, onDone }:
     <section className="calendar-drawer-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
       <aside className="calendar-lesson-drawer" role="dialog" aria-modal="true" aria-labelledby="calendar-lesson-title">
         <header className="calendar-drawer-header">
-          <div><p className="calendar-dialog-eyebrow">BOOKING DETAILS</p><h2 id="calendar-lesson-title">{title}</h2></div>
+          <div><p className="calendar-dialog-eyebrow">Booking details</p><h2 id="calendar-lesson-title">{title}</h2></div>
           <button type="button" className="calendar-dialog-close" aria-label="Close booking details" onClick={onClose}><X size={18} /></button>
         </header>
         {lesson && <div className="calendar-lesson-status"><LessonStatusBadge status={lesson.status} /></div>}

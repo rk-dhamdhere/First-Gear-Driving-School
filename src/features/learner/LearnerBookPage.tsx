@@ -275,16 +275,17 @@ export default function LearnerBookPage() {
       <section className="learner-book-slots">
         <div className="learner-book-section-heading">
           <div><h2>Available times</h2><p>{prettyDate(selectedDate, longDate)}</p></div>
-          <label className="learner-book-women-toggle">
-            <input checked={womanWanted} disabled={learner.wantsWomanInstructor} onChange={(event) => setWomenOnly(event.target.checked)} type="checkbox" />
-            <span>Woman instructor</span>
-          </label>
+          <div aria-label="Booking filters" className="learner-book-filters" role="group">
+            <label className="learner-book-filter">
+              <input checked={womanWanted} disabled={learner.wantsWomanInstructor} onChange={(event) => setWomenOnly(event.target.checked)} type="checkbox" />
+              <span>Woman instructor</span>
+            </label>
+            {canPickUp && <label className="learner-book-filter">
+              <input checked={pickup === 'HOME'} onChange={(event) => setPickup(event.target.checked ? 'HOME' : 'SCHOOL')} type="checkbox" />
+              <span>Pick-up from {learner.area}</span>
+            </label>}
+          </div>
         </div>
-        <fieldset className="learner-book-pickup">
-          <legend>Pick-up choice</legend>
-          {canPickUp && <label><input checked={pickup === 'HOME'} onChange={() => setPickup('HOME')} type="radio" /> Home pick-up <small>{learner.area}</small></label>}
-          <label><input checked={pickup === 'SCHOOL'} onChange={() => setPickup('SCHOOL')} type="radio" /> FirstGear school</label>
-        </fieldset>
         {slotsQuery.error ? (
           <p className="learner-book-empty" role="alert">{slotsQuery.error.message}</p>
         ) : slotsQuery.isPending ? (

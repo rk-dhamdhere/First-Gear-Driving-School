@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { courseCopy, type CourseCopy } from '@/config/coursePackages'
+import { site } from '@/content/site'
 import { api } from '@/lib/api'
 import type { Package } from '@/types/domain'
 
@@ -15,6 +16,7 @@ function toCourse(copy: CourseCopy, item: Package) {
   return {
     ...copy,
     name: item.name,
+    priceAmount: item.price,
     price: rupees.format(item.price),
     durationLabel,
     detail: `${durationLabel} · ${item.detail}`,
@@ -30,6 +32,10 @@ function toCourse(copy: CourseCopy, item: Package) {
       item.homePickup && 'Home pickup',
       item.licenceHelp && 'Help with your licence application',
     ].filter((text) => text !== false),
+    notIncluded: [
+      site.enrol.governmentNote,
+      ...(item.extraLessonRate === null ? [] : [`Extra lesson: ${rupees.format(item.extraLessonRate)}.`]),
+    ],
     faqs: [{ question: 'How many lessons do I get?', answer: `This package includes ${lessons}.` }, ...copy.faqs],
   }
 }

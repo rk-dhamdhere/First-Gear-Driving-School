@@ -46,6 +46,7 @@ from app.models.training import LessonType, RtoStatus, SessionStatus
 from app.schemas.automation import DeliveryOutcome
 from app.services import automation, outbox
 from app.services.learners import new_enrollment
+from tests.conftest import new_phone
 
 SERVICE = {"X-Service-Key": settings.n8n_service_api_key}
 PHONE = "+919800000123"
@@ -312,6 +313,22 @@ def test_unknown_delivery_is_never_resent_automatically(
 
 
 # --- Enquiry follow-ups ---
+
+
+def test_website_enquiry_adds_a_number_once_and_is_capped(
+    client: TestClient, db: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    url = "/api/v1/enquiries/public"
+    body = {"full_name": "Asha", "phone": new_phone(), "vehicle_pref": "CAR"}
+    replies = [client.post(url, json=body) for _ in range(2)]
+    assert [reply.status_code for reply in replies] == [202, 202]
+    assert replies[0].json() == replies[1].json()
+    learner = db.scalars(select(Learner).where(Learner.phone == body["phone"])).one()
+    assert learner.status == LearnerStatus.ENQUIRY
+
+    assert client.post(url, json=body | {"phone": "98"}).status_code == 422
+    monkeypatch.setattr(automation, "PUBLIC_ENQUIRIES_PER_HOUR", 0)
+    assert client.post(url, json=body | {"phone": new_phone()}).status_code == 429
 
 
 def test_three_follow_ups_then_cold_closed(client: TestClient, db: Session, officer: User) -> None:

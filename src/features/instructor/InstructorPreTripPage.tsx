@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   Clock3,
   CircleDot,
-  ClipboardCheck,
   FileText,
   Footprints,
   Fuel,
@@ -71,7 +70,7 @@ export default function InstructorPreTripPage() {
     <main className="instructor-pretrip-page">
       <header className="instructor-pretrip-heading">
         <div><p className="instructor-pretrip-eyebrow">VEHICLE SAFETY</p><h1>Pre-trip check</h1><p>{prettyDate(today, { weekday: 'long', day: 'numeric', month: 'short' })} · 30-second walk-around</p></div>
-        <span className="instructor-pretrip-time"><ClipboardCheck size={14} />30 sec</span>
+        <button type="button" className="instructor-breakdown-trigger" onClick={() => setSosOpen(true)}>Breakdown SOS</button>
       </header>
 
       <section className="instructor-pretrip-vehicle" aria-label="Next training vehicle">
@@ -107,9 +106,6 @@ export default function InstructorPreTripPage() {
         <button className="instructor-pretrip-submit" type="button" disabled={checked.length < checklistItems.length} onClick={() => setFinished(true)}><Check size={17} />Finish pre-trip check</button>
       </>}
 
-      <button type="button" className="instructor-breakdown-fab" onClick={() => setSosOpen(true)}>
-        <span className="instructor-breakdown-fab-icon"><Siren size={19} /></span><span>Breakdown SOS</span>
-      </button>
       {sosOpen && <BreakdownSheet vehicle={vehicle} onClose={() => setSosOpen(false)} />}
     </main>
   )
@@ -124,7 +120,7 @@ function BreakdownSheet({ vehicle, onClose }: { vehicle: FleetVehicle; onClose: 
     }),
   })
 
-  return <div className="instructor-sos-backdrop" onKeyDown={(event) => { if (event.key === 'Escape') onClose() }}>
+  return <div className="instructor-sos-backdrop" onKeyDown={(event) => { if (event.key === 'Escape') onClose() }} onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
     <section className="instructor-sos-sheet" role="dialog" aria-modal="true" aria-labelledby="instructor-sos-title">
       <header className="instructor-sos-header">
         <span className="instructor-sos-brand"><Siren size={19} />FIRSTGEAR ASSIST</span>

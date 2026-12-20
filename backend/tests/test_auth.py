@@ -200,6 +200,7 @@ PUBLIC = {
     "/api/v1/health/ready",
     "/api/v1/auth/otp/request",
     "/api/v1/auth/otp/verify",
+    "/api/v1/enquiries/public",
     "/api/v1/packages/public",
     # The secret token is the key; the gateway signs its webhook.
     "/api/v1/passports/{token}",
