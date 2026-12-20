@@ -17,7 +17,7 @@
 We are building **one role-based platform** that takes a learner from the first phone call to the day they drive away with a licence, while giving the office a conflict-free timetable, the instructors a mobile workflow and the owner a live view of revenue, dues, fleet costs and pass rates.
 
 > [!NOTE]
-> The database, API and n8n workflows are built for most of this plan. The frontend is not in this repository yet. See [Roadmap & Progress](#-roadmap--progress) for what is missing.
+> The database, API and n8n workflows are built for most of this plan. This page describes the `dev` branch, so some parts may not be on `main` yet. The frontend is not in this repository yet. See [Roadmap & Progress](#-roadmap--progress) for what is missing.
 
 ---
 
@@ -479,7 +479,7 @@ gitGraph
 
 | Area | Status |
 | :--- | :--- |
-| Database | Built: 40 tables with migrations |
+| Database | Built: 39 tables with migrations |
 | Backend | Built, except the parts listed below |
 | Automation (n8n) | 6 workflows ready to import; not yet tested with a real WhatsApp account |
 | Frontend | Not started in this repository |
@@ -495,8 +495,7 @@ gitGraph
 
 - The frontend
 - Payroll, shift hours and recurring lessons
-- API endpoints to record mock tests and traffic fines (their tables exist)
-- In-app notifications: they can be read, but nothing creates them yet
+- API endpoints to record mock tests, simulator completion, fuel, vehicle service and traffic fines (their tables exist)
 - Service and insurance reminders
 - Blocking a broken-down vehicle: it can still be booked until its status is changed
 
