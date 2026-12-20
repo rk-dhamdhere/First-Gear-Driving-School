@@ -201,7 +201,7 @@ function RoleShell({ role }: { role: DemoRole }) {
       {!isMobileRole && (
         <aside aria-label={`${roleLabels[role]} navigation`} className="role-sidebar">
           <Link aria-label="FirstGear home" className="role-brand" to="/">
-            <span aria-hidden="true">FG</span>
+            <img alt="" className="role-brand-mark" src="/logo-mark.png" />
             <strong>FirstGear</strong>
           </Link>
           <p className="role-sidebar-label">WORKSPACE</p>
@@ -235,7 +235,7 @@ function RoleShell({ role }: { role: DemoRole }) {
           <div className="role-topbar-title">
             {isMobileRole ? (
               <>
-                <span className="role-brand-mark" aria-hidden="true">FG</span>
+                <img alt="" className="role-brand-mark" src="/logo-mark.png" />
                 <div>
                   <span className="role-mobile-role">{roleLabels[role]} app</span>
                   <strong>{currentPageLabel}</strong>

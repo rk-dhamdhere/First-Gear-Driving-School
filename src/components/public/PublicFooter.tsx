@@ -13,7 +13,7 @@ export default function PublicFooter({ tone }: PublicFooterProps) {
     <footer className={`public-footer public-footer--${tone}`}>
       <div className="public-footer-inner">
         <div className="public-footer-brand">
-          <BrandMark />
+          <BrandMark compact />
           <p>{site.brand.tagline}</p>
         </div>
 

@@ -28,23 +28,12 @@
   text-decoration: none;
 }
 
-.login-brand > span {
-  display: grid;
-  width: 2.7rem;
-  height: 2.7rem;
-  place-items: center;
-  border-radius: 0.9rem;
-  background: #ffdd00;
-  color: #18181a;
-  font-size: 0.9rem;
-  font-weight: 900;
-  letter-spacing: -0.07em;
-}
-
-.login-brand > strong {
-  font-size: 1.2rem;
-  font-weight: 900;
-  letter-spacing: -0.06em;
+.login-brand img {
+  width: auto;
+  height: 6.5rem;
+  border-radius: 1rem;
+  background: #fff;
+  padding: 0.6rem;
 }
 
 .login-brand-copy {

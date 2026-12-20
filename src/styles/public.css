@@ -79,25 +79,15 @@
   text-decoration: none;
 }
 
-.public-brand-mark {
-  display: grid;
-  width: 2.5rem;
-  height: 2.5rem;
-  flex: 0 0 auto;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--amber);
-  color: var(--ink);
-  font-size: 0.78rem;
-  font-weight: 900;
-  letter-spacing: -0.07em;
+.public-brand-logo {
+  width: auto;
+  height: 4rem;
 }
 
-.public-brand-mark--badge {
-  width: 3.5rem;
-  height: 3.5rem;
-  border-radius: 1rem;
-  font-size: 1rem;
+.public-brand-mark {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.7rem;
 }
 
 .public-brand-name {

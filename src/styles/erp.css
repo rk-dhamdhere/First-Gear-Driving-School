@@ -30,19 +30,11 @@
   text-decoration: none;
 }
 
-.role-brand > span,
 .role-brand-mark {
-  display: grid;
   width: 2.4rem;
   height: 2.4rem;
   flex: 0 0 auto;
-  place-items: center;
   border-radius: 0.8rem;
-  background: #ffdd00;
-  color: #18181a;
-  font-size: 0.8rem;
-  font-weight: 900;
-  letter-spacing: -0.07em;
 }
 
 .role-brand strong {

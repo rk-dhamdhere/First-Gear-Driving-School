@@ -126,8 +126,7 @@ function LoginPage() {
     <main className="login-page">
       <section aria-labelledby="login-brand-title" className="login-brand-panel">
         <Link aria-label="FirstGear home" className="login-brand" to="/">
-          <span aria-hidden="true">FG</span>
-          <strong>FirstGear</strong>
+          <img alt="FirstGear" height={450} src="/logo.webp" width={480} />
         </Link>
         <div className="login-brand-copy">
           <p className="login-eyebrow"><span /> DRIVING SCHOOL WORKSPACE</p>

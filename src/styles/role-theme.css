@@ -45,13 +45,6 @@
   padding: 1.25rem 1rem;
 }
 
-.role-brand-mark,
-.role-brand > span {
-  border-radius: 0.75rem;
-  background: var(--role-ink);
-  color: #fff;
-}
-
 .role-brand strong {
   color: var(--role-ink);
   font-weight: 750;
