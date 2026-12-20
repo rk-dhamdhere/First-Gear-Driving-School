@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import {
   AlertCircle,
   ArrowRight,
@@ -12,18 +12,19 @@ import {
   Clock3,
   RotateCcw,
   ShieldCheck,
-  Sparkles,
   X,
 } from 'lucide-react'
 import { api } from '@/lib/api'
-import { EmptyState } from '@/components/shared/EmptyState'
 import { ConflictBanner } from '@/components/shared/ConflictBanner'
 import { PageQueryState } from '@/components/shared/PageQueryState'
 import { canAccessAction, getAccessRole, isLearnerAuthorized } from '@/lib/permissions'
 import { PermissionDenied } from '@/components/shared/PermissionDenied'
+import { LearnerMockTest } from '@/features/learner/LearnerMockTest'
+import { ApiError, errorText } from '@/lib/http'
+import { addDays, prettyDate, prettyTime, schoolDate, schoolTime } from '@/lib/time'
 import { useRoleStore } from '@/stores/roleStore'
 import { useLearnerPortalStore } from '@/stores/learnerPortalStore'
-import { useLearnerPracticeStore, type SimulatorBooking } from '@/stores/learnerPracticeStore'
+import type { Slot } from '@/types/domain'
 import '@/styles/learner-practice.css'
 
 type PracticeTab = 'quiz' | 'simulator'
@@ -43,33 +44,13 @@ interface PracticeQuestion {
   options: PracticeOption[]
 }
 
-interface SimulatorOption {
-  id: string
-  name: string
-  durationMinutes: number
-  availabilityStart: string
-  availabilityEnd: string
-}
-
-interface SimulatorSlot {
-  date: string
-  startTime: string
-  simulator: SimulatorOption
-  sessionNumber: number
-}
-
-const simulatorPackageIds = ['car-learner', 'car-licence']
-const simulatorOptions: SimulatorOption[] = [
-  { id: 'simulator-01', name: 'Simulator 1', durationMinutes: 30, availabilityStart: '06:00', availabilityEnd: '20:00' },
-  { id: 'simulator-02', name: 'Simulator 2', durationMinutes: 45, availabilityStart: '08:00', availabilityEnd: '20:00' },
-  { id: 'simulator-03', name: 'Simulator 3', durationMinutes: 60, availabilityStart: '06:00', availabilityEnd: '18:00' },
-]
-const simulatorTimes = ['06:30', '08:00', '10:00', '13:00', '15:00', '17:00']
+const shortDate = { weekday: 'short', day: 'numeric', month: 'short' } as const
+const longDate = { weekday: 'long', day: 'numeric', month: 'long' } as const
 
 const quizSets: Record<QuizCategory, { title: string; subtitle: string; questions: PracticeQuestion[] }> = {
   signs: {
     title: 'Road signs',
-    subtitle: 'Read the sign, choose the safe response.',
+    subtitle: 'Practise common road signs and their meanings.',
     questions: [
       {
         prompt: 'What should you do at this STOP sign?',
@@ -119,7 +100,7 @@ const quizSets: Record<QuizCategory, { title: string; subtitle: string; question
   },
   rules: {
     title: 'Traffic rules',
-    subtitle: 'Practise calm, predictable choices on the road.',
+    subtitle: 'Choose a safe response to traffic situations.',
     questions: [
       {
         prompt: 'A pedestrian is waiting at a marked crossing. What is the safe response?',
@@ -169,46 +150,6 @@ const quizSets: Record<QuizCategory, { title: string; subtitle: string; question
   },
 }
 
-function localDate(date: Date) {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-}
-
-function parseDate(date: string) {
-  const [year, month, day] = date.split('-').map(Number)
-  return new Date(year, month - 1, day, 12)
-}
-
-function addDays(date: Date, count: number) {
-  const result = new Date(date)
-  result.setDate(result.getDate() + count)
-  return result
-}
-
-function timeInMinutes(time: string) {
-  const [hours, minutes] = time.split(':').map(Number)
-  return hours * 60 + minutes
-}
-
-function formatTime(time: string) {
-  const [hours, minutes] = time.split(':').map(Number)
-  return `${hours % 12 || 12}:${String(minutes).padStart(2, '0')} ${hours >= 12 ? 'PM' : 'AM'}`
-}
-
-function formatDate(date: string, options: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short' }) {
-  return parseDate(date).toLocaleDateString('en-IN', options)
-}
-
-function formatAttemptDate(timestamp: string) {
-  return new Date(timestamp).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
-}
-
-function durationLabel(minutes: number) {
-  return `${minutes} min`
-}
-
 function AnswerIllustration({ visual }: { visual: AnswerVisual }) {
   return (
     <svg aria-hidden="true" className={`learner-practice-art learner-practice-art--${visual}`} viewBox="0 0 112 72">
@@ -230,109 +171,60 @@ function AnswerIllustration({ visual }: { visual: AnswerVisual }) {
 }
 
 export default function LearnerPracticePage() {
-  const [todayAtMount] = useState(() => localDate(new Date()))
-  const [now] = useState(() => Date.now())
+  const [today] = useState(() => schoolDate())
   const [activeTab, setActiveTab] = useState<PracticeTab>('quiz')
   const [category, setCategory] = useState<QuizCategory | null>(null)
   const [questionIndex, setQuestionIndex] = useState(0)
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null)
   const [answers, setAnswers] = useState<Record<number, string>>({})
   const [quizResult, setQuizResult] = useState<{ score: number; total: number; title: string } | null>(null)
-  const [selectedDate, setSelectedDate] = useState(() => localDate(addDays(new Date(), 1)))
-  const [pendingSimulatorSlot, setPendingSimulatorSlot] = useState<SimulatorSlot | null>(null)
+  const [selectedDate, setSelectedDate] = useState(() => addDays(today, 1))
+  const [pendingSimulatorSlot, setPendingSimulatorSlot] = useState<Slot | null>(null)
   const [feedback, setFeedback] = useState('')
-  const [conflict, setConflict] = useState<{ title: string; description: string } | null>(null)
   const account = useLearnerPortalStore((state) => state.account)
   const activeRole = useRoleStore((state) => state.activeRole)
   const viewingProfile = useLearnerPortalStore((state) => state.viewingProfile)
-  const quizAttempts = useLearnerPracticeStore((state) => state.quizAttempts)
-  const simulatorBookings = useLearnerPracticeStore((state) => state.simulatorBookings)
-  const saveQuizAttempt = useLearnerPracticeStore((state) => state.saveQuizAttempt)
-  const bookSimulatorSession = useLearnerPracticeStore((state) => state.bookSimulatorSession)
+  const learnerId = account && isLearnerAuthorized(account, account.learnerId) ? account.learnerId : ''
   const dataQuery = useQuery({
-    queryKey: ['learner-practice-data', account?.learnerId],
+    queryKey: ['learner-practice-data', learnerId],
     queryFn: async () => {
-      const [learners, packages] = await Promise.all([api.getLearners(), api.getPackages()])
-      const learnerId = account && isLearnerAuthorized(account, account.learnerId) ? account.learnerId : ''
-      return { learners: learners.filter((learner) => learner.id === learnerId), packages }
+      const [learner, bookings, simulators] = await Promise.all([
+        api.getLearnerRecord(learnerId),
+        // shortcut: one 31-day window, so later simulator sessions are not listed until they come closer
+        api.getBookings(today, addDays(today, 30)),
+        api.getSimulators(),
+      ])
+      return { learner, sessions: bookings.filter((booking) => booking.kind === 'SIMULATOR'), simulators, loadedAt: Date.now() }
     },
-    staleTime: 30_000,
+    enabled: Boolean(learnerId),
   })
-
-  const learner = account && isLearnerAuthorized(account, account.learnerId)
-    ? dataQuery.data?.learners.find((item) => item.id === account.learnerId)
-    : undefined
-  const packageInfo = dataQuery.data?.packages.find((item) => item.id === learner?.packageId)
-  const simulatorEligible = simulatorPackageIds.includes(packageInfo?.id ?? '')
-  const learnerAttempts = useMemo(
-    () => quizAttempts.filter((attempt) => attempt.learnerId === learner?.id),
-    [learner?.id, quizAttempts],
-  )
-  const learnerSimulatorBookings = useMemo(
-    () => simulatorBookings
-      .filter((booking) => booking.learnerId === learner?.id)
-      .sort((left, right) => `${left.date} ${left.startTime}`.localeCompare(`${right.date} ${right.startTime}`)),
-    [learner?.id, simulatorBookings],
-  )
-  const simulatorCompletedCount = simulatorEligible ? 2 : 0
-  const simulatorSessionsUsed = simulatorCompletedCount + learnerSimulatorBookings.length
-  const nextSessionNumber = Math.min(simulatorSessionsUsed + 1, 4)
-  const days = useMemo(
-    () => Array.from({ length: 7 }, (_, index) => localDate(addDays(parseDate(todayAtMount), index + 1))),
-    [todayAtMount],
-  )
-  const currentMinute = (() => {
-    const current = new Date(now)
-    return current.getHours() * 60 + current.getMinutes()
-  })()
-
-  const availableSlots = useMemo(() => {
-    if (!simulatorEligible) return []
-    return simulatorOptions.flatMap((simulator) => simulatorTimes.flatMap((startTime) => {
-      const start = timeInMinutes(startTime)
-      const opening = timeInMinutes(simulator.availabilityStart)
-      const closing = timeInMinutes(simulator.availabilityEnd)
-      if (start < opening || start + simulator.durationMinutes > closing) return []
-      if (selectedDate === todayAtMount && start <= currentMinute) return []
-      const hasConflict = learnerSimulatorBookings.some((booking) =>
-        booking.date === selectedDate
-        && booking.simulatorId === simulator.id
-        && start < timeInMinutes(booking.startTime) + booking.durationMinutes
-        && timeInMinutes(booking.startTime) < start + simulator.durationMinutes,
-      )
-      const resourceBooked = simulatorBookings.some((booking) =>
-        booking.date === selectedDate
-        && booking.simulatorId === simulator.id
-        && start < timeInMinutes(booking.startTime) + booking.durationMinutes
-        && timeInMinutes(booking.startTime) < start + simulator.durationMinutes,
-      )
-      const learnerBooked = simulatorBookings.some((booking) =>
-        booking.learnerId === learner?.id
-        && booking.date === selectedDate
-        && start < timeInMinutes(booking.startTime) + booking.durationMinutes
-        && timeInMinutes(booking.startTime) < start + simulator.durationMinutes,
-      )
-      if (hasConflict || resourceBooked || learnerBooked) return []
-      return [{
-        date: selectedDate,
-        startTime,
-        simulator,
-        sessionNumber: nextSessionNumber,
-      }]
-    }))
-  }, [currentMinute, learner?.id, learnerSimulatorBookings, nextSessionNumber, selectedDate, simulatorBookings, simulatorEligible, todayAtMount])
+  const learner = dataQuery.data?.learner
+  const enrollmentId = learner?.enrollment?.status === 'ACTIVE' ? learner.enrollment.id : null
+  const required = learner?.quota?.simulator_required ?? 0
+  const simulatorCompletedCount = learner?.quota?.simulator_completed ?? 0
+  // A booking does not say which linked learner it is for, so a parent of several sees them all.
+  const bookedSessions = (dataQuery.data?.sessions ?? []).filter((session) => Date.parse(session.endAt) > (dataQuery.data?.loadedAt ?? 0))
+  const simulatorSessionsUsed = simulatorCompletedCount + bookedSessions.length
+  const simulatorName = (id: string | null) => dataQuery.data?.simulators.find((item) => item.id === id)?.name ?? 'Simulator'
+  const days = Array.from({ length: 7 }, (_, index) => addDays(today, index + 1))
+  const slotsQuery = useQuery({
+    queryKey: ['free-slots', learnerId, selectedDate, 'simulator'],
+    queryFn: () => api.getFreeSlots(learnerId, { day: selectedDate, enrollment_id: enrollmentId, on_simulator: true }),
+    enabled: Boolean(enrollmentId && required && activeTab === 'simulator'),
+  })
+  const book = useMutation({
+    mutationFn: (slot: Slot) => api.bookSimulator(learnerId, { enrollment_id: enrollmentId ?? '', simulator_id: slot.simulator_id ?? '', start_at: slot.start_at }),
+    onSuccess: (_, slot) => setFeedback(`Simulator session booked for ${prettyDate(slot.start_at, shortDate)} at ${prettyTime(schoolTime(slot.start_at))}.`),
+    onSettled: () => setPendingSimulatorSlot(null),
+  })
 
   const activeQuiz = category ? quizSets[category] : null
   const currentQuestion = activeQuiz?.questions[questionIndex]
-  const isPending = dataQuery.isPending
-  const isError = dataQuery.isError || !dataQuery.data
   const isParentView = account?.type === 'parent' && viewingProfile === 'account'
-  const hasLearnerAccess = Boolean(learner && canAccessAction(
+  if (!learnerId || !canAccessAction(
     getAccessRole(activeRole, account?.type),
     account?.type === 'parent' ? 'learner.authorizedProfile.view' : 'learner.ownProfile.view',
-  ))
-
-  if (!hasLearnerAccess) return <main className="learner-practice-page"><PermissionDenied description="This account does not have an authorized learner profile for practice records." title="Permission denied" /></main>
+  )) return <main className="learner-practice-page"><PermissionDenied description="This account does not have an authorized learner profile for practice records." title="Permission denied" /></main>
 
   function startQuiz(nextCategory: QuizCategory) {
     setCategory(nextCategory)
@@ -360,60 +252,9 @@ export default function LearnerPracticePage() {
       total + (answers[index] === question.answerId ? 1 : 0), 0)
     const result = { score, total: activeQuiz.questions.length, title: activeQuiz.title }
     setQuizResult(result)
-    if (learner) {
-      saveQuizAttempt({
-        id: `quiz-attempt-${Date.now()}`,
-        learnerId: learner.id,
-        title: activeQuiz.title,
-        score,
-        total: activeQuiz.questions.length,
-        completedAt: new Date().toISOString(),
-      })
-    }
   }
 
-  function bookSelectedSimulatorSlot() {
-    if (!learner || !pendingSimulatorSlot) return
-    if (simulatorSessionsUsed >= 4) {
-      setPendingSimulatorSlot(null)
-      setFeedback('All 4 simulator sessions are already completed or booked.')
-      return
-    }
-    const booking: SimulatorBooking = {
-      id: `learner-simulator-${Date.now()}`,
-      learnerId: learner.id,
-      sessionNumber: pendingSimulatorSlot.sessionNumber,
-      simulatorId: pendingSimulatorSlot.simulator.id,
-      simulatorName: pendingSimulatorSlot.simulator.name,
-      date: pendingSimulatorSlot.date,
-      startTime: pendingSimulatorSlot.startTime,
-      durationMinutes: pendingSimulatorSlot.simulator.durationMinutes,
-      status: 'Booked',
-      createdAt: new Date().toISOString(),
-    }
-    if (!bookSimulatorSession(booking)) {
-      setPendingSimulatorSlot(null)
-      setConflict({
-        title: '409 · Simulator slot changed',
-        description: 'That simulator slot was just booked. Refresh the schedule and choose another available time.',
-      })
-      setFeedback('That simulator slot was just booked. Choose another available time.')
-      return
-    }
-    setPendingSimulatorSlot(null)
-    setFeedback(`Session ${booking.sessionNumber} of 4 booked for ${formatDate(booking.date)} at ${formatTime(booking.startTime)}.`)
-  }
-
-  const pageState = (isPending || isError) && <PageQueryState
-    className="learner-practice-page"
-    error={isError ? dataQuery.error ?? new Error('Practice options are unavailable.') : undefined}
-    errorTitle="Could not load practice options"
-    isPending={isPending}
-    loadingLabel="Loading your practice options"
-    onRetry={() => { void dataQuery.refetch() }}
-  />
-  if (pageState) return pageState
-  if (!learner) return <main className="learner-practice-page"><EmptyState description="No learner profile is linked to this account." title="Learner profile unavailable" /></main>
+  if (!learner) return <PageQueryState className="learner-practice-page" error={dataQuery.error} errorTitle="Could not load practice options" isPending={dataQuery.isPending} loadingLabel="Loading your practice options" onRetry={() => { void dataQuery.refetch() }} />
   if (isParentView) {
     return (
       <main className="learner-practice-page">
@@ -425,10 +266,9 @@ export default function LearnerPracticePage() {
   return (
     <main className="learner-practice-page">
       <header className="learner-practice-heading">
-        <div><p>LEARN A LITTLE EVERY DAY</p><h1>Practice</h1><span>Build road confidence one question at a time.</span></div>
-        <span className="learner-practice-streak"><Sparkles size={15} />Keep going</span>
+        <div><p>ROAD SIGNS AND RULES</p><h1>Practice</h1><span>Answer one question at a time.</span></div>
       </header>
-      {conflict && <ConflictBanner actionLabel="Dismiss" description={conflict.description} onAction={() => setConflict(null)} title={conflict.title} />}
+      {book.error && <ConflictBanner actionLabel="Dismiss" description={errorText(book.error)} onAction={() => book.reset()} title={book.error instanceof ApiError && book.error.status === 409 ? 'That did not fit the schedule' : 'Could not book the simulator'} />}
 
       <div aria-label="Practice sections" className="learner-practice-tabs" role="tablist">
         <button aria-selected={activeTab === 'quiz'} className={activeTab === 'quiz' ? 'is-active' : ''} onClick={() => setActiveTab('quiz')} role="tab" type="button"><BookOpenCheck size={16} />Road quiz</button>
@@ -441,14 +281,14 @@ export default function LearnerPracticePage() {
         <section aria-label="Road safety quiz" className="learner-practice-quiz-panel" role="tabpanel">
           {!activeQuiz && (
             <>
-              <div className="learner-practice-panel-intro"><span><Award size={18} /></span><div><h2>Choose your practice</h2><p>Quick visual lessons with explanations after every answer.</p></div></div>
+              <div className="learner-practice-panel-intro"><span><Award size={18} /></span><div><h2>Choose your practice</h2><p>Short questions with an explanation after each answer.</p></div></div>
               <div className="learner-practice-category-list">
                 {(Object.keys(quizSets) as QuizCategory[]).map((quizCategory) => {
                   const quiz = quizSets[quizCategory]
                   return (
                     <button className={`learner-practice-category learner-practice-category--${quizCategory}`} key={quizCategory} onClick={() => startQuiz(quizCategory)} type="button">
                       <span className="learner-practice-category-art"><AnswerIllustration visual={quizCategory === 'signs' ? 'give-way' : 'crosswalk'} /></span>
-                      <span><strong>{quiz.title}</strong><small>{quiz.questions.length} questions · about 2 minutes</small><em>{quiz.subtitle}</em></span>
+                      <span><strong>{quiz.title}</strong><small>{quiz.questions.length} questions</small><em>{quiz.subtitle}</em></span>
                       <ChevronRight size={18} />
                     </button>
                   )
@@ -506,33 +346,25 @@ export default function LearnerPracticePage() {
               <p>QUIZ COMPLETE</p>
               <h2>{quizResult.score === quizResult.total ? 'Perfect road reading!' : 'Good practice!'}</h2>
               <strong>{quizResult.score} <small>/ {quizResult.total}</small></strong>
-              <span>{quizResult.title} · your score is saved in history.</span>
+              <span>{quizResult.title} · quick practice, not saved.</span>
               <button className="learner-practice-next" onClick={() => startQuiz(category ?? 'signs')} type="button">Try again <RotateCcw size={15} /></button>
               <button className="learner-practice-text-button" onClick={() => { setCategory(null); setQuizResult(null) }} type="button">Choose another topic</button>
             </div>
           )}
 
-          <section aria-label="Quiz score history" className="learner-practice-history">
-            <header><div><h2>Score history</h2><p>Your recent practice attempts.</p></div><span>{learnerAttempts.length}</span></header>
-            {learnerAttempts.length ? (
-              <ul>{learnerAttempts.slice(0, 5).map((attempt) => (
-                <li key={attempt.id}><span className="learner-practice-history-icon"><Award size={15} /></span><span><strong>{attempt.title}</strong><small>{formatAttemptDate(attempt.completedAt)}</small></span><b>{attempt.score}/{attempt.total}</b></li>
-              ))}</ul>
-            ) : <p className="learner-practice-history-empty">Finish a quiz to start your score history.</p>}
-          </section>
+          {!activeQuiz && <LearnerMockTest canTakeTest={account?.type === 'learner'} learnerId={learnerId} />}
         </section>
       ) : (
         <section aria-label="Simulator sessions" className="learner-practice-simulator-panel" role="tabpanel">
-          {simulatorEligible ? (
+          {required > 0 ? (
             <>
               <div className="learner-practice-simulator-heading">
-                <div><p>SIMULATOR PRACTICE</p><h2>Sessions that build confidence</h2><span>{packageInfo?.name} includes four simulator sessions.</span></div>
-                <span className="learner-practice-session-count">{Math.min(simulatorCompletedCount, 4)}/{4}</span>
+                <div><p>SIMULATOR PRACTICE</p><h2>Sessions that build confidence</h2><span>{learner.course?.name ?? 'This course'} includes {required} simulator sessions.</span></div>
+                <span className="learner-practice-session-count">{simulatorCompletedCount}/{required}</span>
               </div>
-              <div className="learner-practice-session-tracker" aria-label={`${simulatorCompletedCount} of 4 sessions completed`}>
-                {[1, 2, 3, 4].map((number) => {
-                  const booking = learnerSimulatorBookings.find((item) => item.sessionNumber === number)
-                  const status = number <= simulatorCompletedCount ? 'Completed' : booking ? 'Booked' : 'To book'
+              <div className="learner-practice-session-tracker" aria-label={`${simulatorCompletedCount} of ${required} sessions completed`}>
+                {Array.from({ length: required }, (_, index) => index + 1).map((number) => {
+                  const status = number <= simulatorCompletedCount ? 'Completed' : number <= simulatorSessionsUsed ? 'Booked' : 'To book'
                   return (
                     <div className={`learner-practice-session-step learner-practice-session-step--${status.toLowerCase().replace(/\s/g, '-')}`} key={number}>
                       <span>{number <= simulatorCompletedCount ? <Check size={15} /> : number}</span><strong>Session {number}</strong><small>{status}</small>
@@ -540,47 +372,50 @@ export default function LearnerPracticePage() {
                   )
                 })}
               </div>
-              <p className="learner-practice-simulator-summary">{simulatorCompletedCount} completed · {learnerSimulatorBookings.length} booked · {Math.max(4 - simulatorSessionsUsed, 0)} available to schedule</p>
+              <p className="learner-practice-simulator-summary">{simulatorCompletedCount} completed · {bookedSessions.length} booked · {Math.max(required - simulatorSessionsUsed, 0)} available to schedule</p>
 
-              {learnerSimulatorBookings.length > 0 && (
+              {bookedSessions.length > 0 && (
                 <div className="learner-practice-booked-list">
                   <h3>Booked sessions</h3>
-                  {learnerSimulatorBookings.map((booking) => (
-                    <article key={booking.id}><span><CalendarDays size={15} /></span><div><strong>Session {booking.sessionNumber} · {formatDate(booking.date)}</strong><small>{formatTime(booking.startTime)} · {booking.simulatorName} · {durationLabel(booking.durationMinutes)}</small></div><b>Booked</b></article>
+                  {bookedSessions.map((booking) => (
+                    <article key={booking.id}><span><CalendarDays size={15} /></span><div><strong>{prettyDate(booking.date, shortDate)}</strong><small>{prettyTime(booking.startTime)} · {simulatorName(booking.simulatorId)} · {booking.durationMinutes} min</small></div><b>Booked</b></article>
                   ))}
                 </div>
               )}
 
-              {simulatorSessionsUsed < 4 ? (
+              {simulatorSessionsUsed < required ? (
                 <div className="learner-practice-slot-picker">
                   <header><div><h3>Book a simulator slot</h3><p>Pick a day and an available simulator time.</p></div><Clock3 size={17} /></header>
                   <div className="learner-practice-simulator-days">
                     {days.map((date) => (
                       <button aria-pressed={selectedDate === date} className={selectedDate === date ? 'is-selected' : ''} key={date} onClick={() => setSelectedDate(date)} type="button">
-                        <span>{formatDate(date, { weekday: 'short' })}</span><strong>{parseDate(date).getDate()}</strong>
+                        <span>{prettyDate(date, { weekday: 'short' })}</span><strong>{Number(date.slice(8))}</strong>
                       </button>
                     ))}
                   </div>
-                  <p className="learner-practice-selected-day">{formatDate(selectedDate, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-                  {availableSlots.length ? (
+                  <p className="learner-practice-selected-day">{prettyDate(selectedDate, longDate)}</p>
+                  {slotsQuery.error ? (
+                    <p className="learner-practice-slot-empty" role="alert">{slotsQuery.error.message}</p>
+                  ) : slotsQuery.isPending ? (
+                    <p className="learner-practice-slot-empty" role="status">Checking open times…</p>
+                  ) : slotsQuery.data.length ? (
                     <div className="learner-practice-simulator-slots">
-                      {availableSlots.map((slot) => (
-                        <button key={`${slot.simulator.id}-${slot.startTime}`} onClick={() => setPendingSimulatorSlot(slot)} type="button">
-                          <span><Clock3 size={14} />{formatTime(slot.startTime)}</span><strong>{slot.simulator.name}</strong><small>{durationLabel(slot.simulator.durationMinutes)}</small><ChevronRight size={16} />
+                      {slotsQuery.data.map((slot) => (
+                        <button key={slot.start_at} onClick={() => { book.reset(); setFeedback(''); setPendingSimulatorSlot(slot) }} type="button">
+                          <span><Clock3 size={14} />{prettyTime(schoolTime(slot.start_at))}</span><strong>{simulatorName(slot.simulator_id)}</strong><ChevronRight size={16} />
                         </button>
                       ))}
                     </div>
                   ) : <p className="learner-practice-slot-empty">No simulator slots are available on this day. Choose another date.</p>}
                 </div>
               ) : (
-                <div className="learner-practice-all-booked"><CheckCircle2 size={18} /><p>All four simulator sessions are complete or booked.</p></div>
+                <div className="learner-practice-all-booked"><CheckCircle2 size={18} /><p>All simulator sessions are complete or booked.</p></div>
               )}
-              <p className="learner-practice-demo-note"><ShieldCheck size={14} />Simulator progress and bookings are demo-only and saved for this browser session.</p>
             </>
           ) : (
             <div className="learner-practice-not-included">
               <span><AlertCircle size={20} /></span><h2>Simulator sessions aren’t included</h2>
-              <p>The four-session simulator tracker is available with Car Learner and Car + Licence packages. You can still practise road signs and traffic rules in the quiz tab.</p>
+              <p>Simulator sessions come with the Car Learner and Car + Licence packages. You can still practise road signs and traffic rules in the quiz tab.</p>
             </div>
           )}
         </section>
@@ -589,14 +424,14 @@ export default function LearnerPracticePage() {
       {pendingSimulatorSlot && (
         <div className="learner-practice-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setPendingSimulatorSlot(null) }}>
           <section aria-label="Confirm simulator booking" aria-modal="true" className="learner-practice-sheet" role="dialog">
-            <header><div><p>SIMULATOR BOOKING</p><h2>Confirm session {pendingSimulatorSlot.sessionNumber} of 4</h2></div><button aria-label="Close simulator confirmation" onClick={() => setPendingSimulatorSlot(null)} type="button"><X size={18} /></button></header>
+            <header><div><p>SIMULATOR BOOKING</p><h2>Confirm session {simulatorSessionsUsed + 1} of {required}</h2></div><button aria-label="Close simulator confirmation" onClick={() => setPendingSimulatorSlot(null)} type="button"><X size={18} /></button></header>
             <div className="learner-practice-booking-summary">
-              <div><CalendarDays size={16} /><span>{formatDate(pendingSimulatorSlot.date, { weekday: 'long', day: 'numeric', month: 'long' })}</span></div>
-              <div><Clock3 size={16} /><span>{formatTime(pendingSimulatorSlot.startTime)} · {durationLabel(pendingSimulatorSlot.simulator.durationMinutes)}</span></div>
-              <div><RotateCcw size={16} /><span>{pendingSimulatorSlot.simulator.name}</span></div>
+              <div><CalendarDays size={16} /><span>{prettyDate(pendingSimulatorSlot.start_at, longDate)}</span></div>
+              <div><Clock3 size={16} /><span>{prettyTime(schoolTime(pendingSimulatorSlot.start_at))} – {prettyTime(schoolTime(pendingSimulatorSlot.end_at))}</span></div>
+              <div><RotateCcw size={16} /><span>{simulatorName(pendingSimulatorSlot.simulator_id)}</span></div>
             </div>
-            <p className="learner-practice-confirm-note">This books one of your four included simulator sessions.</p>
-            <button className="learner-practice-next" onClick={bookSelectedSimulatorSlot} type="button">Confirm booking <Check size={16} /></button>
+            <p className="learner-practice-confirm-note">This books one of your included simulator sessions.</p>
+            <button className="learner-practice-next" disabled={book.isPending} onClick={() => book.mutate(pendingSimulatorSlot)} type="button">Confirm booking <Check size={16} /></button>
           </section>
         </div>
       )}

@@ -1,29 +1,24 @@
 import { useState } from 'react'
-import { useLearnerPassportStore } from '@/stores/learnerPassportStore'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { Can } from '@/components/shared/Can'
-import { PhaseTwoChip } from '@/components/shared/PhaseTwoChip'
+import { api } from '@/lib/api'
+import { prettyDate } from '@/lib/time'
+import { useLearnerPortalStore } from '@/stores/learnerPortalStore'
 
-function formatExpiry(value: string) {
-  return new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
-    .format(new Date(value))
-}
+const daysValid = 30
 
-export function LearnerPassportCard({
-  learnerId,
-  parentView,
-}: {
-  learnerId: string
-  parentView: boolean
-}) {
-  const [now] = useState(() => Date.now())
-  const record = useLearnerPassportStore((state) => state.records[learnerId])
-  const setConsent = useLearnerPassportStore((state) => state.setConsent)
-  const createLink = useLearnerPassportStore((state) => state.createLink)
-  const revokeLink = useLearnerPassportStore((state) => state.revokeLink)
-  const expired = Boolean(record?.expiresAt && now >= new Date(record.expiresAt).getTime())
-  const active = Boolean(record?.linkToken && !record.revokedAt && !expired)
-  const status = !record?.linkToken ? 'Not created' : record.revokedAt ? 'Revoked' : expired ? 'Expired' : 'Active'
-  const shareUrl = record?.linkToken ? `https://passport.firstgear.demo/${record.linkToken}` : ''
+export function LearnerPassportCard({ enrollmentId }: { enrollmentId: string | null }) {
+  const [consent, setConsent] = useState(false)
+  // The server keeps only a hash of the link, so it can be shown just once: right after it is made.
+  const create = useMutation({ mutationFn: () => api.createPassport(enrollmentId ?? '', daysValid) })
+  const isLearner = useLearnerPortalStore((state) => state.account?.type === 'learner')
+  const links = useQuery({ queryKey: ['passports', enrollmentId], queryFn: () => api.getPassports(enrollmentId ?? ''), enabled: isLearner && Boolean(enrollmentId) })
+  const revoke = useMutation({
+    mutationFn: api.revokePassport,
+    onSuccess: (_, id) => { if (id === create.data?.id) create.reset() },
+  })
+  const error = create.error ?? revoke.error ?? links.error
+  const otherLinks = links.data?.filter((link) => link.id !== create.data?.id) ?? []
 
   return (
     <section aria-label="Digital Driving Passport" className="learner-passport-card">
@@ -32,50 +27,40 @@ export function LearnerPassportCard({
           <p>DIGITAL RECORD</p>
           <h2>Digital Driving Passport</h2>
         </div>
-        <PhaseTwoChip />
       </header>
       <p className="learner-passport-description">
-        Share a time-limited learner progress summary using a revocable link.
+        Share a summary of your finished course through a link that works for {daysValid} days. Your instructor signs off the course first.
       </p>
       <Can
-        action="passport.own.view"
-        fallback={(
-          <Can action="passport.authorizedStatus.view">
-            <>
-              <div className="learner-passport-status">
-                <span>Link status</span><strong className={`is-${status.toLowerCase().replace(' ', '-')}`}>{status}</strong>
-              </div>
-              {record?.expiresAt && <p className="learner-passport-expiry">{expired ? 'Expired' : 'Expires'} {formatExpiry(record.expiresAt)}</p>}
-            </>
-          </Can>
-        )}
-      >
-        <div className="learner-passport-status">
-          <span>Link status</span><strong className={`is-${status.toLowerCase().replace(' ', '-')}`}>{status}</strong>
-        </div>
-        {record?.expiresAt && <p className="learner-passport-expiry">{expired ? 'Expired' : 'Expires'} {formatExpiry(record.expiresAt)}</p>}
-      </Can>
-      <Can
         action="passport.link.manage"
-        fallback={<p className="learner-passport-permission">{parentView
-          ? 'Switch to the learner profile to review consent and share-link controls.'
-          : 'Passport sharing controls are available to the learner account only.'}</p>}
+        fallback={<p className="learner-passport-permission">Passport sharing controls are available to the learner account only.</p>}
       >
-        <label className="learner-passport-consent">
-          <input
-            checked={Boolean(record?.consentedAt)}
-            onChange={(event) => setConsent(learnerId, event.currentTarget.checked)}
-            type="checkbox"
-          />
-          <span>I consent to sharing this passport through a revocable link.</span>
-        </label>
-        {active && <code className="learner-passport-url">{shareUrl}</code>}
-        <div className="learner-passport-actions">
-          <button disabled={!record?.consentedAt} onClick={() => createLink(learnerId)} type="button">
-            {record?.linkToken && !active ? 'Renew link' : 'Create link'}
-          </button>
-          {active && <button className="is-secondary" onClick={() => revokeLink(learnerId)} type="button">Revoke link</button>}
-        </div>
+        {create.data ? (
+          <>
+            <p className="learner-passport-expiry">Copy this link now, it is not shown again. Expires {prettyDate(create.data.expires_at)}.</p>
+            <code className="learner-passport-url">{`${window.location.origin}/passport/${create.data.token}`}</code>
+            <div className="learner-passport-actions">
+              <button className="is-secondary" disabled={revoke.isPending} onClick={() => revoke.mutate(create.data.id)} type="button">Revoke link</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <label className="learner-passport-consent">
+              <input checked={consent} onChange={(event) => setConsent(event.currentTarget.checked)} type="checkbox" />
+              <span>I consent to sharing this passport through a revocable link.</span>
+            </label>
+            <div className="learner-passport-actions">
+              <button disabled={!consent || !enrollmentId || create.isPending} onClick={() => create.mutate()} type="button">Create link</button>
+            </div>
+          </>
+        )}
+        {otherLinks.map((link) => (
+          <div className="learner-passport-actions" key={link.id}>
+            <span className="learner-passport-expiry">An earlier link works until {prettyDate(link.expires_at)}.</span>
+            <button className="is-secondary" disabled={revoke.isPending} onClick={() => revoke.mutate(link.id)} type="button">Revoke link</button>
+          </div>
+        ))}
+        {error && <p className="learner-passport-permission" role="alert">{error.message}</p>}
       </Can>
     </section>
   )

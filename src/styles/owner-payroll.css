@@ -161,6 +161,8 @@
 
 .owner-payroll-toolbar > label > svg:last-child { position: absolute; right: 9px; pointer-events: none; }
 .owner-payroll-finalize-wrap { gap: 10px; }
+.owner-payroll-month { color: #607066; font-size: 11px; }
+.owner-payroll-month input { min-height: 38px; margin-left: 6px; padding: 0 9px; border: 1px solid #e1e8e3; border-radius: 8px; background: white; }
 
 .owner-payroll-review-count {
   gap: 5px;

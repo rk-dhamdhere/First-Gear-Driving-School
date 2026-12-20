@@ -114,6 +114,26 @@ def create_passport(
     return passport, token
 
 
+def active_passports(
+    db: Session, user: User, enrollment_id: UUID
+) -> list[DrivingPassport]:
+    """Without the links themselves: only their hashes are kept."""
+    return list(
+        db.scalars(
+            select(DrivingPassport)
+            .join(Enrollment, Enrollment.id == DrivingPassport.enrollment_id)
+            .join(Learner, Learner.id == Enrollment.learner_id)
+            .where(
+                Enrollment.id == enrollment_id,
+                Learner.user_id == user.id,
+                DrivingPassport.revoked_at.is_(None),
+                DrivingPassport.expires_at > datetime.now(UTC),
+            )
+            .order_by(DrivingPassport.created_at.desc())
+        )
+    )
+
+
 def revoke_passport(db: Session, user: User, passport_id: UUID) -> None:
     passport = db.get(DrivingPassport, passport_id, with_for_update=True)
     if passport is None or (

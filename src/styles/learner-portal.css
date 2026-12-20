@@ -506,3 +506,255 @@
     flex: 1;
   }
 }
+
+.learner-portal-lesson {
+  flex-wrap: wrap;
+}
+
+.learner-portal-code {
+  flex-basis: 100%;
+}
+
+.learner-portal-code p {
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+
+.learner-portal-code p strong {
+  display: block;
+  font-size: 28px;
+  letter-spacing: 0.2em;
+}
+
+.learner-portal-code button {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 10px;
+  color: #fff;
+  background: #1f6b4a;
+  font-weight: 600;
+}
+
+.learner-portal-page {
+  width: min(100%, 430px);
+  gap: 12px;
+  padding: 16px 16px 24px;
+  color: var(--w1-ink);
+}
+
+.learner-portal-heading {
+  margin-bottom: 4px;
+}
+
+.learner-portal-eyebrow {
+  margin-bottom: 4px;
+  color: var(--w1-ink-2);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.learner-portal-heading h1 {
+  color: var(--w1-ink);
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+
+.learner-portal-heading > p:last-child {
+  margin-top: 4px;
+  color: var(--w1-ink-2);
+  font-size: 14px;
+}
+
+.learner-portal-profile-card,
+.learner-home-quota,
+.learner-home-licence,
+.learner-portal-lessons {
+  border: 1px solid var(--w1-line);
+  border-radius: 12px;
+  background: var(--w1-surface);
+  box-shadow: none;
+}
+
+.learner-portal-profile-card {
+  padding: 12px;
+}
+
+.learner-portal-profile-copy > span {
+  color: var(--w1-ink-2);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.learner-portal-profile-copy h2 {
+  margin: 4px 0;
+  color: var(--w1-ink);
+  font-size: 18px;
+}
+
+.learner-portal-profile-copy p {
+  color: var(--w1-ink-2);
+  font-size: 14px;
+}
+
+.learner-home-quota,
+.learner-home-licence,
+.learner-portal-lessons {
+  padding: 16px;
+}
+
+.learner-home-quota {
+  display: grid;
+  gap: 8px;
+}
+
+.learner-home-quota > p {
+  margin: 0;
+  color: var(--w1-ink-2);
+  font-size: 14px;
+}
+
+.learner-home-quota > strong {
+  color: var(--w1-ink);
+  font-size: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.learner-home-progress-track {
+  height: 2px;
+  overflow: hidden;
+  background: var(--w1-line);
+}
+
+.learner-home-progress-track i {
+  display: block;
+  height: 100%;
+  background: var(--w1-ink);
+}
+
+.learner-home-quota > span {
+  color: var(--w1-ink-2);
+  font-size: 12px;
+}
+
+.learner-home-licence > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.learner-home-licence h2,
+.learner-portal-lessons h2 {
+  margin: 0;
+  color: var(--w1-ink);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.learner-home-licence-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--w1-ink-2);
+  font-size: 12px;
+}
+
+.learner-home-licence-status i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--w1-success);
+}
+
+.learner-home-licence dl {
+  display: grid;
+  margin: 12px 0 0;
+}
+
+.learner-home-licence dl > div {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid var(--w1-line);
+}
+
+.learner-home-licence dt {
+  color: var(--w1-ink-2);
+  font-size: 14px;
+}
+
+.learner-home-licence dd {
+  margin: 0;
+  color: var(--w1-ink);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.learner-home-licence > p {
+  margin: 8px 0 0;
+  color: var(--w1-ink-2);
+  font-size: 14px;
+  text-align: right;
+}
+
+.learner-portal-lessons > header {
+  margin-bottom: 8px;
+}
+
+.learner-portal-lessons > header > svg {
+  width: 20px;
+  height: 20px;
+  color: var(--w1-ink-2);
+}
+
+.learner-portal-lesson {
+  min-height: 64px;
+  padding: 12px 0;
+  border-color: var(--w1-line);
+}
+
+.learner-portal-lesson strong {
+  color: var(--w1-ink);
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.learner-portal-lesson span {
+  color: var(--w1-ink-2);
+  font-size: 14px;
+}
+
+.learner-portal-empty {
+  padding-top: 12px;
+  border-color: var(--w1-line);
+  color: var(--w1-ink-2);
+  font-size: 14px;
+}
+
+.learner-home-book-action {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--w1-ink);
+  border-radius: 8px;
+  color: var(--w1-surface);
+  background: var(--w1-ink);
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.learner-portal-parent-phone {
+  color: var(--w1-ink-2);
+  font-size: 12px;
+  text-align: left;
+}

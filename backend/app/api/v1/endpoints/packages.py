@@ -57,6 +57,16 @@ def list_packages(
     )
 
 
+@router.get(
+    "/public", response_model=list[PackageOut], summary="Public: courses on sale"
+)
+def list_public_packages(db: Session = Depends(get_db)) -> list[PackageOut]:
+    rows, _ = package_service.list_packages(
+        db, active=True, vehicle_type=None, offset=0, limit=100, sort_by="price", order="asc"
+    )
+    return [PackageOut.model_validate(row) for row in rows]
+
+
 @router.get("/{package_id}", response_model=PackageOut)
 def get_package(
     package_id: UUID,

@@ -17,7 +17,7 @@
 We are building **one role-based platform** that takes a learner from the first phone call to the day they drive away with a licence, while giving the office a conflict-free timetable, the instructors a mobile workflow and the owner a live view of revenue, dues, fleet costs and pass rates.
 
 > [!NOTE]
-> The database, API and n8n workflows are built for most of this plan. The frontend is a demo on sample data and does not call the API yet. See [Roadmap & Progress](#-roadmap--progress) for what is missing.
+> The database, API, n8n workflows and frontend are built for most of this plan, and every screen uses the API. See [Roadmap & Progress](#-roadmap--progress) for what is missing.
 
 ---
 
@@ -419,7 +419,7 @@ First-Gear-Driving-School/
 ├── automation/
 │   └── n8n/                 # exported workflow JSON, without credentials
 ├── docs/
-│   └── FRONTEND.md          # what each screen does and what is still demo data
+│   └── FRONTEND.md          # what each screen does and how it talks to the API
 ├── src/                     # React frontend, with package.json and vite.config.ts in the root
 ├── docker/
 │   └── postgres/            # database extensions
@@ -493,7 +493,7 @@ gitGraph
 | Database | Built: 48 tables with migrations |
 | Backend | Built, except the parts listed below |
 | Automation (n8n) | 7 workflows ready to import; not yet tested with a real WhatsApp account |
-| Frontend | Demo of all four role workspaces on sample data; not connected to the API yet. See [`docs/FRONTEND.md`](docs/FRONTEND.md) |
+| Frontend | Public site and all role workspaces, connected to the API. See [`docs/FRONTEND.md`](docs/FRONTEND.md) |
 
 | Phase | Covers | Backend status |
 | :--- | :--- | :--- |

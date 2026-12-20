@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Bell, ChevronRight, Search, X } from 'lucide-react'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { ChevronRight, House, LogOut, Search, X } from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { roleLabels, roleNavigation, roleUnreadCounts } from '@/config/roleNavigation'
+import { roleLabels, roleNavigation } from '@/config/roleNavigation'
+import { api } from '@/lib/api'
 import { roleBasePaths, type DemoRole } from '@/lib/roles'
-import { canAccessRoute, getAccessRole, isLearnerAuthorized } from '@/lib/permissions'
-import { mockLearners } from '@/mocks/data'
+import { canAccessRoute, getAccessRole } from '@/lib/permissions'
 import NotificationCenter from '@/components/shared/NotificationCenter'
 import { ForcedPageState } from '@/components/dev/ForcedPageState'
 import { useLearnerPortalStore } from '@/stores/learnerPortalStore'
@@ -14,40 +15,45 @@ import { useRoleStore } from '@/stores/roleStore'
 function LearnerProfileSwitcher() {
   const account = useLearnerPortalStore((state) => state.account)
   const viewingProfile = useLearnerPortalStore((state) => state.viewingProfile)
-  const setViewingProfile = useLearnerPortalStore((state) => state.setViewingProfile)
-  const learner = account && isLearnerAuthorized(account, account.learnerId)
-    ? mockLearners.find((item) => item.id === account.learnerId)
-    : undefined
-  if (!account || !learner || account.type !== 'parent') return null
+  const viewAccount = useLearnerPortalStore((state) => state.viewAccount)
+  const viewLearner = useLearnerPortalStore((state) => state.viewLearner)
+  if (account?.type !== 'parent') return null
 
   return (
     <label className="learner-profile-switcher">
       <span>Viewing</span>
-      <select aria-label="Switch linked profile" onChange={(event) => setViewingProfile(event.target.value as 'account' | 'learner')} value={viewingProfile}>
+      <select aria-label="Switch linked profile" onChange={(event) => event.target.value === 'account' ? viewAccount() : viewLearner(event.target.value)} value={viewingProfile === 'account' ? 'account' : account.learnerId}>
         <option value="account">Parent account</option>
-        <option value="learner">{learner.name}</option>
+        {account.learners.map((learner) => <option key={learner.id} value={learner.id}>{learner.name}</option>)}
       </select>
     </label>
   )
 }
 
-function AdultLearnerConsentBanner() {
+function ParentConsentBanner() {
   const account = useLearnerPortalStore((state) => state.account)
-  const viewingProfile = useLearnerPortalStore((state) => state.viewingProfile)
-  const acceptedAt = useLearnerPortalStore((state) => account ? state.adultConsentByLearner[account.learnerId] : undefined)
-  const acceptConsent = useLearnerPortalStore((state) => state.acceptAdultConsent)
-  const learner = account && isLearnerAuthorized(account, account.learnerId)
-    ? mockLearners.find((item) => item.id === account.learnerId)
-    : undefined
-  if (!learner || learner.age < 18 || viewingProfile !== 'learner' || acceptedAt) return null
+  const learnerId = account?.learnerId ?? ''
+  const { data: links } = useQuery({
+    queryKey: ['parent-links', learnerId],
+    queryFn: () => api.getParentLinks(learnerId),
+    enabled: account?.type === 'learner',
+  })
+  const answer = useMutation({
+    mutationFn: ({ linkId, allow }: { linkId: string; allow: boolean }) =>
+      allow ? api.allowParent(learnerId, linkId) : api.removeParent(learnerId, linkId),
+  })
+  const link = links?.find((item) => !item.consent_granted_by_learner)
+  if (!link) return null
 
   return (
-    <aside aria-label="Adult learner consent" className="learner-consent-banner" role="note">
+    <aside aria-label="Parent access request" className="learner-consent-banner" role="note">
       <div>
-        <strong>Adult learner privacy &amp; sharing</strong>
-        <p>Your lesson progress and account details are available to you and authorized FirstGear staff. By continuing, you consent to use of your learner profile to provide these services.</p>
+        <strong>A parent or guardian asked to see your records</strong>
+        <p>If you agree, they can see your lessons, progress and payments, and book lessons for you. Your documents stay private.</p>
+        {answer.error && <p role="alert">{answer.error.message}</p>}
       </div>
-      <button onClick={() => acceptConsent(learner.id)} type="button">I consent</button>
+      <button disabled={answer.isPending} onClick={() => answer.mutate({ linkId: link.id, allow: true })} type="button">I agree</button>
+      <button disabled={answer.isPending} onClick={() => answer.mutate({ linkId: link.id, allow: false })} type="button">Decline</button>
     </aside>
   )
 }
@@ -65,12 +71,10 @@ function OfficerCommandPalette() {
     canAccessRoute('officer', `/officer/${item.segment}`)
       && (!term || item.label.toLowerCase().includes(term) || item.segment.includes(term)),
   ), [term])
-  const learners = useMemo(() => mockLearners.map((learner, index) => {
-    const digits = String(9000010000 + index)
-    return { ...learner, phone: `+91 ${digits.slice(0, 5)} ${digits.slice(5)}`, phoneDigits: digits }
-  }).filter((learner) =>
-    !term || learner.name.toLowerCase().includes(term) || (phoneTerm.length > 0 && learner.phoneDigits.includes(phoneTerm)),
-  ).slice(0, 6), [phoneTerm, term])
+  const { data: allLearners } = useQuery({ queryKey: ['learners'], queryFn: api.getLearners, enabled: open })
+  const learners = useMemo(() => (allLearners ?? []).filter((learner) =>
+    !term || learner.name.toLowerCase().includes(term) || (phoneTerm.length > 0 && learner.phone.includes(phoneTerm)),
+  ).slice(0, 6), [allLearners, phoneTerm, term])
 
   useEffect(() => {
     function handleKeyDown(event: globalThis.KeyboardEvent) {
@@ -170,7 +174,8 @@ function OfficerCommandPalette() {
 function RoleShell({ role }: { role: DemoRole }) {
   const { pathname } = useLocation()
   const forcedPageState = useDevPageStateStore((state) => state.state)
-  const setActiveRole = useRoleStore((state) => state.setActiveRole)
+  const user = useRoleStore((state) => state.user)
+  const signOut = useRoleStore((state) => state.signOut)
   const accountType = useLearnerPortalStore((state) => state.account?.type)
   const accessRole = getAccessRole(role, accountType)
   const basePath = roleBasePaths[role]
@@ -184,7 +189,11 @@ function RoleShell({ role }: { role: DemoRole }) {
     const itemPath = (role === 'owner' || role === 'instructor' || role === 'learner') && index === 0 ? `${basePath}/${item.segment}` : index === 0 ? basePath : `${basePath}/${item.segment}`
     return pathname === itemPath || (index !== 0 && pathname.startsWith(`${itemPath}/`)) || (role === 'instructor' && index === 0 && pathname === basePath)
   }) ?? navigation[0]
-  const unreadCount = roleUnreadCounts[role]
+
+  const currentPageLabel = role === 'learner' && pathname === basePath ? 'Home' : currentPage.label
+  const mobileNavigation = role === 'learner'
+    ? [{ label: 'Home', segment: '', icon: House }, ...navigation]
+    : navigation
   const isMobileRole = role === 'instructor' || role === 'learner'
 
   return (
@@ -192,7 +201,7 @@ function RoleShell({ role }: { role: DemoRole }) {
       {!isMobileRole && (
         <aside aria-label={`${roleLabels[role]} navigation`} className="role-sidebar">
           <Link aria-label="FirstGear home" className="role-brand" to="/">
-            <span aria-hidden="true">FG</span>
+            <img alt="" className="role-brand-mark" src="/logo-mark.png" />
             <strong>FirstGear</strong>
           </Link>
           <p className="role-sidebar-label">WORKSPACE</p>
@@ -205,7 +214,6 @@ function RoleShell({ role }: { role: DemoRole }) {
                   className={({ isActive }) => `role-nav-link${isActive ? ' is-active' : ''}`}
                   end={index === 0}
                   key={item.segment}
-                  onClick={() => setActiveRole(role)}
                   to={to}
                 >
                   <Icon aria-hidden="true" />
@@ -217,7 +225,7 @@ function RoleShell({ role }: { role: DemoRole }) {
           </nav>
           <div className="role-sidebar-footer">
             <span className="role-live-dot" />
-            Pune workspace · Demo
+            Pune workspace
           </div>
         </aside>
       )}
@@ -227,10 +235,10 @@ function RoleShell({ role }: { role: DemoRole }) {
           <div className="role-topbar-title">
             {isMobileRole ? (
               <>
-                <span className="role-brand-mark" aria-hidden="true">FG</span>
+                <img alt="" className="role-brand-mark" src="/logo-mark.png" />
                 <div>
                   <span className="role-mobile-role">{roleLabels[role]} app</span>
-                  <strong>{currentPage.label}</strong>
+                  <strong>{currentPageLabel}</strong>
                 </div>
               </>
             ) : (
@@ -244,29 +252,19 @@ function RoleShell({ role }: { role: DemoRole }) {
           <div className="role-topbar-actions">
             {role === 'officer' && <OfficerCommandPalette />}
             {role === 'learner' && <LearnerProfileSwitcher />}
-            {role === 'officer' || role === 'owner'
-              ? <NotificationCenter />
-              : (
-                <button
-                  aria-label={`Notifications, ${unreadCount} unread`}
-                  className="role-notification-button"
-                  disabled
-                  title="Notifications panel coming soon"
-                  type="button"
-                >
-                  <Bell aria-hidden="true" />
-                  <span aria-hidden="true">{unreadCount}</span>
-                </button>
-              )}
+            <NotificationCenter />
             {!isMobileRole && (
               <div className="role-profile">
-                <span aria-hidden="true">{roleLabels[role].slice(0, 1)}</span>
+                <span aria-hidden="true">{user?.full_name.slice(0, 1)}</span>
                 <div>
-                  <strong>{roleLabels[role]}</strong>
-                  <small>Pune team</small>
+                  <strong>{user?.full_name}</strong>
+                  <small>{roleLabels[role]}</small>
                 </div>
               </div>
             )}
+            <button aria-label="Sign out" className="role-notification-button" onClick={signOut} title="Sign out" type="button">
+              <LogOut aria-hidden="true" />
+            </button>
           </div>
         </header>
 
@@ -280,7 +278,6 @@ function RoleShell({ role }: { role: DemoRole }) {
                   className={({ isActive }) => `role-compact-nav-link${isActive ? ' is-active' : ''}`}
                   end={index === 0}
                   key={item.segment}
-                  onClick={() => setActiveRole(role)}
                   to={to}
                 >
                   <Icon aria-hidden="true" />
@@ -292,21 +289,22 @@ function RoleShell({ role }: { role: DemoRole }) {
         )}
 
         <main className="role-main" id="role-main">
-          {role === 'learner' && <AdultLearnerConsentBanner />}
+          {role === 'learner' && <ParentConsentBanner />}
           {forcedPageState === 'normal' ? <Outlet /> : <ForcedPageState />}
         </main>
 
         {isMobileRole && (
           <nav aria-label="Main tabs" className="role-bottom-tabs">
-            {navigation.map((item, index) => {
+            {mobileNavigation.map((item, index) => {
               const Icon = item.icon
-              const to = (role === 'instructor' || role === 'learner') && index === 0 ? `${basePath}/${item.segment}` : index === 0 ? basePath : `${basePath}/${item.segment}`
+              const isLearnerHome = role === 'learner' && item.segment === ''
+              const isInstructorHome = role === 'instructor' && index === 0 && pathname === basePath
+              const to = isLearnerHome ? basePath : (role === 'instructor' || role === 'learner') && index === 0 ? `${basePath}/${item.segment}` : index === 0 ? basePath : `${basePath}/${item.segment}`
               return (
                 <NavLink
-                  className={({ isActive }) => `role-bottom-tab${isActive ? ' is-active' : ''}`}
-                  end={index === 0}
+                  className={({ isActive }) => `role-bottom-tab${isActive || isInstructorHome ? ' is-active' : ''}`}
+                  end={isLearnerHome || index === 0}
                   key={item.segment}
-                  onClick={() => setActiveRole(role)}
                   to={to}
                 >
                   <Icon aria-hidden="true" />

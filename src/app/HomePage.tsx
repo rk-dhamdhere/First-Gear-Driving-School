@@ -1,25 +1,25 @@
-import CoursePackages from '@/features/public/home/CoursePackages'
-import HomeDriveCTA from '@/features/public/home/HomeDriveCTA'
-import HomeGallery from '@/features/public/home/HomeGallery'
-import HomeSyllabus from '@/features/public/syllabus/HomeSyllabus'
-import ReviewsSection from '@/features/public/reviews/ReviewsSection'
+import { lazy, useEffect } from 'react'
 import Hero from '@/features/public/home/Hero'
-import JourneyTimeline from '@/features/public/home/JourneyTimeline'
-import TestReadiness from '@/features/public/home/TestReadiness'
-import TrustStrip from '@/features/public/home/TrustStrip'
+import LazyHomeSection from '@/features/public/home/LazyHomeSection'
+import { startHomeMotion } from '@/lib/motion'
+
+const JourneyTimeline = lazy(() => import('@/features/public/home/JourneyTimeline'))
+const TestReadiness = lazy(() => import('@/features/public/home/TestReadiness'))
+const CoursePackages = lazy(() => import('@/features/public/home/CoursePackages'))
+const HomeSyllabus = lazy(() => import('@/features/public/syllabus/HomeSyllabus'))
+const HomeDriveCTA = lazy(() => import('@/features/public/home/HomeDriveCTA'))
 
 function HomePage() {
+  useEffect(() => startHomeMotion(), [])
+
   return (
     <>
       <Hero />
-      <TrustStrip />
-      <JourneyTimeline />
-      <TestReadiness />
-      <CoursePackages />
-      <HomeSyllabus />
-      <HomeGallery />
-      <HomeDriveCTA />
-      <ReviewsSection />
+      <LazyHomeSection className="home-lazy-section--journey"><JourneyTimeline /></LazyHomeSection>
+      <LazyHomeSection className="home-lazy-section--readiness"><TestReadiness /></LazyHomeSection>
+      <LazyHomeSection className="home-lazy-section--courses"><CoursePackages /></LazyHomeSection>
+      <LazyHomeSection className="home-lazy-section--syllabus"><HomeSyllabus /></LazyHomeSection>
+      <LazyHomeSection className="home-lazy-section--cta"><HomeDriveCTA /></LazyHomeSection>
     </>
   )
 }

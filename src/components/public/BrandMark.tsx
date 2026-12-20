@@ -1,18 +1,18 @@
 import { Link } from 'react-router-dom'
-import { publicSite } from '@/config/publicSite'
+import { site } from '@/content/site'
 
-interface BrandMarkProps {
-  badge?: boolean
-  showName?: boolean
-}
-
-export default function BrandMark({ badge = false, showName = true }: BrandMarkProps) {
+export default function BrandMark({ compact = false }: { compact?: boolean }) {
   return (
-    <Link aria-label={`${publicSite.brand.name} home`} className="public-brand" to="/">
-      <span className={`public-brand-mark${badge ? ' public-brand-mark--badge' : ''}`} aria-hidden="true">
-        FG
-      </span>
-      {showName && <span className="public-brand-name">{publicSite.brand.name}</span>}
+    <Link aria-label={`${site.brand.name} home`} className="public-brand" to="/">
+      {compact ? (
+        <>
+          <img alt="" className="public-brand-mark" height={40} src="/logo-mark.png" width={40} />
+          <span className="public-brand-name">{site.brand.name}</span>
+        </>
+      ) : (
+        // If the image cannot load, the browser shows the name in its place.
+        <img alt={site.brand.name} className="public-brand-logo" height={450} src="/logo.webp" width={480} />
+      )}
     </Link>
   )
 }

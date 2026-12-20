@@ -1,40 +1,26 @@
-import { useMemo, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import {
   AlertTriangle,
   CalendarDays,
   Check,
   CircleCheck,
   List,
-  MessageSquare,
+  Plus,
   Route,
   X,
 } from 'lucide-react'
 import { api } from '@/lib/api'
 import { Can } from '@/components/shared/Can'
+import { PageHeader } from '@/components/shared/PageHeader'
 import { PageQueryState } from '@/components/shared/PageQueryState'
-import { EmptyState } from '@/components/shared/EmptyState'
-import { useAudit } from '@/hooks/useAudit'
-import type { MockInstructor, MockLearnerLicenceDate, MockVehicle } from '@/mocks/types'
+import { addDays, prettyDate, prettyDateTime, schoolDate, toInstant } from '@/lib/time'
+import type { Booking, Instructor, LearnerRecord, RtoCase, RtoStage, Vehicle } from '@/types/domain'
 import '@/styles/officer-rto.css'
+import '@/styles/officer-screens.css'
 
-type RtoStage = 'DOCUMENTS_PENDING' | 'WAITING' | 'ELIGIBLE' | 'TEST_BOOKED' | 'PASSED' | 'FAILED'
-type LicenceState = 'Waiting' | 'Eligible' | 'Expiring soon' | 'Expired'
-type TestBooking = { date: string; vehicleId: string; instructorId: string }
-type RtoOutcome = { result: 'PASSED' | 'FAILED'; extraLessons: number }
-type RtoRecord = MockLearnerLicenceDate & {
-  stage: RtoStage
-  issueDate: string
-  eligibilityDate: string
-  expiryDate: string
-  daysRemaining: number
-  licenceState: LicenceState
-  balanceDue: number
-  booking?: TestBooking
-  outcome?: RtoOutcome
-}
+type RtoRecord = { learner: LearnerRecord; case: RtoCase; car?: Vehicle; booking?: Booking; instructor?: Instructor }
 
-const stages: RtoStage[] = ['DOCUMENTS_PENDING', 'WAITING', 'ELIGIBLE', 'TEST_BOOKED', 'PASSED', 'FAILED']
 const stageLabels: Record<RtoStage, string> = {
   DOCUMENTS_PENDING: 'Documents pending',
   WAITING: 'Waiting',
@@ -42,186 +28,112 @@ const stageLabels: Record<RtoStage, string> = {
   TEST_BOOKED: 'Test booked',
   PASSED: 'Passed',
   FAILED: 'Failed',
+  EXPIRED: 'LL expired',
 }
-const issueAgeDays = [5, 15, 45, 165, 178, 170, 10, 20, 160, 170, 200, 220]
+const stages = Object.keys(stageLabels) as RtoStage[]
+const licenceLabels = { waiting: 'Waiting', eligible: 'Eligible', expiring_soon: 'Expiring soon', expired: 'Expired' }
+const licenceOf = (item: RtoCase) => item.licence ? licenceLabels[item.licence] : 'No LL dates'
+const chipOf = (item: RtoCase) => (item.licence ?? 'waiting').replace('_', '-')
+const dateOf = (value: string | null) => value ? prettyDate(value) : 'Not recorded'
 
-function pad(value: number) {
-  return String(value).padStart(2, '0')
-}
-
-function parseDate(value: string) {
-  const [year, month, day] = value.split('-').map(Number)
-  return new Date(year, month - 1, day, 12)
-}
-
-function formatDate(value: Date) {
-  return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`
-}
-
-function shiftDate(value: string, days: number) {
-  const date = parseDate(value)
-  date.setDate(date.getDate() + days)
-  return formatDate(date)
-}
-
-function addMonths(value: string, months: number) {
-  const date = parseDate(value)
-  date.setMonth(date.getMonth() + months)
-  return formatDate(date)
-}
-
-function daysBetween(later: string, earlier: string) {
-  return Math.round((parseDate(later).getTime() - parseDate(earlier).getTime()) / 86_400_000)
-}
-
-function prettyDate(value: string) {
-  return parseDate(value).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
-}
-
-function getLicenceState(today: string, eligibilityDate: string, expiryDate: string, daysRemaining: number): LicenceState {
-  if (today < eligibilityDate) return 'Waiting'
-  if (today > expiryDate) return 'Expired'
-  if (daysRemaining <= 30) return 'Expiring soon'
-  return 'Eligible'
-}
-
-function getBookReason(record: RtoRecord, today: string) {
-  if (record.licenceState === 'Waiting') return `Eligible from ${prettyDate(record.eligibilityDate)}.`
-  if (record.licenceState === 'Expired') return `Learner licence expired on ${prettyDate(record.expiryDate)}.`
-  if (record.stage === 'TEST_BOOKED') return 'A test is already booked.'
-  if (record.stage === 'PASSED') return 'This learner has already passed the RTO test.'
-  if (record.stage === 'DOCUMENTS_PENDING') return 'Complete pending documents before booking.'
-  if (today > record.expiryDate) return `Learner licence expired on ${prettyDate(record.expiryDate)}.`
+/** Empty when a test can be booked now. The server has the final say. */
+function bookingBlocker({ case: item }: RtoRecord) {
+  if (item.status === 'TEST_BOOKED') return 'A test is already booked.'
+  if (item.status === 'PASSED') return 'This learner has already passed the RTO test.'
+  if (!item.ll_issue_date) return 'Record the learner licence dates first.'
+  if (item.licence === 'waiting') return `Locked until ${dateOf(item.ll_eligibility_date)}: 30 days after the licence issue date.`
+  if (item.licence === 'expired') return `Learner licence expired on ${dateOf(item.ll_expiry_date)}.`
+  if (!item.assigned_practice_vehicle_id) return 'Choose the practice car first.'
   return ''
 }
 
+// shortcut: one request per enrolled learner, add a "list all cases" endpoint when there are hundreds
+async function loadPipeline() {
+  const today = schoolDate()
+  const [learners, vehicles, instructors, bookings] = await Promise.all([
+    api.getLearnerRecords(), api.getVehicles(), api.getInstructors(), api.getBookings(addDays(today, -3), addDays(today, 27)),
+  ])
+  const enrolled = learners.filter((learner) => learner.enrollment)
+  const records = (await Promise.all(enrolled.map(async (learner) => (await api.getRtoCases(learner.id)).map((item): RtoRecord => {
+    const booking = bookings.find((entry) => entry.id === item.rto_duty_reservation_id)
+    return {
+      learner, case: item, booking,
+      car: vehicles.find((vehicle) => vehicle.id === item.assigned_practice_vehicle_id),
+      instructor: instructors.find((entry) => entry.id === booking?.instructorId),
+    }
+  })))).flat()
+  const withoutCase = enrolled.filter((learner) =>
+    learner.enrollment?.status === 'ACTIVE' && !records.some((record) => record.case.enrollment_id === learner.enrollment?.id))
+  return { records, withoutCase, instructors, cars: vehicles.filter((vehicle) => vehicle.type === 'CAR'), vehicles }
+}
+
 function RtoPipelinePage() {
-  const audit = useAudit()
-  const { data, isPending, isError, error, refetch } = useQuery({
-    queryKey: ['officer-rto-pipeline'],
-    queryFn: async () => {
-      const [today, licenceDates, payments, vehicles, instructors] = await Promise.all([
-        api.getToday(),
-        api.getLearnerLicenceDates(),
-        api.getPayments(),
-        api.getVehicles(),
-        api.getInstructors(),
-      ])
-      return { today, licenceDates, payments, vehicles, instructors }
-    },
-  })
-  const [stageOverrides, setStageOverrides] = useState<Partial<Record<string, RtoStage>>>({})
-  const [bookings, setBookings] = useState<Record<string, TestBooking>>({})
-  const [outcomes, setOutcomes] = useState<Record<string, RtoOutcome>>({})
-  const [boardMode, setBoardMode] = useState<'board' | 'table'>('board')
-  const [bookingLearnerId, setBookingLearnerId] = useState<string | null>(null)
-  const [resultLearnerId, setResultLearnerId] = useState<string | null>(null)
-  const [draggedLearnerId, setDraggedLearnerId] = useState<string | null>(null)
+  const { data, isPending, error, refetch } = useQuery({ queryKey: ['officer-rto-pipeline'], queryFn: loadPipeline })
+  const [boardMode, setBoardMode] = useState<'board' | 'table'>('table')
+  const [dialog, setDialog] = useState<{ kind: 'setup' | 'book' | 'result'; caseId: string } | null>(null)
+  const [newLearnerId, setNewLearnerId] = useState('')
   const [notice, setNotice] = useState('')
+  const save = useMutation({
+    mutationFn: ({ send }: { send: () => Promise<unknown>; message: string }) => send(),
+    onSuccess: (_, { message }) => { setNotice(message); setDialog(null); setNewLearnerId('') },
+  })
 
-  const records = useMemo(() => {
-    if (!data) return []
-    return data.licenceDates.map((licence, index) => {
-      const issueDate = shiftDate(data.today, -(issueAgeDays[index % issueAgeDays.length]))
-      const eligibilityDate = shiftDate(issueDate, 30)
-      const expiryDate = addMonths(issueDate, 6)
-      const daysRemaining = daysBetween(expiryDate, data.today)
-      const stage = stageOverrides[licence.learnerId] ?? stages[index % stages.length]
-      const balanceDue = data.payments
-        .filter((payment) => payment.learnerId === licence.learnerId && payment.status !== 'PAID')
-        .reduce((sum, payment) => sum + payment.amount, 0)
-      return {
-        ...licence,
-        stage,
-        issueDate,
-        eligibilityDate,
-        expiryDate,
-        daysRemaining,
-        licenceState: getLicenceState(data.today, eligibilityDate, expiryDate, daysRemaining),
-        balanceDue,
-        booking: bookings[licence.learnerId],
-        outcome: outcomes[licence.learnerId],
-      }
-    })
-  }, [data, stageOverrides, bookings, outcomes])
-
-  const expiringCount = records.filter((record) => record.daysRemaining >= 0 && record.daysRemaining <= 30).length
-  const bookingRecord = records.find((record) => record.learnerId === bookingLearnerId)
-  const resultRecord = records.find((record) => record.learnerId === resultLearnerId)
-  const cars = data?.vehicles.filter((vehicle) => vehicle.type === 'CAR' && vehicle.status !== 'MAINTENANCE') ?? []
-
-  function canBook(record: RtoRecord) {
-    return Boolean(data && record.licenceState !== 'Waiting'
-      && record.licenceState !== 'Expired'
-      && record.stage !== 'DOCUMENTS_PENDING'
-      && record.stage !== 'TEST_BOOKED'
-      && record.stage !== 'PASSED')
-  }
-
-  function updateStage(learnerId: string, stage: RtoStage) {
-    setStageOverrides((current) => ({ ...current, [learnerId]: stage }))
-  }
-
-  function bookTest(learnerId: string) {
-    const record = records.find((item) => item.learnerId === learnerId)
-    if (record && canBook(record)) setBookingLearnerId(learnerId)
-  }
-
-  function moveCard(learnerId: string, stage: RtoStage) {
-    if (draggedLearnerId && draggedLearnerId !== learnerId) updateStage(draggedLearnerId, stage)
-    setDraggedLearnerId(null)
-  }
-
-  function recordOutcome(learnerId: string, result: 'PASSED' | 'FAILED', extraLessons: number) {
-    const learner = records.find((record) => record.learnerId === learnerId)
-    setOutcomes((current) => ({ ...current, [learnerId]: { result, extraLessons } }))
-    updateStage(learnerId, result)
-    audit({
-      action: 'RTO test result recorded',
-      entityType: 'learner',
-      entityId: learnerId,
-      entityLabel: learner?.learnerName ?? `Learner ${learnerId}`,
-      before: learner?.outcome ? { result: learner.outcome.result, extraLessons: learner.outcome.extraLessons } : null,
-      after: { result, extraLessons: result === 'FAILED' ? extraLessons : 0 },
-      reason: result === 'PASSED' ? 'RTO pass result recorded.' : `RTO fail result recorded; ${extraLessons} extra lessons recommended.`,
-    })
-    setNotice(result === 'PASSED'
-      ? `${learner?.learnerName} passed. A review request and next-course offer are ready.`
-      : `${learner?.learnerName} needs ${extraLessons} extra lessons before rebooking.`)
-    setResultLearnerId(null)
-  }
-
-  const pageState = (isPending || isError || !data) && <PageQueryState
+  if (!data) return <PageQueryState
     className="officer-rto-page"
-    error={isError || !data ? error ?? new Error('The RTO pipeline is unavailable.') : undefined}
+    error={error}
     errorTitle="Could not load the RTO pipeline"
     isPending={isPending}
     loadingLabel="Loading learner licence pipeline"
     onRetry={() => { void refetch() }}
   />
-  if (pageState) return pageState
-  if (!data) return <PageQueryState className="officer-rto-page" error={error ?? new Error('The RTO pipeline is unavailable.')} errorTitle="Could not load the RTO pipeline" isPending={false} loadingLabel="Loading learner licence pipeline" onRetry={() => { void refetch() }} />
-  if (!records.length) return <main className="officer-rto-page"><EmptyState description="There are no learners in the learner-licence pipeline." title="No RTO records" /></main>
+
+  const { records, withoutCase } = data
+  const expiringCount = records.filter(({ case: item }) => item.licence === 'expiring_soon').length
+  const active = records.find((record) => record.case.id === dialog?.caseId)
+  const newLearner = withoutCase.find((learner) => learner.id === newLearnerId)
+
+  function open(kind: 'setup' | 'book' | 'result', record: RtoRecord) {
+    save.reset()
+    setDialog({ kind, caseId: record.case.id })
+  }
+  const dialogProps = { error: save.error, isPending: save.isPending, onClose: () => setDialog(null) }
 
   return (
     <main className="officer-rto-page">
-      <header className="rto-page-heading">
-        <div>
-          <p className="rto-eyebrow">OFFICER WORKSPACE / RTO</p>
-          <h1>RTO Pipeline</h1>
-          <p>Track learner-licence windows, test readiness, and outcomes.</p>
-        </div>
+      <PageHeader
+        description="Track learner licence windows, test readiness, and outcomes."
+        eyebrow="Officer workspace"
+        title="RTO"
+      />
+      <div className="rto-filter-bar">
+        <span>{records.length} learner licence records</span>
         <div className="rto-view-toggle" role="group" aria-label="Pipeline display">
           <button type="button" className={boardMode === 'board' ? 'is-active' : ''} aria-pressed={boardMode === 'board'} onClick={() => setBoardMode('board')}><Route size={15} /> Board</button>
           <button type="button" className={boardMode === 'table' ? 'is-active' : ''} aria-pressed={boardMode === 'table'} onClick={() => setBoardMode('table')}><List size={15} /> Table</button>
         </div>
-      </header>
+      </div>
 
       <section className="rto-alert-strip" aria-label="Learner licence expiry alerts">
         <span className="rto-alert-icon"><AlertTriangle size={17} /></span>
-        <div><strong>{expiringCount} LLs expiring within 30 days</strong><p>Review upcoming learner-licence deadlines and book eligible tests in time.</p></div>
-        <span className="rto-alert-period">NEXT 30 DAYS</span>
+        <div><strong>{expiringCount} LLs expiring soon</strong><p>Review upcoming learner-licence deadlines and book eligible tests in time.</p></div>
       </section>
+
+      {withoutCase.length > 0 && <Can action="rto.date.edit">
+        <form className="rto-form-grid" onSubmit={(event) => {
+          event.preventDefault()
+          const enrollmentId = newLearner?.enrollment?.id
+          if (newLearner && enrollmentId) save.mutate({ message: `RTO case opened for ${newLearner.name}.`, send: () => api.createRtoCase(newLearner.id, enrollmentId) })
+        }}>
+          <label className="rto-form-field">Learner without an RTO case
+            <select required value={newLearnerId} onChange={(event) => setNewLearnerId(event.target.value)}>
+              <option value="">Choose a learner</option>
+              {withoutCase.map((learner) => <option key={learner.id} value={learner.id}>{learner.name} · {learner.course?.name ?? 'Course'}</option>)}
+            </select>
+          </label>
+          <footer className="rto-dialog-actions"><button type="submit" className="rto-primary-button" disabled={!newLearner || save.isPending}><Plus size={15} /> Open RTO case</button></footer>
+        </form>
+      </Can>}
+      {save.error && !dialog && <p className="rto-form-error" role="alert">{save.error.message}</p>}
 
       {notice && (
         <div className="rto-success-notice" role="status">
@@ -230,295 +142,223 @@ function RtoPipelinePage() {
         </div>
       )}
 
-      <nav className="rto-stepper" aria-label="RTO pipeline steps">
-        {stages.map((stage, index) => (
-          <div className="rto-stepper-item" key={stage}>
-            <span>{String(index + 1).padStart(2, '0')}</span><strong>{stageLabels[stage]}</strong>
-            {index < stages.length - 1 && <i />}
-          </div>
-        ))}
-      </nav>
-
       {boardMode === 'board' ? (
-        <div className="rto-board" aria-label="RTO kanban board">
+        <div className="rto-board" aria-label="RTO board">
           {stages.map((stage, index) => {
-            const stageRecords = records.filter((record) => record.stage === stage)
+            const stageRecords = records.filter((record) => record.case.status === stage)
             return (
-              <section
-                className={`rto-lane rto-lane--${stage.toLowerCase()}`}
-                key={stage}
-                aria-labelledby={`rto-lane-${stage}`}
-                onDragOver={(event) => event.preventDefault()}
-                onDrop={() => moveCard('', stage)}
-              >
+              <section className={`rto-lane rto-lane--${stage.toLowerCase()}`} key={stage} aria-labelledby={`rto-lane-${stage}`}>
                 <header className="rto-lane-header">
                   <span className="rto-lane-step">{String(index + 1).padStart(2, '0')}</span>
                   <h2 id={`rto-lane-${stage}`}>{stageLabels[stage]}</h2>
                   <span className="rto-lane-count">{stageRecords.length}</span>
                 </header>
                 <div className="rto-lane-cards">
-                  {stageRecords.map((record) => {
-                    const reason = getBookReason(record, data.today)
-                    return (
-                      <RtoLearnerCard
-                        key={record.learnerId}
-                        record={record}
-                        bookingReason={reason}
-                        canBook={canBook(record)}
-                        vehicles={data.vehicles}
-                        instructors={data.instructors}
-                        onBook={() => bookTest(record.learnerId)}
-                        onRecordResult={() => setResultLearnerId(record.learnerId)}
-                        onRebook={() => bookTest(record.learnerId)}
-                        onDragStart={() => setDraggedLearnerId(record.learnerId)}
-                      />
-                    )
-                  })}
-                  {!stageRecords.length && <div className="rto-lane-empty">Drop learners here</div>}
+                  {stageRecords.map((record) => <RtoLearnerCard key={record.case.id} onOpen={(kind) => open(kind, record)} record={record} />)}
+                  {!stageRecords.length && <div className="rto-lane-empty">No learners here</div>}
                 </div>
               </section>
             )
           })}
         </div>
-      ) : (
-        <RtoTable
-          records={records}
-          today={data.today}
-          vehicles={data.vehicles}
-          instructors={data.instructors}
-          onBook={bookTest}
-          onRecordResult={setResultLearnerId}
-        />
-      )}
+      ) : <RtoTable onOpen={open} records={records} />}
 
-      {bookingRecord && (
-        <TestBookingDialog
-          record={bookingRecord}
-          today={data.today}
-          cars={cars}
-          instructors={data.instructors}
-          onClose={() => setBookingLearnerId(null)}
-          onSave={(booking) => {
-            setBookings((current) => ({ ...current, [bookingRecord.learnerId]: booking }))
-            updateStage(bookingRecord.learnerId, 'TEST_BOOKED')
-            audit({
-              action: 'RTO test booked',
-              entityType: 'learner',
-              entityId: bookingRecord.learnerId,
-              entityLabel: bookingRecord.learnerName,
-              before: { stage: bookingRecord.stage },
-              after: { stage: 'TEST_BOOKED', date: booking.date, vehicleId: booking.vehicleId, instructorId: booking.instructorId },
-              reason: 'RTO test booking saved by officer.',
-            })
-            setNotice(`RTO test booked for ${bookingRecord.learnerName} on ${prettyDate(booking.date)}.`)
-            setBookingLearnerId(null)
-          }}
-        />
+      {active && dialog?.kind === 'setup' && (
+        <SetupDialog {...dialogProps} cars={data.cars} record={active} onSave={(issueDate, expiryDate, carId) => save.mutate({
+          message: `Licence and car saved for ${active.learner.name}.`,
+          send: async () => {
+            const item = active.case
+            if (issueDate !== item.ll_issue_date || (expiryDate && expiryDate !== item.ll_expiry_date)) await api.setLicence(active.learner.id, item.id, issueDate, expiryDate || null)
+            if (carId && carId !== item.assigned_practice_vehicle_id) await api.setPracticeCar(active.learner.id, item.id, carId)
+          },
+        })} />
       )}
-
-      {resultRecord && (
-        <PostTestDialog
-          record={resultRecord}
-          onClose={() => setResultLearnerId(null)}
-          onSave={(result, extraLessons) => recordOutcome(resultRecord.learnerId, result, extraLessons)}
-        />
+      {active && dialog?.kind === 'book' && (
+        <TestBookingDialog {...dialogProps} instructors={data.instructors} record={active} onSave={(instructorId, startAt, minutes) => save.mutate({
+          message: `RTO test booked for ${active.learner.name} on ${prettyDateTime(startAt)}.`,
+          send: () => api.bookRtoDuty(active.learner.id, { enrollment_id: active.case.enrollment_id, instructor_id: instructorId, start_at: startAt, duration_min: minutes }),
+        })} />
+      )}
+      {active && dialog?.kind === 'result' && (
+        <PostTestDialog {...dialogProps} record={active} onSave={(passed) => save.mutate({
+          message: passed ? `${active.learner.name} passed the RTO test.` : `${active.learner.name} did not pass. A new test can be booked.`,
+          send: () => api.setRtoResult(active.learner.id, active.case.id, passed),
+        })} />
       )}
     </main>
   )
 }
 
-function RtoLearnerCard({
-  record,
-  bookingReason,
-  canBook,
-  vehicles,
-  instructors,
-  onBook,
-  onRecordResult,
-  onRebook,
-  onDragStart,
-}: {
-  record: RtoRecord
-  bookingReason: string
-  canBook: boolean
-  vehicles: MockVehicle[]
-  instructors: MockInstructor[]
-  onBook: () => void
-  onRecordResult: () => void
-  onRebook: () => void
-  onDragStart: () => void
-}) {
-  const progress = Math.max(0, Math.min(1, record.daysRemaining / 180))
-  const car = record.booking ? vehicles.find((vehicle) => vehicle.id === record.booking?.vehicleId) : undefined
-  const instructor = record.booking ? instructors.find((item) => item.id === record.booking?.instructorId) : undefined
-  const buttonTitle = canBook ? '' : bookingReason
+const bookingText = ({ case: item, booking, car, instructor }: RtoRecord) => {
+  if (item.status !== 'TEST_BOOKED') return ''
+  // The timetable is read 27 days ahead, so a later test has no details here.
+  return booking ? `${prettyDateTime(booking.startAt)} · ${car?.name ?? ''} · ${instructor?.name ?? ''}` : 'Booked, see the calendar for the time'
+}
 
+const inputLabels: Record<string, string> = { mock_tests: 'Mock tests', simulator: 'Simulator', attendance: 'Attendance', skills: 'Skills' }
+
+function ReadinessScore({ enrollmentId }: { enrollmentId: string }) {
+  const { data, error, isPending, mutate } = useMutation({ mutationFn: () => api.scoreReadiness(enrollmentId) })
+  return <>
+    <button type="button" className="rto-result-button" disabled={isPending} onClick={() => mutate()}>{data ? 'Update readiness' : 'Readiness score'}</button>
+    {error && <span className="rto-disabled-reason" role="alert">{error.message}</span>}
+    {data && <span className="rto-disabled-reason" role="status">
+      <strong>{data.score === null ? 'No score yet' : `Readiness ${Number(data.score)} / 100`}</strong>
+      {data.score === null
+        ? ` · missing: ${data.missing_inputs.map((name) => inputLabels[name] ?? name).join(', ')}`
+        : ` · ${Object.entries(data.inputs).map(([name, input]) => `${inputLabels[name] ?? name} ${input.value}%`).join(' · ')}`}
+      {data.flag === 'BELOW_THRESHOLD' && ' · below 75 and the test is near'} · Advisory only
+    </span>}
+  </>
+}
+
+function RtoActions({ record, onOpen }: { record: RtoRecord; onOpen: (kind: 'setup' | 'book' | 'result') => void }) {
+  const { status } = record.case
+  const blocker = bookingBlocker(record)
+  return <>
+    {status === 'TEST_BOOKED'
+      ? <Can action="rto.result.edit"><button type="button" className="rto-result-button" onClick={() => onOpen('result')}>Record result</button></Can>
+      : status !== 'PASSED' && <Can action="rto.date.edit">
+        <button type="button" className="rto-result-button" onClick={() => onOpen('setup')}>LL dates and car</button>
+        <button type="button" className="rto-book-button" disabled={Boolean(blocker)} title={blocker} onClick={() => onOpen('book')}>{status === 'FAILED' ? 'Rebook test' : 'Book test'}</button>
+        {blocker && <span className="rto-disabled-reason">{blocker}</span>}
+      </Can>}
+    {status !== 'PASSED' && <ReadinessScore enrollmentId={record.case.enrollment_id} />}
+  </>
+}
+
+function RtoLearnerCard({ record, onOpen }: { record: RtoRecord; onOpen: (kind: 'setup' | 'book' | 'result') => void }) {
+  const { learner, case: item } = record
+  const days = item.days_until_expiry
+  const progress = Math.max(0, Math.min(1, (days ?? 0) / 180))
   return (
-    <article
-      className="rto-learner-card"
-      draggable
-      onDragStart={onDragStart}
-      aria-label={`${record.learnerName}, ${stageLabels[record.stage]}`}
-    >
+    <article className="rto-learner-card" aria-label={`${learner.name}, ${stageLabels[item.status]}`}>
       <div className="rto-card-topline">
-        <span className="rto-card-area">{record.area}</span>
-        <span className={`rto-state-chip rto-state-chip--${record.licenceState.toLowerCase().replace(/\s/g, '-')}`}>{record.licenceState}</span>
+        <span className="rto-card-area">{learner.area}</span>
+        <span className={`rto-state-chip rto-state-chip--${chipOf(item)}`}>{licenceOf(item)}</span>
       </div>
       <div className="rto-card-identity">
-        <div>
-          <h3>{record.learnerName}</h3>
-          <span>{record.learnerId.toUpperCase()}</span>
-        </div>
-        <div className={`rto-countdown-ring rto-countdown-ring--${record.licenceState.toLowerCase().replace(/\s/g, '-')}`} style={{ background: `conic-gradient(currentColor ${progress * 360}deg, #e8ede9 0deg)` }} aria-label={`${record.daysRemaining} days remaining`}>
-          <span>{record.daysRemaining}</span>
-          <small>days</small>
-        </div>
+        <div><h3>{learner.name}</h3><span>{learner.course?.name}</span></div>
+        {days !== null && <div className={`rto-countdown-ring rto-countdown-ring--${chipOf(item)}`} style={{ background: `conic-gradient(currentColor ${progress * 360}deg, #e8ede9 0deg)` }} aria-label={`${days} days until the licence expires`}>
+          <span>{days}</span><small>days</small>
+        </div>}
       </div>
       <div className="rto-date-list">
-        <div><span>LL issued</span><strong>{prettyDate(record.issueDate)}</strong></div>
-        <div><span>Eligible from</span><strong>{prettyDate(record.eligibilityDate)}</strong></div>
-        <div><span>LL expires</span><strong>{prettyDate(record.expiryDate)}</strong></div>
+        <div><span>LL issued</span><strong>{dateOf(item.ll_issue_date)}</strong></div>
+        <div><span>Eligible from</span><strong>{dateOf(item.ll_eligibility_date)}</strong></div>
+        <div><span>LL expires</span><strong>{dateOf(item.ll_expiry_date)}</strong></div>
+        <div><span>Practice car</span><strong>{record.car?.name ?? 'Not chosen'}</strong></div>
       </div>
-      <p className={`rto-days-remaining ${record.licenceState === 'Expired' ? 'is-expired' : ''}`}>
-        {record.daysRemaining >= 0 ? `${record.daysRemaining} days remaining` : `Expired ${Math.abs(record.daysRemaining)} days ago`}
-      </p>
-      {record.booking && (
-        <div className="rto-booking-summary">
-          <CalendarDays size={13} /><span>{prettyDate(record.booking.date)}</span>
-          <small>{car?.registration} · {instructor?.name}</small>
-        </div>
-      )}
-      {record.outcome?.result === 'FAILED' && (
-        <div className="rto-fail-summary"><AlertTriangle size={13} />{record.outcome.extraLessons} extra lessons recommended</div>
-      )}
-      {record.outcome?.result === 'PASSED' && (
-        <div className="rto-pass-summary"><CircleCheck size={13} />Review request + next-course offer ready</div>
-      )}
-      <footer className="rto-card-actions">
-        <Can action="rto.date.edit"><button type="button" className="rto-book-button" disabled={!canBook} title={buttonTitle} onClick={record.stage === 'FAILED' ? onRebook : onBook}>
-          {record.stage === 'FAILED' ? 'Rebook test' : 'Book test'}
-        </button></Can>
-        {record.stage === 'TEST_BOOKED' && <Can action="rto.result.edit"><button type="button" className="rto-result-button" onClick={onRecordResult}>Record result</button></Can>}
-        {!canBook && <span className="rto-disabled-reason" title={buttonTitle}>{buttonTitle}</span>}
-      </footer>
+      {item.status === 'TEST_BOOKED' && <div className="rto-booking-summary"><CalendarDays size={13} /><span>{bookingText(record)}</span></div>}
+      <footer className="rto-card-actions"><RtoActions onOpen={onOpen} record={record} /></footer>
     </article>
   )
 }
 
-function RtoTable({
-  records,
-  today,
-  vehicles,
-  instructors,
-  onBook,
-  onRecordResult,
-}: {
-  records: RtoRecord[]
-  today: string
-  vehicles: MockVehicle[]
-  instructors: MockInstructor[]
-  onBook: (learnerId: string) => void
-  onRecordResult: (learnerId: string) => void
-}) {
+function RtoTable({ records, onOpen }: { records: RtoRecord[]; onOpen: (kind: 'setup' | 'book' | 'result', record: RtoRecord) => void }) {
   return (
     <div className="rto-table-scroll">
       <table className="rto-table">
         <thead><tr>
-          <th>Learner</th><th>Pipeline step</th><th>LL issued</th><th>Eligible from</th><th>Expiry</th><th>Days remaining</th><th>LL state</th><th>Test / result</th>
+          <th>Learner</th><th>Pipeline step</th><th>LL issue</th><th>Eligible from</th><th>Expires</th><th>Days left</th><th>State</th><th>Test / result</th>
         </tr></thead>
         <tbody>
           {records.map((record) => {
-            const canBook = record.licenceState !== 'Waiting' && record.licenceState !== 'Expired'
-              && record.stage !== 'DOCUMENTS_PENDING' && record.stage !== 'TEST_BOOKED' && record.stage !== 'PASSED'
-            const reason = getBookReason(record, today)
-            const vehicle = vehicles.find((item) => item.id === record.booking?.vehicleId)
-            const instructor = instructors.find((item) => item.id === record.booking?.instructorId)
+            const { learner, case: item } = record
             return (
-              <tr key={record.learnerId}>
-                <td><strong>{record.learnerName}</strong><small>{record.area}</small></td>
-                <td><span className={`rto-stage-chip rto-stage-chip--${record.stage.toLowerCase()}`}>{stageLabels[record.stage]}</span></td>
-                <td>{prettyDate(record.issueDate)}</td>
-                <td>{prettyDate(record.eligibilityDate)}</td>
-                <td>{prettyDate(record.expiryDate)}</td>
-                <td className={record.daysRemaining < 0 ? 'is-expired' : ''}>{record.daysRemaining}</td>
-                <td><span className={`rto-state-chip rto-state-chip--${record.licenceState.toLowerCase().replace(/\s/g, '-')}`}>{record.licenceState}</span></td>
+              <tr key={item.id}>
                 <td>
-                  {record.stage === 'TEST_BOOKED'
-                    ? <Can action="rto.result.edit"><button type="button" className="rto-table-action" onClick={() => onRecordResult(record.learnerId)}>Record result</button></Can>
-                    : record.stage === 'PASSED'
-                      ? <span className="rto-table-result">Passed</span>
-                      : <Can action="rto.date.edit"><button type="button" className="rto-table-action" disabled={!canBook} title={reason} onClick={() => onBook(record.learnerId)}>{record.stage === 'FAILED' ? 'Rebook test' : 'Book test'}</button></Can>}
-                  {record.booking && <small className="rto-table-booking">{vehicle?.registration} · {instructor?.name}</small>}
+                  <strong>{learner.name}</strong><small>{learner.area}</small>
+                  {item.days_until_expiry !== null && <span aria-label="Learner licence validity elapsed" className="rto-window-track" role="img"><span style={{ width: `${Math.max(0, Math.min(1, (180 - item.days_until_expiry) / 180)) * 100}%` }} /></span>}
                 </td>
+                <td><span className={`rto-stage-chip rto-stage-chip--${item.status.toLowerCase()}`}>{stageLabels[item.status]}</span></td>
+                <td>{dateOf(item.ll_issue_date)}</td>
+                <td>{dateOf(item.ll_eligibility_date)}</td>
+                <td>{dateOf(item.ll_expiry_date)}</td>
+                <td className={(item.days_until_expiry ?? 0) < 0 ? 'is-expired' : ''}>{item.days_until_expiry ?? '—'}</td>
+                <td><span className={`rto-state-label rto-state-label--${chipOf(item)}`}><i />{licenceOf(item)}</span></td>
+                <td><RtoActions onOpen={(kind) => onOpen(kind, record)} record={record} />{bookingText(record) && <small className="rto-table-booking">{bookingText(record)}</small>}</td>
               </tr>
             )
           })}
+          {!records.length && <tr><td colSpan={8}>No RTO cases yet. Open one above.</td></tr>}
         </tbody>
       </table>
     </div>
   )
 }
 
-function TestBookingDialog({
-  record,
-  today,
-  cars,
-  instructors,
-  onClose,
-  onSave,
-}: {
-  record: RtoRecord
-  today: string
-  cars: MockVehicle[]
-  instructors: MockInstructor[]
-  onClose: () => void
-  onSave: (booking: TestBooking) => void
-}) {
-  const minDate = today > record.eligibilityDate ? today : record.eligibilityDate
+type DialogProps = { record: RtoRecord; error: Error | null; isPending: boolean; onClose: () => void }
+
+function SetupDialog({ record, cars, error, isPending, onClose, onSave }: DialogProps & { cars: Vehicle[]; onSave: (issueDate: string, expiryDate: string, carId: string) => void }) {
+  const [issueDate, setIssueDate] = useState(record.case.ll_issue_date ?? '')
+  const [expiryDate, setExpiryDate] = useState(record.case.ll_expiry_date ?? '')
+  const [carId, setCarId] = useState(record.case.assigned_practice_vehicle_id ?? '')
+  return (
+    <section className="rto-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
+      <form className="rto-dialog" role="dialog" aria-modal="true" aria-labelledby="rto-setup-title" onSubmit={(event) => { event.preventDefault(); onSave(issueDate, expiryDate, carId) }}>
+        <header className="rto-dialog-header">
+          <div><p className="rto-eyebrow">Test preparation</p><h2 id="rto-setup-title">Learner licence and car</h2><p>{record.learner.name}</p></div>
+          <button type="button" aria-label="Close" onClick={onClose}><X size={18} /></button>
+        </header>
+        <div className="rto-form-grid">
+          <label className="rto-form-field">LL issue date<input type="date" max={schoolDate()} required value={issueDate} onChange={(event) => setIssueDate(event.target.value)} /></label>
+          <label className="rto-form-field">LL expiry (blank: 6 months)<input type="date" min={issueDate} value={expiryDate} onChange={(event) => setExpiryDate(event.target.value)} /></label>
+        </div>
+        <label className="rto-form-field">Practice car, also used for the test
+          <select value={carId} onChange={(event) => setCarId(event.target.value)}>
+            <option value="">Not chosen yet</option>
+            {cars.map((car) => <option key={car.id} value={car.id}>{car.name} · {car.model}</option>)}
+          </select>
+        </label>
+        {error && <p className="rto-form-error" role="alert">{error.message}</p>}
+        <footer className="rto-dialog-actions">
+          <button type="button" className="rto-secondary-button" onClick={onClose}>Cancel</button>
+          <button type="submit" className="rto-primary-button" disabled={isPending}><Check size={15} /> Save</button>
+        </footer>
+      </form>
+    </section>
+  )
+}
+
+function TestBookingDialog({ record, instructors, error, isPending, onClose, onSave }: DialogProps & { instructors: Instructor[]; onSave: (instructorId: string, startAt: string, minutes: number) => void }) {
+  const today = schoolDate()
+  const eligible = record.case.ll_eligibility_date ?? today
+  const minDate = today > eligible ? today : eligible
   const [date, setDate] = useState(minDate)
-  const [vehicleId, setVehicleId] = useState(cars.find((car) => car.status === 'AVAILABLE')?.id ?? cars[0]?.id ?? '')
-  const [instructorId, setInstructorId] = useState(instructors.find((item) => item.status === 'AVAILABLE')?.id ?? instructors[0]?.id ?? '')
-  const [errorMessage, setErrorMessage] = useState('')
+  const [time, setTime] = useState('11:00')
+  const [minutes, setMinutes] = useState(90)
+  const [instructorId, setInstructorId] = useState('')
+  const balance = Number(record.learner.billing?.due ?? 0)
 
   return (
-    <section className="rto-modal-backdrop" role="presentation" onMouseDown={(event) => {
-      if (event.target === event.currentTarget) onClose()
-    }}>
-      <form className="rto-dialog" role="dialog" aria-modal="true" aria-labelledby="rto-booking-title" onSubmit={(event) => {
-        event.preventDefault()
-        if (date < minDate || date > record.expiryDate) {
-          setErrorMessage(`Choose a date between ${prettyDate(minDate)} and ${prettyDate(record.expiryDate)}.`)
-          return
-        }
-        onSave({ date, vehicleId, instructorId })
-      }}>
+    <section className="rto-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
+      <form className="rto-dialog" role="dialog" aria-modal="true" aria-labelledby="rto-booking-title" onSubmit={(event) => { event.preventDefault(); onSave(instructorId, toInstant(date, time), minutes) }}>
         <header className="rto-dialog-header">
-          <div><p className="rto-eyebrow">TEST APPOINTMENT</p><h2 id="rto-booking-title">Book RTO test</h2><p>{record.learnerName} · LL valid through {prettyDate(record.expiryDate)}</p></div>
+          <div><p className="rto-eyebrow">Test appointment</p><h2 id="rto-booking-title">Book RTO test</h2><p>{record.learner.name} · {record.car?.name} · LL valid through {dateOf(record.case.ll_expiry_date)}</p></div>
           <button type="button" aria-label="Close test booking" onClick={onClose}><X size={18} /></button>
         </header>
-        <label className="rto-form-field">Test date
-          <input type="date" min={minDate} max={record.expiryDate} value={date} required onChange={(event) => setDate(event.target.value)} />
-        </label>
         <div className="rto-form-grid">
-          <label className="rto-form-field">Test-day practice car
-            <select required value={vehicleId} onChange={(event) => setVehicleId(event.target.value)}>
-              {cars.map((car) => <option key={car.id} value={car.id}>{car.registration} · {car.model}</option>)}
-            </select>
+          <label className="rto-form-field">Test date<input type="date" min={minDate} max={record.case.ll_expiry_date ?? undefined} value={date} required onChange={(event) => setDate(event.target.value)} /></label>
+          <label className="rto-form-field">Start time<input type="time" value={time} required onChange={(event) => setTime(event.target.value)} /></label>
+          <label className="rto-form-field">Length
+            <select value={minutes} onChange={(event) => setMinutes(Number(event.target.value))}>{[60, 90, 120, 180].map((value) => <option key={value} value={value}>{value} minutes</option>)}</select>
           </label>
-          <label className="rto-form-field">Assigned instructor
+          <label className="rto-form-field">Instructor
             <select required value={instructorId} onChange={(event) => setInstructorId(event.target.value)}>
+              <option value="">Choose an instructor</option>
               {instructors.map((instructor) => <option key={instructor.id} value={instructor.id}>{instructor.name}</option>)}
             </select>
           </label>
         </div>
-        <div className={`rto-balance-notice ${record.balanceDue > 0 ? 'has-balance' : 'is-clear'}`}>
-          <span>{record.balanceDue > 0 ? <AlertTriangle size={16} /> : <CircleCheck size={16} />}</span>
-          <div><strong>{record.balanceDue > 0 ? `Balance due: ₹${record.balanceDue.toLocaleString('en-IN')}` : 'No outstanding balance'}</strong><small>{record.balanceDue > 0 ? 'Please settle the balance before the test date.' : 'Learner account is clear for test booking.'}</small></div>
+        <div className={`rto-balance-notice ${balance > 0 ? 'has-balance' : 'is-clear'}`}>
+          <span>{balance > 0 ? <AlertTriangle size={16} /> : <CircleCheck size={16} />}</span>
+          <div><strong>{balance > 0 ? `Balance due: ₹${balance.toLocaleString('en-IN')}` : 'No outstanding balance'}</strong><small>{balance > 0 ? 'Please settle the balance before the test date.' : 'Learner account is clear for test booking.'}</small></div>
         </div>
-        {errorMessage && <p className="rto-form-error" role="alert">{errorMessage}</p>}
+        {error && <p className="rto-form-error" role="alert">{error.message}</p>}
         <footer className="rto-dialog-actions">
           <button type="button" className="rto-secondary-button" onClick={onClose}>Cancel</button>
-          <button type="submit" className="rto-primary-button"><CalendarDays size={15} /> Confirm test</button>
+          <button type="submit" className="rto-primary-button" disabled={isPending}><CalendarDays size={15} /> Confirm test</button>
         </footer>
       </form>
     </section>
@@ -527,15 +367,18 @@ function TestBookingDialog({
 
 function PostTestDialog({
   record,
+  error,
+  isPending,
   onClose,
   onSave,
 }: {
   record: RtoRecord
+  error: Error | null
+  isPending: boolean
   onClose: () => void
-  onSave: (result: 'PASSED' | 'FAILED', extraLessons: number) => void
+  onSave: (passed: boolean) => void
 }) {
   const [result, setResult] = useState<'PASSED' | 'FAILED' | null>(null)
-  const [extraLessons, setExtraLessons] = useState(3)
 
   return (
     <section className="rto-modal-backdrop" role="presentation" onMouseDown={(event) => {
@@ -543,35 +386,26 @@ function PostTestDialog({
     }}>
       <section className="rto-dialog rto-result-dialog" role="dialog" aria-modal="true" aria-labelledby="rto-result-title">
         <header className="rto-dialog-header">
-          <div><p className="rto-eyebrow">POST-TEST FOLLOW-UP</p><h2 id="rto-result-title">Record test result</h2><p>{record.learnerName}</p></div>
+          <div><p className="rto-eyebrow">Post-test follow-up</p><h2 id="rto-result-title">Record test result</h2><p>{record.learner.name}</p></div>
           <button type="button" aria-label="Close result dialog" onClick={onClose}><X size={18} /></button>
         </header>
         <div className="rto-result-choices">
           <button type="button" className={`rto-result-choice rto-result-choice--pass ${result === 'PASSED' ? 'is-selected' : ''}`} onClick={() => setResult('PASSED')}>
-            <CircleCheck size={20} /><strong>Pass</strong><span>Prepare a review request and next-course offer.</span>
+            <CircleCheck size={20} /><strong>Pass</strong><span>The learner has their driving licence.</span>
           </button>
           <button type="button" className={`rto-result-choice rto-result-choice--fail ${result === 'FAILED' ? 'is-selected' : ''}`} onClick={() => setResult('FAILED')}>
-            <AlertTriangle size={20} /><strong>Fail</strong><span>Recommend extra practice and schedule a retest.</span>
+            <AlertTriangle size={20} /><strong>Fail</strong><span>The learner can practise and book the test again.</span>
           </button>
         </div>
-        {result === 'PASSED' && (
-          <div className="rto-outcome-detail rto-outcome-detail--pass">
-            <MessageSquare size={16} /><span>Review request ready to send. Offer a refresher or next-course package.</span>
-          </div>
-        )}
         {result === 'FAILED' && (
           <div className="rto-outcome-detail rto-outcome-detail--fail">
-            <label className="rto-form-field">Recommended extra lessons
-              <select value={extraLessons} onChange={(event) => setExtraLessons(Number(event.target.value))}>
-                {[1, 2, 3, 4, 5].map((count) => <option key={count} value={count}>{count} lessons</option>)}
-              </select>
-            </label>
-            <p>After the extra lessons, rebook a test while the LL is valid.</p>
+            <p>Book extra lessons from the learner’s record, then book a new test while the LL is valid.</p>
           </div>
         )}
+        {error && <p className="rto-form-error" role="alert">{error.message}</p>}
         <footer className="rto-dialog-actions">
           <button type="button" className="rto-secondary-button" onClick={onClose}>Cancel</button>
-          <button type="button" className="rto-primary-button" disabled={!result} onClick={() => result && onSave(result, extraLessons)}>
+          <button type="button" className="rto-primary-button" disabled={!result || isPending} onClick={() => onSave(result === 'PASSED')}>
             <Check size={15} /> Save result
           </button>
         </footer>

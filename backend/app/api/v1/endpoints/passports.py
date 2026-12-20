@@ -10,6 +10,7 @@ from app.models.identity import UserRole
 from app.schemas.differentiators import (
     PassportCreate,
     PassportCreated,
+    PassportLink,
     PassportSummary,
     SignOffIn,
 )
@@ -50,6 +51,21 @@ def create_passport(
     )
     db.commit()
     return PassportCreated(id=passport.id, token=token, expires_at=passport.expires_at)
+
+
+@router.get(
+    "/enrollments/{enrollment_id}/passports",
+    summary="Learner: links that still work, so they can be switched off",
+)
+def list_passports(
+    enrollment_id: UUID,
+    user: User = Depends(require_roles(UserRole.LEARNER)),
+    db: Session = Depends(get_db),
+) -> list[PassportLink]:
+    return [
+        PassportLink.model_validate(row)
+        for row in passports.active_passports(db, user, enrollment_id)
+    ]
 
 
 @router.post(

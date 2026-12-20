@@ -1,0 +1,1427 @@
+.role-shell--officer.role-shell--desktop {
+  grid-template-columns: 232px minmax(0, 1fr);
+}
+
+.role-shell--officer .role-topbar {
+  box-sizing: border-box;
+  height: 56px;
+  min-height: 56px;
+  padding-block: 8px;
+}
+
+.enquiry-page,
+.learners-page,
+.officer-calendar-page,
+.officer-rto-page,
+.officer-payments-page,
+.officer-fleet-page {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1440px;
+  min-width: 0;
+  margin-inline: auto;
+  padding: 24px;
+  color: #18181a;
+  background: #f3f2ee;
+  font-family: inherit;
+}
+
+.enquiry-page *,
+.learners-page *,
+.officer-calendar-page *,
+.officer-rto-page *,
+.officer-payments-page *,
+.officer-fleet-page * {
+  box-sizing: border-box;
+}
+
+.enquiry-page .w1-page-header,
+.learners-page .w1-page-header,
+.officer-calendar-page .w1-page-header,
+.officer-rto-page .w1-page-header,
+.officer-payments-page .w1-page-header,
+.officer-fleet-page .w1-page-header {
+  display: flex;
+  min-height: 64px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin: 0 0 24px;
+  padding: 0;
+}
+
+.enquiry-page .w1-page-header__copy,
+.learners-page .w1-page-header__copy,
+.officer-calendar-page .w1-page-header__copy,
+.officer-rto-page .w1-page-header__copy,
+.officer-payments-page .w1-page-header__copy,
+.officer-fleet-page .w1-page-header__copy {
+  min-width: 0;
+}
+
+.enquiry-page .w1-eyebrow,
+.learners-page .w1-eyebrow,
+.officer-calendar-page .w1-eyebrow,
+.officer-rto-page .w1-eyebrow,
+.officer-payments-page .w1-eyebrow,
+.officer-fleet-page .w1-eyebrow {
+  margin: 0 0 8px;
+  color: #55555a;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.enquiry-page .w1-page-header h1,
+.learners-page .w1-page-header h1,
+.officer-calendar-page .w1-page-header h1,
+.officer-rto-page .w1-page-header h1,
+.officer-payments-page .w1-page-header h1,
+.officer-fleet-page .w1-page-header h1 {
+  margin: 0;
+  color: #18181a;
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+.enquiry-page .w1-page-header__description,
+.learners-page .w1-page-header__description,
+.officer-calendar-page .w1-page-header__description,
+.officer-rto-page .w1-page-header__description,
+.officer-payments-page .w1-page-header__description,
+.officer-fleet-page .w1-page-header__description {
+  margin: 8px 0 0;
+  color: #55555a;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.enquiry-page .w1-page-header__actions,
+.learners-page .w1-page-header__actions,
+.officer-calendar-page .w1-page-header__actions,
+.officer-rto-page .w1-page-header__actions,
+.officer-payments-page .w1-page-header__actions,
+.officer-fleet-page .w1-page-header__actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.enquiry-page button,
+.learners-page button,
+.officer-calendar-page button,
+.officer-rto-page button,
+.officer-payments-page button,
+.officer-fleet-page button {
+  font-family: inherit;
+}
+
+.enquiry-page .enquiry-primary-button,
+.learners-page .learners-primary-button,
+.officer-calendar-page .calendar-primary-button,
+.officer-rto-page .rto-book-button,
+.officer-payments-page .payments-primary-button,
+.officer-fleet-page .fleet-primary-button {
+  min-height: 36px;
+  padding: 0 16px;
+  border: 1px solid #18181a;
+  border-radius: 8px;
+  color: #fff;
+  background: #18181a;
+  box-shadow: none;
+  font-size: 14px;
+  font-weight: 700;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.enquiry-page .enquiry-primary-button:hover,
+.learners-page .learners-primary-button:hover,
+.officer-calendar-page .calendar-primary-button:hover,
+.officer-rto-page .rto-book-button:hover:not(:disabled),
+.officer-payments-page .payments-primary-button:hover,
+.officer-fleet-page .fleet-primary-button:hover {
+  border-color: #55555a;
+  color: #fff;
+  background: #55555a;
+  transform: none;
+}
+
+.enquiry-page .enquiry-secondary-button,
+.learners-page .learners-secondary-button,
+.officer-calendar-page .calendar-secondary-button,
+.officer-payments-page .payments-secondary-button {
+  min-height: 36px;
+  padding: 0 16px;
+  border: 1px solid #e3e1da;
+  border-radius: 8px;
+  color: #18181a;
+  background: #fff;
+  box-shadow: none;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.enquiry-page .enquiry-toolbar,
+.learners-page .learners-filter-bar,
+.officer-calendar-page .calendar-toolbar,
+.officer-calendar-page .calendar-filter-bar,
+.officer-rto-page .rto-filter-bar,
+.officer-payments-page .payments-filter-bar,
+.officer-fleet-page .fleet-tabs {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 8px 12px;
+  border: 1px solid #e3e1da;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: none;
+}
+
+.enquiry-page input,
+.enquiry-page select,
+.enquiry-page textarea,
+.learners-page input,
+.learners-page select,
+.officer-calendar-page input,
+.officer-calendar-page select,
+.officer-rto-page input,
+.officer-rto-page select,
+.officer-payments-page input,
+.officer-payments-page select,
+.officer-payments-page textarea,
+.officer-fleet-page input,
+.officer-fleet-page select,
+.officer-fleet-page textarea {
+  min-height: 36px;
+  border: 1px solid #e3e1da;
+  border-radius: 8px;
+  color: #18181a;
+  background: #fff;
+  font: inherit;
+  font-size: 14px;
+}
+
+.enquiry-page input:focus,
+.enquiry-page select:focus,
+.enquiry-page textarea:focus,
+.learners-page input:focus,
+.learners-page select:focus,
+.officer-calendar-page input:focus,
+.officer-calendar-page select:focus,
+.officer-rto-page input:focus,
+.officer-rto-page select:focus,
+.officer-payments-page input:focus,
+.officer-payments-page select:focus,
+.officer-payments-page textarea:focus,
+.officer-fleet-page input:focus,
+.officer-fleet-page select:focus,
+.officer-fleet-page textarea:focus {
+  border-color: #55555a;
+  outline: 2px solid rgb(85 85 90 / 15%);
+  outline-offset: 1px;
+}
+
+.enquiry-page .enquiry-search,
+.learners-page .learners-search,
+.officer-payments-page .payments-search {
+  display: flex;
+  min-width: min(320px, 100%);
+  min-height: 36px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+  border: 1px solid #e3e1da;
+  border-radius: 8px;
+  color: #55555a;
+  background: #fff;
+}
+
+.enquiry-page .enquiry-search input,
+.learners-page .learners-search input,
+.officer-payments-page .payments-search input {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+}
+
+.enquiry-page .enquiry-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.enquiry-page .enquiry-filter-icon {
+  color: #55555a;
+  font-size: 13px;
+}
+
+.enquiry-page .enquiry-filters label {
+  position: relative;
+}
+
+.enquiry-page .enquiry-filters select {
+  min-width: 140px;
+  padding: 0 28px 0 8px;
+  appearance: none;
+}
+
+.enquiry-page .enquiry-filters label > svg {
+  position: absolute;
+  top: 11px;
+  right: 8px;
+  pointer-events: none;
+}
+
+.enquiry-page .enquiry-archive-toggle,
+.officer-rto-page .rto-view-toggle button,
+.officer-calendar-page .calendar-view-switch button,
+.officer-calendar-page .calendar-date-navigation button,
+.officer-calendar-page .calendar-filter-chip {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid #e3e1da;
+  border-radius: 8px;
+  color: #18181a;
+  background: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.enquiry-page .enquiry-archive-toggle.is-active,
+.officer-rto-page .rto-view-toggle button.is-active,
+.officer-calendar-page .calendar-view-switch button.is-active,
+.officer-calendar-page .calendar-filter-chip.is-active {
+  border-color: #18181a;
+  color: #18181a;
+  background: #ffdd00;
+  box-shadow: none;
+}
+
+.enquiry-page .enquiry-board {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(176px, 1fr));
+  gap: 12px;
+  min-width: 0;
+  overflow-x: auto;
+  padding: 0 0 8px;
+}
+
+.enquiry-page .enquiry-column {
+  min-width: 176px;
+  border: 1px solid #e3e1da;
+  border-radius: 12px;
+  background: #f3f2ee;
+}
+
+.enquiry-page .enquiry-column-header {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid #e3e1da;
+}
+
+.enquiry-page .enquiry-column-header h2 {
+  margin: 0;
+  color: #18181a;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.enquiry-page .enquiry-column-header > span {
+  display: grid;
+  min-width: 24px;
+  min-height: 24px;
+  place-items: center;
+  border: 1px solid #e3e1da;
+  border-radius: 8px;
+  color: #55555a;
+  background: #fff;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.enquiry-page .enquiry-card-list {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-height: 120px;
+  padding: 8px;
+}
+
+.enquiry-page .enquiry-card,
+.learners-page .learners-directory,
+.enquiry-page .enquiry-archive-panel,
+.officer-rto-page .rto-table-scroll,
+.officer-payments-page .payments-table-panel,
+.officer-fleet-page .fleet-panel {
+  border: 1px solid #e3e1da;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: none;
+}
+
+.enquiry-page .enquiry-card {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+}
+
+.enquiry-page .enquiry-card-top {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.enquiry-page .enquiry-card-identity {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.enquiry-page .enquiry-card-identity h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: #18181a;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.enquiry-page .enquiry-card-identity > span {
+  color: #55555a;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.enquiry-page .enquiry-paused-tag,
+.enquiry-page .enquiry-ll-tag,
+.enquiry-page .enquiry-vehicle-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 12px 0 0 12px;
+  color: #55555a;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.enquiry-page .enquiry-paused-tag {
+  white-space: nowrap;
+}
+
+.enquiry-page .enquiry-paused-tag > span,
+.learners-page .learners-licence-state > span,
+.officer-rto-page .rto-state-label > i,
+.officer-fleet-page .fleet-availability > i {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  border-radius: 50%;
+  background: #8a8a8f;
+}
+
+.enquiry-page .enquiry-paused-tag > span {
+  background: #b26a00;
+}
+
+.enquiry-page .enquiry-card-details {
+  display: grid;
+  gap: 8px;
+  color: #55555a;
+  font-size: 12px;
+}
+
+.enquiry-page .enquiry-card-details > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.enquiry-page .enquiry-card-details .is-overdue,
+.enquiry-page .is-overdue,
+.officer-fleet-page .fleet-paper-due.is-overdue {
+  color: #c62828;
+}
+
+.enquiry-page .enquiry-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #e3e1da;
+  color: #55555a;
+  font-size: 12px;
+}
+
+.enquiry-page .enquiry-close-button,
+.enquiry-page .enquiry-reopen-button,
+.enquiry-page .enquiry-archive-empty-cell button {
+  min-height: 36px;
+  padding: 0 8px;
+  border: 1px solid #e3e1da;
+  border-radius: 8px;
+  color: #18181a;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.enquiry-page .enquiry-archive-panel {
+  margin-top: 24px;
+  overflow: hidden;
+}
+
+.enquiry-page .enquiry-archive-heading,
+.learners-page .learners-directory-header,
+.officer-payments-page .payments-table-header,
+.officer-fleet-page .fleet-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px;
+  border-bottom: 1px solid #e3e1da;
+}
+
+.enquiry-page .enquiry-archive-heading h2,
+.learners-page .learners-directory-header h2,
+.officer-payments-page .payments-table-header h2,
+.officer-fleet-page .fleet-panel-heading h2 {
+  margin: 0;
+  color: #18181a;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.enquiry-page .enquiry-archive-heading p,
+.learners-page .learners-directory-header p,
+.officer-payments-page .payments-table-header p,
+.officer-fleet-page .fleet-panel-heading p {
+  margin: 4px 0 0;
+  color: #55555a;
+  font-size: 13px;
+}
+
+.enquiry-page .enquiry-archive-table-scroll,
+.learners-page .learners-table-scroll,
+.officer-rto-page .rto-table-scroll,
+.officer-payments-page .payments-table-scroll,
+.officer-fleet-page .fleet-table-scroll {
+  width: 100%;
+  overflow: auto;
+}
+
+.enquiry-page .enquiry-archive-table,
+.learners-page .learners-table,
+.officer-rto-page .rto-table,
+.officer-payments-page .payments-table,
+.officer-fleet-page .fleet-table {
+  width: 100%;
+  border-collapse: collapse;
+  color: #18181a;
+  font-size: 14px;
+}
+
+.enquiry-page .enquiry-archive-table th,
+.learners-page .learners-table th,
+.officer-rto-page .rto-table th,
+.officer-payments-page .payments-table th,
+.officer-fleet-page .fleet-table th {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  height: 36px;
+  padding: 0 12px;
+  border-bottom: 1px solid #e3e1da;
+  color: #55555a;
+  background: #f3f2ee;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.enquiry-page .enquiry-archive-table td,
+.learners-page .learners-table td,
+.officer-rto-page .rto-table td,
+.officer-payments-page .payments-table td,
+.officer-fleet-page .fleet-table td {
+  height: 40px;
+  padding: 8px 12px;
+  border-bottom: 1px solid #e3e1da;
+  vertical-align: middle;
+}
+
+.enquiry-page .enquiry-archive-table tbody tr:last-child td,
+.learners-page .learners-table tbody tr:last-child td,
+.officer-rto-page .rto-table tbody tr:last-child td,
+.officer-payments-page .payments-table tbody tr:last-child td,
+.officer-fleet-page .fleet-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.enquiry-page .enquiry-archive-table tbody tr:hover,
+.learners-page .learners-table tbody tr:hover,
+.officer-rto-page .rto-table tbody tr:hover,
+.officer-payments-page .payments-table tbody tr:hover,
+.officer-fleet-page .fleet-table tbody tr:hover {
+  background: #f3f2ee;
+}
+
+.enquiry-page .enquiry-archive-table td:nth-child(5),
+.learners-page .learners-table td:nth-child(7),
+.learners-page .learners-table th:nth-child(7),
+.officer-rto-page .rto-table td:nth-child(5),
+.officer-rto-page .rto-table th:nth-child(5),
+.officer-payments-page .payments-table td:nth-child(3),
+.officer-payments-page .payments-table th:nth-child(3),
+.officer-fleet-page .fleet-table td:nth-child(8),
+.officer-fleet-page .fleet-table th:nth-child(8) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.enquiry-page .enquiry-archive-empty-cell {
+  color: #55555a;
+  text-align: center;
+}
+
+.enquiry-page .enquiry-archive-empty-cell button {
+  margin-left: 8px;
+}
+
+.learners-page .learners-directory {
+  overflow: hidden;
+}
+
+.learners-page .learners-directory-header {
+  min-height: 64px;
+}
+
+.learners-page .learners-table {
+  min-width: 940px;
+}
+
+.learners-page .learners-table tr[tabindex] {
+  cursor: pointer;
+}
+
+.learners-page .learners-table td:nth-child(5),
+.learners-page .learners-table th:nth-child(5) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.learners-page .learners-avatar {
+  width: 32px;
+  height: 32px;
+  border: 1px solid #e3e1da;
+  border-radius: 8px;
+  color: #18181a;
+  background: #f3f2ee;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.learners-page .learners-table td:first-child,
+.learners-page .learners-table td:nth-child(2) {
+  text-align: left;
+}
+
+.learners-page .learners-table td > strong {
+  color: #18181a;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.learners-page .learners-table td small,
+.officer-rto-page .rto-table td small,
+.officer-payments-page .payments-table td small,
+.officer-fleet-page .fleet-table td small {
+  display: block;
+  margin-top: 4px;
+  color: #55555a;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.learners-page .learners-table .w1-badge {
+  display: inline-flex;
+  min-height: auto;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: #55555a;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.learners-page .learners-table .w1-badge__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #8a8a8f;
+}
+
+.learners-page .learners-table .w1-badge[data-tone='success'] .w1-badge__dot {
+  background: #1e7a4c;
+}
+
+.learners-page .learners-table .w1-badge[data-tone='warning'] .w1-badge__dot {
+  background: #b26a00;
+}
+
+.learners-page .learners-table .w1-badge[data-tone='danger'] .w1-badge__dot {
+  background: #c62828;
+}
+
+.learners-page .learners-table .w1-badge[data-tone='info'] .w1-badge__dot {
+  background: #1f5fbf;
+}
+
+.learners-page .learners-licence-state,
+.officer-rto-page .rto-state-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #55555a;
+  font-size: 12px;
+}
+
+.learners-page .learners-licence-state.is-ready > span {
+  background: #1e7a4c;
+}
+
+.learners-page .learners-quota {
+  font-variant-numeric: tabular-nums;
+}
+
+.learners-page .learners-dues-cell {
+  color: #c62828;
+  font-variant-numeric: tabular-nums;
+}
+
+.learners-page .learners-muted-cell {
+  color: #8a8a8f;
+}
+
+.learners-page .learner-drawer-overlay,
+.enquiry-page .enquiry-overlay,
+.officer-payments-page .payments-modal-backdrop {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: flex;
+  background: rgb(24 24 26 / 40%);
+}
+
+.learners-page .learner-drawer-overlay,
+.enquiry-page .enquiry-overlay:not(.enquiry-overlay--center) {
+  justify-content: flex-end;
+}
+
+.learners-page .learner-drawer {
+  width: min(560px, 100vw);
+  height: 100%;
+  border-left: 1px solid #e3e1da;
+  border-radius: 12px 0 0 12px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 8%);
+}
+
+.learners-page .learner-drawer-header {
+  padding: 24px;
+  border-bottom: 1px solid #e3e1da;
+}
+
+.learners-page .learner-quick-actions,
+.learners-page .learner-detail-tabs {
+  gap: 8px;
+}
+
+.learners-page .learner-quick-actions button {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid #e3e1da;
+  border-radius: 8px;
+  color: #18181a;
+  background: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.learners-page .learner-detail-tabs {
+  display: flex;
+  overflow-x: auto;
+  padding: 0 24px;
+  border-bottom: 1px solid #e3e1da;
+}
+
+.learners-page .learner-detail-tabs button {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  color: #55555a;
+  background: transparent;
+  white-space: nowrap;
+}
+
+.learners-page .learner-detail-tabs button.is-active {
+  border-bottom-color: #18181a;
+  color: #18181a;
+  background: transparent;
+}
+
+.learners-page .learner-detail-content {
+  padding: 24px;
+}
+
+.learners-page .enrolment-wizard {
+  width: min(760px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  border: 1px solid #e3e1da;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 8%);
+}
+
+.learners-page .enrolment-package-card {
+  border: 1px solid #e3e1da;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: none;
+}
+
+.learners-page .enrolment-package-card.is-selected {
+  border: 2px solid #18181a;
+  background: #fff;
+}
+
+.learners-page .enrolment-package-card:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+.officer-calendar-page .calendar-page-tabs,
+.officer-fleet-page .fleet-tabs {
+  min-height: 44px;
+}
+
+.officer-calendar-page .calendar-page-tabs button,
+.officer-fleet-page .fleet-tabs button {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  color: #55555a;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.officer-calendar-page .calendar-page-tabs button.is-active,
+.officer-fleet-page .fleet-tabs button.is-active {
+  border-bottom-color: #18181a;
+  color: #18181a;
+  background: transparent;
+}
+
+.officer-calendar-page .calendar-toolbar {
+  justify-content: space-between;
+}
+
+.officer-calendar-page .calendar-date-navigation,
+.officer-calendar-page .calendar-view-switch {
+  gap: 8px;
+}
+
+.officer-calendar-page .calendar-date-navigation strong {
+  color: #18181a;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.officer-calendar-page .calendar-date-navigation .calendar-today-button {
+  min-width: 64px;
+}
+
+.officer-calendar-page .calendar-view-switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.officer-calendar-page .calendar-view-switch button span {
+  color: #55555a;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.officer-calendar-page .calendar-filter-bar {
+  justify-content: flex-start;
+}
+
+.officer-calendar-page .calendar-filter-label,
+.officer-calendar-page .calendar-filter-count {
+  color: #55555a;
+  font-size: 13px;
+}
+
+.officer-calendar-page .calendar-filter-bar select {
+  padding: 0 8px;
+}
+
+.officer-calendar-page .calendar-workspace {
+  gap: 16px;
+}
+
+.officer-calendar-page .fc .fc-timegrid-axis {
+  width: 56px !important;
+  min-width: 56px !important;
+  max-width: 56px !important;
+  padding: 0 !important;
+}
+
+.officer-calendar-page .fc .fc-timegrid-axis-frame {
+  width: 56px !important;
+  min-width: 56px !important;
+  max-width: 56px !important;
+}
+
+.officer-calendar-page .fc col:first-child {
+  width: 56px !important;
+}
+
+.officer-calendar-page .fc .fc-timegrid-axis-cushion {
+  max-width: 52px !important;
+  padding: 0 2px;
+  font-size: 11px;
+}
+
+.officer-calendar-page .fc .fc-scrollgrid,
+.officer-calendar-page .fc .fc-scrollgrid td,
+.officer-calendar-page .fc .fc-scrollgrid th,
+.officer-calendar-page .fc .fc-timegrid-slot {
+  border-color: #e3e1da !important;
+}
+
+.officer-calendar-page .fc .fc-col-header-cell,
+.officer-calendar-page .fc .fc-timegrid-axis {
+  background: #f3f2ee;
+}
+
+.officer-calendar-page .fc .fc-timegrid-slot-label {
+  color: #55555a;
+  font-size: 12px;
+}
+
+.officer-calendar-page .fc .fc-event {
+  border: 1px solid #e3e1da;
+  border-left-width: 3px;
+  border-radius: 0;
+  box-shadow: none;
+  color: #18181a;
+}
+
+.officer-calendar-page .fc .calendar-event--vehicle-car {
+  border-left-color: #55555a;
+  background: #f3f2ee;
+}
+
+.officer-calendar-page .fc .calendar-event--vehicle-scooter {
+  border-left-color: #8a8a8f;
+  background: #fff;
+}
+
+.officer-calendar-page .fc .calendar-event--buffer {
+  border: 0;
+  background: repeating-linear-gradient(135deg, #f3f2ee, #f3f2ee 4px, #e3e1da 4px, #e3e1da 5px);
+}
+
+.officer-calendar-page .fc .calendar-event--rto {
+  border: 1px solid #8a8a8f;
+  background: repeating-linear-gradient(135deg, #fff, #fff 5px, #e3e1da 5px, #e3e1da 6px);
+}
+
+.officer-calendar-page .fc .calendar-event--maintenance {
+  border: 1px solid #e3e1da;
+  background: #e3e1da;
+}
+
+.officer-calendar-page .fc .calendar-event--fixture {
+  outline: 2px solid #c62828;
+  outline-offset: -2px;
+}
+
+.officer-rto-page .rto-filter-bar {
+  justify-content: space-between;
+  color: #55555a;
+  font-size: 13px;
+}
+
+.officer-rto-page .rto-view-toggle {
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.officer-rto-page .rto-alert-strip,
+.officer-rto-page .rto-success-notice {
+  min-height: 48px;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 8px 12px;
+  border: 1px solid #e3e1da;
+  border-radius: 12px;
+  color: #18181a;
+  background: #fff;
+  box-shadow: none;
+}
+
+.officer-rto-page .rto-alert-icon,
+.officer-rto-page .rto-alert-period {
+  display: none;
+}
+
+.officer-rto-page .rto-alert-strip strong,
+.officer-rto-page .rto-alert-strip p {
+  color: #55555a;
+  font-size: 13px;
+}
+
+.officer-rto-page .rto-stepper {
+  display: none;
+}
+
+.officer-rto-page .rto-countdown-ring {
+  display: none;
+}
+
+.officer-rto-page .rto-table {
+  min-width: 900px;
+}
+
+.officer-rto-page .rto-table td:first-child {
+  min-width: 180px;
+}
+
+.officer-rto-page .rto-window-track {
+  display: block;
+  width: 100%;
+  height: 2px;
+  margin-top: 8px;
+  background: #e3e1da;
+}
+
+.officer-rto-page .rto-window-track > span {
+  display: block;
+  height: 2px;
+  background: #55555a;
+}
+
+.officer-rto-page .rto-state-chip,
+.officer-rto-page .rto-stage-chip {
+  display: inline-flex;
+  min-height: 0;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: #55555a;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.officer-rto-page .rto-state-chip::before,
+.officer-rto-page .rto-stage-chip::before {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  border-radius: 50%;
+  background: #8a8a8f;
+  content: '';
+}
+
+.officer-rto-page .rto-state-chip--eligible::before,
+.officer-rto-page .rto-stage-chip--eligible::before,
+.officer-rto-page .rto-stage-chip--passed::before {
+  background: #1e7a4c;
+}
+
+.officer-rto-page .rto-state-chip--waiting::before,
+.officer-rto-page .rto-state-chip--expiring-soon::before,
+.officer-rto-page .rto-stage-chip--documents_pending::before,
+.officer-rto-page .rto-stage-chip--waiting::before {
+  background: #b26a00;
+}
+
+.officer-rto-page .rto-state-chip--expired::before,
+.officer-rto-page .rto-stage-chip--failed::before {
+  background: #c62828;
+}
+
+.officer-rto-page .rto-state-label--eligible > i {
+  background: #1e7a4c;
+}
+
+.officer-rto-page .rto-state-label--waiting > i,
+.officer-rto-page .rto-state-label--expiring-soon > i {
+  background: #b26a00;
+}
+
+.officer-rto-page .rto-state-label--expired > i {
+  background: #c62828;
+}
+
+.officer-rto-page .rto-table-action {
+  min-height: 36px;
+  padding: 0 8px;
+  border: 1px solid #18181a;
+  border-radius: 8px;
+  color: #fff;
+  background: #18181a;
+}
+
+.officer-rto-page .rto-table-action:disabled {
+  border-color: #e3e1da;
+  color: #8a8a8f;
+  background: #f3f2ee;
+}
+
+.officer-rto-page .rto-table-booking-reason {
+  max-width: 220px;
+  color: #55555a;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: normal;
+}
+
+.officer-payments-page .payments-filter-bar {
+  justify-content: flex-start;
+}
+
+.officer-payments-page .payments-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin: 0 0 24px;
+  padding: 0;
+}
+
+.officer-payments-page .payments-summary-card {
+  display: block;
+  min-width: 0;
+  padding: 16px;
+  border: 0;
+  border-right: 1px solid #e3e1da;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.officer-payments-page .payments-summary-card:last-child {
+  border-right: 0;
+}
+
+.officer-payments-page .payments-summary-card p {
+  margin: 0 0 8px;
+  color: #55555a;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.officer-payments-page .payments-summary-card strong {
+  display: block;
+  color: #18181a;
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.officer-payments-page .payments-summary-card small {
+  display: block;
+  margin-top: 4px;
+  color: #55555a;
+  font-size: 12px;
+}
+
+.officer-payments-page .payments-table-panel {
+  overflow: hidden;
+}
+
+.officer-payments-page .payments-table {
+  min-width: 960px;
+}
+
+.officer-payments-page .payments-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: #55555a;
+  background: transparent;
+}
+
+.officer-payments-page .payments-status::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #8a8a8f;
+  content: '';
+}
+
+.officer-payments-page .payments-status--paid::before {
+  background: #1e7a4c;
+}
+
+.officer-payments-page .payments-status--pending::before {
+  background: #b26a00;
+}
+
+.officer-payments-page .payments-status--refunded::before {
+  background: #1f5fbf;
+}
+
+.officer-payments-page .payments-modal-backdrop--drawer {
+  justify-content: flex-end;
+}
+
+.officer-payments-page .payments-dialog--drawer {
+  width: min(480px, 100vw);
+  max-height: 100vh;
+  align-self: stretch;
+  overflow-y: auto;
+  border-left: 1px solid #e3e1da;
+  border-radius: 0;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 8%);
+}
+
+.officer-fleet-page .fleet-tabs {
+  justify-content: flex-start;
+  padding-inline: 8px;
+}
+
+.officer-fleet-page .fleet-panel {
+  overflow: hidden;
+}
+
+.officer-fleet-page .fleet-table {
+  min-width: 900px;
+}
+
+.officer-fleet-page .fleet-table--service td:nth-child(4),
+.officer-fleet-page .fleet-table--service td:nth-child(5),
+.officer-fleet-page .fleet-table--fuel td:nth-child(n + 3),
+.officer-fleet-page .fleet-table--fines td:nth-child(4) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.officer-fleet-page .fleet-type-pill,
+.officer-fleet-page .fleet-availability,
+.officer-fleet-page .fleet-paper-due,
+.officer-fleet-page .fleet-attribution-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: #55555a;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.officer-fleet-page .fleet-availability--available > i,
+.officer-fleet-page .fleet-availability--active > i {
+  background: #1e7a4c;
+}
+
+.officer-fleet-page .fleet-availability--maintenance > i,
+.officer-fleet-page .fleet-availability--reserved > i,
+.officer-fleet-page .fleet-availability--on_lesson > i {
+  background: #b26a00;
+}
+
+.officer-fleet-page .fleet-paper-due.is-overdue {
+  color: #c62828;
+}
+
+.officer-fleet-page .fleet-attribution-badge--attributed::before,
+.officer-fleet-page .fleet-attribution-badge--conflict::before,
+.officer-fleet-page .fleet-attribution-badge--missing::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #1e7a4c;
+  content: '';
+}
+
+.officer-fleet-page .fleet-attribution-badge--conflict::before,
+.officer-fleet-page .fleet-attribution-badge--missing::before {
+  background: #b26a00;
+}
+
+.officer-fleet-page .fleet-attribution-badge svg {
+  display: none;
+}
+
+.officer-fleet-page .fleet-form-panel {
+  border: 1px solid #e3e1da;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: none;
+}
+
+.officer-fleet-page .fleet-notice {
+  border: 1px solid #e3e1da;
+  border-radius: 12px;
+  color: #18181a;
+  background: #fff;
+}
+
+@media (max-width: 900px) {
+  .enquiry-page,
+  .learners-page,
+  .officer-calendar-page,
+  .officer-rto-page,
+  .officer-payments-page,
+  .officer-fleet-page {
+    padding: 16px;
+  }
+
+  .enquiry-page .w1-page-header,
+  .learners-page .w1-page-header,
+  .officer-calendar-page .w1-page-header,
+  .officer-rto-page .w1-page-header,
+  .officer-payments-page .w1-page-header,
+  .officer-fleet-page .w1-page-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .officer-calendar-page .calendar-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .officer-calendar-page .calendar-view-switch {
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .officer-calendar-page .calendar-view-switch button {
+    flex: 0 0 auto;
+  }
+
+  .officer-calendar-page .calendar-workspace {
+    display: block;
+  }
+
+  .officer-calendar-page .calendar-mini-month {
+    display: none;
+  }
+
+  .officer-payments-page .payments-summary {
+    gap: 12px;
+  }
+}
+
+@media (max-width: 600px) {
+  .enquiry-page .enquiry-toolbar,
+  .learners-page .learners-filter-bar,
+  .officer-calendar-page .calendar-toolbar,
+  .officer-calendar-page .calendar-filter-bar,
+  .officer-rto-page .rto-filter-bar,
+  .officer-payments-page .payments-filter-bar,
+  .officer-fleet-page .fleet-tabs {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .enquiry-page .enquiry-search,
+  .learners-page .learners-search,
+  .officer-payments-page .payments-search {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .enquiry-page .enquiry-filters {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .enquiry-page .enquiry-filters label,
+  .enquiry-page .enquiry-filters select,
+  .enquiry-page .enquiry-archive-toggle {
+    width: 100%;
+  }
+
+  .enquiry-page .enquiry-board {
+    grid-template-columns: repeat(6, minmax(220px, 1fr));
+  }
+
+  .learners-page .learner-drawer {
+    width: 100vw;
+  }
+
+  .officer-payments-page .payments-summary {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .officer-payments-page .payments-summary-card {
+    border-right: 0;
+    border-bottom: 1px solid #e3e1da;
+  }
+
+  .officer-payments-page .payments-summary-card:last-child {
+    border-bottom: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enquiry-page *,
+  .learners-page *,
+  .officer-calendar-page *,
+  .officer-rto-page *,
+  .officer-payments-page *,
+  .officer-fleet-page * {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

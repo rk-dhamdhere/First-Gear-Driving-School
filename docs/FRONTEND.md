@@ -1,122 +1,73 @@
 # FirstGear frontend
 
-React, TypeScript, and Vite foundation for the FirstGear ERP application.
+React, TypeScript and Vite. Every screen reads and writes through the FastAPI backend.
 
-## Development
+## Run it
 
 ```sh
+docker compose up -d postgres minio backend
 npm install
 npm run dev
 ```
 
-## Build
+Open <http://localhost:5173>. Use `localhost`, not `127.0.0.1`: the backend's CORS list
+only has `http://localhost:5173` and `http://localhost:3000`.
+
+`VITE_API_BASE_URL` sets the backend address, without `/api/v1`. The default is
+`http://localhost:8000`.
+
+Check a change with `npm test`, `npm run lint` and `npm run build`.
+
+## Sign in
+
+The login asks for a phone number and a 6-digit code. The seed data has:
+
+| Role | Number to type |
+| --- | --- |
+| Owner | `0000000101` |
+| Officer | `0000000102` |
+| Instructors | `0000000001` to `0000000010` |
+| Learners | `0000000201` to `0000000204`, `0000000207`, `0000000208` (enrolled), `0000000205` (trial), `0000000206` (enquiry) |
+| Parent | `0000000301` (demo data only) |
+
+n8n sends the code by WhatsApp. In development, ask for the code on the login page and
+then print it:
 
 ```sh
-npm run build
+docker compose exec backend python -m app.services.auth +910000000101
 ```
 
-The application uses Tailwind CSS v4 and shadcn/ui conventions. Add UI components
-with the shadcn CLI; shared Tailwind class merging is available from `@/lib/utils`.
+## How it talks to the backend
 
-## Officer calendar
+- `src/lib/http.ts` adds the token, turns error bodies into `ApiError` and signs out on 401.
+- `src/lib/api.ts` holds every endpoint. `src/types/domain.ts` holds the types.
+- `src/lib/queryClient.ts` refreshes all data after any change.
+- `src/lib/time.ts` converts to and from school time (India), whatever the browser uses.
+- The server decides who may see what. `src/lib/permissions.ts` only hides buttons.
+- `src/lib/useSocket.ts` opens the live map and notification sockets. The token is the first
+  message, never part of the URL.
+- Course pages read prices and lessons from `GET /packages/public`. Only the marketing text
+  is in `src/config/coursePackages.ts`.
+- The enrol and contact forms send `POST /enquiries/public`, the only write that needs no
+  login. It adds a phone number once and accepts at most 30 an hour for the whole school.
+- A booking clash is a 409 that lists free times; the calendar shows them.
+- Payments carry an idempotency key per opened form, so a double click books one payment.
+  Corrections are adjustments, never edits.
 
-The resource-timegrid view uses FullCalendar Premium. Set
-`VITE_FULLCALENDAR_LICENSE_KEY` to a license valid for your deployment. No license
-key is bundled with this demo. Simulator inventory, availability, sessions, and
-learner progress are local demo state and are not persisted to a backend.
+## Not in the backend yet
 
-## Officer RTO pipeline
+- the course chosen on the public enrol form: the team confirms it by phone
+- saving the pre-trip checklist
+- staff accounts, roles and invitations
+- RTO duty, waiting time and overtime in payroll
+- invoice PDFs
+- enquiry source, pick-up time and close reason
 
-The `/officer/rto` board supports a table view, learner-licence readiness alerts,
-test booking, and pass/fail follow-up. Pipeline edits and test results are local
-demo state and are not persisted. The demo calculates licence expiry six months
-after issue; confirm the applicable validity period before connecting this flow
-to production data.
+Live map positions are simulated. Start them with
+`docker compose exec backend python -m app.simulate_gps`.
 
-## Officer payments and fleet
+## Calendar
 
-The `/officer/payments` ledger supports demo split-tender collections, linked
-refund adjustments, and a live GST invoice preview with a mock PDF action.
-Payment edits, vehicle service/fuel logs, and fines are local demo state and are
-not persisted. `/officer/fleet` resolves fine attribution against the lesson
-schedule and flags ambiguous or missing matches for review.
-
-## Owner overview
-
-The `/owner/overview` dashboard filters revenue and demo performance metrics by
-date range. First-try pass results and cost per kilometre use illustrative demo
-assumptions; exported CSVs use the payment fixtures, and PDF output uses the
-browser's print-to-PDF flow. The export dialog notes that access is logged.
-
-The `/owner/live-map` view uses simulated vehicle positions and telemetry around
-Pune, refreshed locally every 10 seconds. Alert actions are demo-only and do
-not dispatch assistance or notify families.
-
-The `/owner/vehicles` health table uses illustrative per-vehicle running costs,
-distance, and breakdown history. Drawer health-score inputs are editable demo
-state and reset when the page is reloaded.
-
-The `/owner/payroll` workspace provides local payroll review and staff-role
-management. Payroll periods, time entries, rate snapshots, approvals, and
-invitations are illustrative demo state; invites do not send email or alter
-actual access. Staff role changes are also recorded in the owner audit trail.
-
-The `/owner/audit` page is an owner-only, filterable, append-only activity
-register with entity history and CSV export. Booking changes, payments/refund
-adjustments, document verification, RTO results, payroll approvals, and staff
-role changes are recorded in local browser storage. Sensitive document contents
-and OTPs are redacted; the officer learner drawer’s Activity tab shows the same
-events filtered to that learner.
-
-Role workspaces are guarded by the active demo role; opening another role's URL
-shows a permission-denied screen instead of switching roles automatically. In
-development, the Page State selector can force loading, empty, error/retry,
-booking/payment conflict (409), or permission-denied states on role pages.
-
-The `/instructor/today` page shows the instructor's weekly date strip, assigned
-lesson route, pickup links, and learner quick profiles. Instructor-only notes
-remain local to the page session. The app includes a PWA manifest and theme color;
-it does not currently register a service worker for offline use.
-
-The `/instructor/pre-trip` checklist and Breakdown SOS flow are local demo
-interactions. Submissions and replacement-car confirmations are not sent to the
-office or persisted to a backend.
-
-The `/instructor/scorecard/:lessonId` page provides local lesson start/end,
-skill ratings, separate learner-facing and private notes, and Phase-2 OTP/QR
-placeholders. Submitted scorecards are demo state and are not persisted.
-
-The learner portal reuses the phone-and-OTP login (`123456` demo OTP). Demo
-learner accounts use generated phone numbers; the login screen lists an adult
-learner number and a linked-parent number. The learner shell includes a
-parent/learner profile switcher and an adult-learner consent notice. Login,
-profile selection, and consent acknowledgements are local demo state and are
-not persisted or connected to an identity provider.
-The `/learner/onboarding` stepper previews ID proof, address proof, and a photo,
-then collects an e-signature and consent. The submitted document status is
-illustrative, kept in memory for the current browser session, and not uploaded
-or verified by a backend.
-The `/learner/book` page shows available vehicle-matched lesson slots, a
-woman-instructor filter, recurring weekday previews, and waitlist, reschedule,
-and cancellation flows. Booking and waitlist changes are local demo state;
-late-cancellation quota impact follows the illustrative package policy.
-The `/learner/progress` page shows package quota, learner-licence dates, an
-advisory test-readiness checklist, and completed lesson feedback. Instructor
-scorecards share skill ratings and public notes with this feed; private notes
-are not included. Progress and scorecard records are local session demo state.
-The `/learner/practice` page includes illustrated road-sign and traffic-rule
-quizzes with explanations and score history, plus a four-session simulator
-tracker and slot booking for eligible car packages. Quiz history and simulator
-bookings are local session demo state.
-The `/learner/payments` page summarizes the selected learner’s course fee and
-recorded payments, and provides printable demo receipts with school and
-government fees shown separately. UPI balance payments are marked Phase-2 and
-are not enabled.
-
-Lesson status changes use the shared `BOOKED → IN_PROGRESS → COMPLETED` lifecycle,
-with officer cancellation and no-show reasons recorded in local session state.
-Only completed lessons count toward quota, except when the illustrative package
-policy explicitly charges a late cancellation or no-show. The demo charges
-late cancellations for Car Learner and Car + Licence, but not Two-Wheeler or
-Refresher; all four sample packages charge for no-shows. Confirm these policies
-before connecting the workflows to production data.
+The calendar uses only the free FullCalendar plugins, so it needs no licence. Each vehicle,
+instructor or simulator is shown as one "day" of the free time grid; see
+`OfficerCalendarPage.tsx`.

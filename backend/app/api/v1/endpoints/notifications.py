@@ -18,6 +18,20 @@ from app.services.messages import MESSAGES
 router = APIRouter(prefix="/notifications", tags=["notifications"])
 
 
+def inbox_state(db: Session, user: User) -> tuple[datetime | None, int]:
+    """Changes when the user gets a notification, or reads one."""
+    newest, unread = db.execute(
+        select(
+            func.max(InternalNotification.created_at),
+            func.count().filter(InternalNotification.read_at.is_(None)),
+        ).where(
+            (InternalNotification.audience_user_id == user.id)
+            | (InternalNotification.audience_role == user.role)
+        )
+    ).one()
+    return newest, unread
+
+
 @router.get("/unread-count", summary="Count unread notifications")
 def unread_count(
     user: User = Depends(get_current_user),

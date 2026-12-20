@@ -1,107 +1,25 @@
-import { ArrowDown, ArrowRight, Bike, CarFront, Check, CircleHelp, Gauge, IdCard, Target, type LucideIcon } from 'lucide-react'
+import { ArrowDown, Bike, CarFront, Check, CircleHelp, Gauge, IdCard, Target, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { coursePackages, type CoursePackage } from '@/config/coursePackages'
-import { publicSite } from '@/config/publicSite'
-import { Ribbon } from '@/components/design-system/components'
+import { site } from '@/content/site'
+import { CoursesStatus } from './CoursesStatus'
+import { useCourses, type Course } from './useCourses'
+import '@/styles/public-inner.css'
 
 type QuizKey = 'licence' | 'vehicle' | 'confidence' | 'goal'
 type QuizAnswers = Partial<Record<QuizKey, string>>
 
 const quizSteps: {
   key: QuizKey
-  title: string
-  options: { value: string; title: string; description: string; icon: LucideIcon }[]
+  icons: LucideIcon[]
 }[] = [
-  {
-    key: 'licence',
-    title: 'Do you already have a driving licence?',
-    options: [
-      {
-        value: 'beginner',
-        title: 'No licence yet',
-        description: 'Start from zero — learner licence support through to the driving test.',
-        icon: CircleHelp,
-      },
-      {
-        value: 'refresher',
-        title: 'I already have a licence',
-        description: 'Brush up rusty skills, or practise a manoeuvre until it feels natural.',
-        icon: IdCard,
-      },
-    ],
-  },
-  {
-    key: 'vehicle',
-    title: 'Which vehicle would you like to learn in?',
-    options: [
-      {
-        value: 'bike',
-        title: 'Two-wheeler',
-        description: 'Build balance, control, and safe riding habits.',
-        icon: Bike,
-      },
-      {
-        value: 'car',
-        title: 'Car',
-        description: 'Get comfortable behind the wheel, one lesson at a time.',
-        icon: CarFront,
-      },
-    ],
-  },
-  {
-    key: 'confidence',
-    title: 'How confident do you feel on the road?',
-    options: [
-      {
-        value: 'new',
-        title: 'I’m new to driving',
-        description: 'I’d like to start with the fundamentals.',
-        icon: CircleHelp,
-      },
-      {
-        value: 'some-experience',
-        title: 'I have some experience',
-        description: 'I want to make my driving feel more consistent.',
-        icon: Gauge,
-      },
-      {
-        value: 'returning',
-        title: 'I’m returning after a break',
-        description: 'I’d like a calm refresher before driving more.',
-        icon: Check,
-      },
-    ],
-  },
-  {
-    key: 'goal',
-    title: 'What would you like to work towards?',
-    options: [
-      {
-        value: 'licence',
-        title: 'Get my licence',
-        description: 'Build the skills and guidance for the next step.',
-        icon: IdCard,
-      },
-      {
-        value: 'confidence',
-        title: 'Feel more confident',
-        description: 'Get steady with everyday roads and traffic.',
-        icon: Gauge,
-      },
-      {
-        value: 'skills',
-        title: 'Practise a specific skill',
-        description: 'Focus on the parts of driving I want to improve.',
-        icon: Target,
-      },
-    ],
-  },
+  { key: 'licence', icons: [CircleHelp, IdCard] },
+  { key: 'vehicle', icons: [Bike, CarFront] },
+  { key: 'confidence', icons: [CircleHelp, Gauge, Check] },
+  { key: 'goal', icons: [IdCard, Gauge, Target] },
 ]
 
-const allCourses = [...coursePackages.fresher, ...coursePackages.refresher]
-
-function filterCourses(courses: CoursePackage[], answers: QuizAnswers) {
+function filterCourses(courses: Course[], answers: QuizAnswers) {
   return courses.filter((course) => {
     if (answers.licence && course.category !== answers.licence) return false
     if (answers.vehicle && course.vehicle !== answers.vehicle) return false
@@ -111,39 +29,33 @@ function filterCourses(courses: CoursePackage[], answers: QuizAnswers) {
   })
 }
 
-function CourseRow({ course }: { course: CoursePackage }) {
-  const VehicleIcon = course.vehicle === 'bike' ? Bike : CarFront
-
+function CourseRow({ course }: { course: Course }) {
   return (
-    <article className="public-course-row">
-      <span className="public-course-row-code">{course.code}</span>
-      <span aria-hidden="true" className="public-course-row-vehicle">
-        <VehicleIcon />
-      </span>
-      <div className="public-course-row-info">
-        <div className="public-course-row-title">
-          <h3>{course.name}</h3>
-          {publicSite.offer.enabled && <Ribbon>{publicSite.offer.freeSessionLabel}</Ribbon>}
-        </div>
-        <p>{course.subtitle}</p>
-      </div>
-      <span className="public-course-row-hours">{course.durationLabel}</span>
-      <strong className="public-course-row-price">{course.price}</strong>
-      <Link className="public-course-row-details" to={`/courses/${course.slug}`}>
-        Details
-      </Link>
-      <Link className="public-course-row-enrol" to="/enrol">
-        Enrol <ArrowRight aria-hidden="true" className="size-4" />
-      </Link>
-    </article>
+    <tr className="inner-course-row">
+      <th scope="row">
+        <Link className="inner-course-row__detail" to={`/courses/${course.slug}`}>
+          {course.name}
+        </Link>
+      </th>
+      <td>{course.lessonCount} {course.lessonCount === 1 ? 'lesson' : 'lessons'}</td>
+      <td>{course.lessonDurationMinutes} min{course.lessonCount === 1 ? '' : ' each'}</td>
+      <td className="inner-course-row__price">{course.price}</td>
+      <td>
+        <Link className="inner-course-row__enrol w1-button w1-button--primary" to="/enrol">
+          {site.innerPages.courses.columns.enrol}
+        </Link>
+      </td>
+    </tr>
   )
 }
 
 function CoursesPage() {
+  const { data: courses, error, refetch } = useCourses()
   const [activeStep, setActiveStep] = useState(0)
   const [answers, setAnswers] = useState<QuizAnswers>({})
   const currentStep = quizSteps[activeStep]
-  const matchingCourses = filterCourses(allCourses, answers)
+  const currentCopy = site.courseFinder.steps[activeStep]
+  const matchingCourses = filterCourses(courses ?? [], answers)
   const beginnerCourses = matchingCourses.filter((course) => course.category === 'beginner')
   const refresherCourses = matchingCourses.filter((course) => course.category === 'refresher')
 
@@ -162,16 +74,45 @@ function CoursesPage() {
   }
 
   return (
-    <>
-      <section aria-label="Course finder" className="public-course-finder">
-        <div className="public-course-finder-inner">
-          <div className="public-course-quiz">
-            <div className="public-course-quiz-progress">
+    <div className="inner-page inner-courses-page">
+      <header className="inner-page-header">
+        <p className="w1-eyebrow">{site.courseFinder.eyebrow}</p>
+        <h1>{site.innerPages.courses.title}</h1>
+        <p>{site.innerPages.courses.description}</p>
+      </header>
+
+      <section aria-labelledby="course-list-title" className="inner-course-tables" id="course-list">
+        <h2 className="sr-only" id="course-list-title">{site.innerPages.courses.title}</h2>
+        {!courses && <CoursesStatus error={error} onRetry={refetch} />}
+        {beginnerCourses.length > 0 && (
+          <CourseGroup courses={beginnerCourses} title={site.innerPages.courses.newLearners} />
+        )}
+        {refresherCourses.length > 0 && (
+          <CourseGroup courses={refresherCourses} title={site.innerPages.courses.alreadyLicensed} />
+        )}
+        {courses && matchingCourses.length === 0 && (
+          <div className="inner-course-empty">
+            <p>{site.courseFinder.noMatch}</p>
+            <span>{site.courseFinder.noMatchHint}</span>
+            <button className="w1-button w1-button--secondary" onClick={skipQuestions} type="button">
+              {site.courseFinder.clear}
+            </button>
+          </div>
+        )}
+      </section>
+
+      <section aria-label={site.courseFinder.ariaLabel} className="inner-course-finder">
+        <header className="inner-course-finder__heading">
+          <h2>{site.innerPages.courses.finderTitle}</h2>
+          <p>{site.innerPages.courses.finderDescription}</p>
+        </header>
+        <div className="public-course-quiz">
+          <div className="public-course-quiz-progress">
               <div aria-label={`Step ${activeStep + 1} of ${quizSteps.length}`} className="public-course-quiz-dots">
                 {quizSteps.map((step, index) => (
                   <button
                     aria-current={index === activeStep ? 'step' : undefined}
-                    aria-label={`Go to step ${index + 1}: ${step.title}`}
+                    aria-label={`${site.courseFinder.stepLabel} ${index + 1}: ${site.courseFinder.steps[index].title}`}
                     className={index === activeStep ? 'is-current' : index < activeStep ? 'is-complete' : ''}
                     disabled={index > activeStep}
                     key={step.key}
@@ -180,15 +121,15 @@ function CoursesPage() {
                   />
                 ))}
               </div>
-              <p>STEP {activeStep + 1} OF {quizSteps.length}</p>
-              <span>STEP {activeStep + 1}</span>
+              <p>{site.courseFinder.stepLabel} {activeStep + 1} OF {quizSteps.length}</p>
+              <span>{site.courseFinder.stepLabel} {activeStep + 1}</span>
             </div>
 
             <div aria-live="polite">
-              <h1>{currentStep.title}</h1>
+              <h2>{currentCopy.title}</h2>
               <div className="public-course-quiz-options">
-                {currentStep.options.map((option) => {
-                  const Icon = option.icon
+                {currentCopy.options.map((option, index) => {
+                  const Icon = currentStep.icons[index]
                   const selected = answers[currentStep.key] === option.value
                   return (
                     <button
@@ -208,61 +149,44 @@ function CoursesPage() {
                 })}
               </div>
             </div>
-            <div className="public-course-quiz-footer">
+          <div className="public-course-quiz-footer">
               <button
                 className="public-course-quiz-back"
                 disabled={activeStep === 0}
                 onClick={() => setActiveStep((step) => Math.max(0, step - 1))}
                 type="button"
               >
-                Back
+                {site.courseFinder.back}
               </button>
               <a className="public-course-skip" href="#course-list" onClick={skipQuestions}>
-                Skip the questions – view all courses <ArrowDown aria-hidden="true" className="size-4" />
+                {site.courseFinder.skip} <ArrowDown aria-hidden="true" className="size-4" />
               </a>
-            </div>
           </div>
         </div>
       </section>
-
-      <section aria-labelledby="course-list-title" className="public-courses-list-section" id="course-list">
-        <div className="public-container">
-          <p className="public-eyebrow">TAILORED FOR YOU</p>
-          <div className="public-courses-list-heading">
-            <h2 id="course-list-title">Courses shaped around how you drive.</h2>
-            {Object.keys(answers).length > 0 && (
-              <button className="public-course-reset" onClick={skipQuestions} type="button">
-                Clear answers
-              </button>
-            )}
-          </div>
-          {beginnerCourses.length > 0 && (
-            <CourseGroup courses={beginnerCourses} title="Beginner courses" />
-          )}
-          {refresherCourses.length > 0 && (
-            <CourseGroup courses={refresherCourses} title="Already licensed – Refresher courses" />
-          )}
-          {matchingCourses.length === 0 && (
-            <div className="public-course-empty">
-              <p>No course matches all of those answers yet.</p>
-              <span>Change an answer or clear your choices to see the full course list.</span>
-              <button className="public-course-reset" onClick={skipQuestions} type="button">
-                Clear answers
-              </button>
-            </div>
-          )}
-        </div>
-      </section>
-    </>
+    </div>
   )
 }
 
-function CourseGroup({ courses, title }: { courses: CoursePackage[]; title: string }) {
+function CourseGroup({ courses, title }: { courses: Course[]; title: string }) {
   return (
-    <section aria-label={title} className="public-course-list-group">
-      <h3>{title}</h3>
-      <div className="public-course-rows">
-        {courses.map((course) => <CourseRow course={course} key={course.slug} />)}
+    <section aria-label={title} className="inner-course-group">
+      <h2>{title}</h2>
+      <div className="inner-course-table-wrap">
+        <table className="inner-course-table">
+          <thead>
+            <tr>
+              <th scope="col">{site.innerPages.courses.columns.course}</th>
+              <th scope="col">{site.innerPages.courses.columns.lessons}</th>
+              <th scope="col">{site.innerPages.courses.columns.duration}</th>
+              <th scope="col">{site.innerPages.courses.columns.price}</th>
+              <th scope="col">{site.innerPages.courses.columns.enrol}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {courses.map((course) => <CourseRow course={course} key={course.slug} />)}
+          </tbody>
+        </table>
       </div>
     </section>
   )

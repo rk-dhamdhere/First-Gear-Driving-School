@@ -11,7 +11,7 @@ from typing import Any
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import AppException
@@ -23,6 +23,7 @@ from app.models import (
     FollowUpLog,
     ImpactAlert,
     Instructor,
+    InternalNotification,
     Learner,
     Lesson,
     LessonScorecard,
@@ -40,6 +41,7 @@ from app.models.scheduling import VehicleStatus
 from app.models.reliability import (
     FollowUpStep,
     FollowUpStopReason,
+    NotificationSeverity,
     NotificationStatus,
 )
 from app.models.training import RtoStatus, SessionStatus
@@ -55,6 +57,7 @@ FOLLOW_UP_DELAYS = {
 }
 # Time to answer the last follow-up before the enquiry is closed.
 COLD_CLOSE_AFTER = timedelta(days=7)
+PUBLIC_ENQUIRIES_PER_HOUR = 30
 
 
 def _day(value: date) -> str:
@@ -92,6 +95,20 @@ def create_enquiry(db: Session, now: datetime | None = None, **fields: Any) -> L
     )
     db.flush()
     return learner
+
+
+def create_public_enquiry(db: Session, phone: str, **fields: Any) -> None:
+    """Anyone can call this, so a number is added once and the total per hour is capped."""
+    # shortcut: one cap for the whole school, limit per IP address if it is ever reached.
+    recent = db.scalar(
+        select(func.count())
+        .select_from(Learner)
+        .where(Learner.created_at > datetime.now(UTC) - timedelta(hours=1))
+    )
+    if recent >= PUBLIC_ENQUIRIES_PER_HOUR:
+        raise AppException(429, "We are getting many requests. Please try again later.")
+    if db.scalar(select(Learner.id).where(Learner.phone == phone).limit(1)) is None:
+        create_enquiry(db, phone=phone, **fields)
 
 
 def opt_out(db: Session, phone: str) -> int:
@@ -412,6 +429,19 @@ def report_breakdown(
             },
             f"breakdown:{incident.id}:{user.id}",
         )
+    db.add_all(
+        InternalNotification(
+            audience_role=role,
+            category="breakdown",
+            severity=NotificationSeverity.CRITICAL,
+            title=f"Breakdown SOS: {vehicle.name}",
+            body=f"{description}. Location: {location or 'not given'}.",
+            entity_type=incident.__tablename__,
+            entity_id=incident.id,
+        )
+        for role in (UserRole.OWNER, UserRole.OFFICER)
+    )
+    db.flush()
     return incident
 
 

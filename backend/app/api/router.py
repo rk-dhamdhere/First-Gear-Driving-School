@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.api.v1.endpoints.attendance import router as attendance_router
+from app.api.v1.endpoints.audit import router as audit_router
 from app.api.v1.endpoints.auth import router as auth_router
 from app.api.v1.endpoints.automation import router as automation_router
 from app.api.v1.endpoints.automation import staff_router as automation_staff_router
@@ -34,6 +35,7 @@ from app.api.v1.endpoints.advanced import router as advanced_router
 api_router = APIRouter(prefix="/api/v1")
 api_router.include_router(health_router)
 api_router.include_router(auth_router)
+api_router.include_router(audit_router)
 api_router.include_router(learners_router)
 api_router.include_router(parents_router)
 api_router.include_router(documents_router)
