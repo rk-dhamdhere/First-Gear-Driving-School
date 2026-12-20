@@ -133,7 +133,6 @@ export default function LearnerProgressPage() {
     <main className="learner-progress-page">
       <header className="learner-progress-heading">
         <div>
-          <p>YOUR PROGRESS</p>
           <h1>Progress</h1>
           <span>{progress?.package_name ?? 'No course yet'} · lessons, learner licence, and feedback</span>
         </div>
@@ -142,7 +141,6 @@ export default function LearnerProgressPage() {
 
       <section aria-label="Lessons remaining" className="learner-progress-quota-card">
         <div className="learner-progress-quota-copy">
-          <p>LESSONS REMAINING</p>
           <h2>{lessonsRemaining === null ? 'No active course' : `${lessonsRemaining} of ${quota} lessons left`}</h2>
           <span>{completedCount} completed{deductions ? ` · ${deductions} policy deduction${deductions === 1 ? '' : 's'}` : ''}</span>
           <div className="learner-progress-track" role="progressbar" aria-label="Lessons remaining" aria-valuenow={ringProgress} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${ringProgress}%` }} /></div>
@@ -152,7 +150,7 @@ export default function LearnerProgressPage() {
       <section aria-label="Learner licence validity countdown" className={`learner-progress-ll-card learner-progress-ll-card--${llState.toLowerCase().replace(/\s/g, '-')}`}>
         <header>
           <span className="learner-progress-ll-icon"><ShieldCheck size={18} /></span>
-          <div><p>LEARNER LICENCE</p><h2>LL validity countdown</h2></div>
+          <div><h2>LL validity countdown</h2></div>
           <span className={`learner-progress-state-chip learner-progress-state-chip--${llState.toLowerCase().replace(/\s/g, '-')}`}>{llState}</span>
         </header>
         <strong className="learner-progress-ll-countdown">{stateLabel}</strong>
@@ -166,7 +164,7 @@ export default function LearnerProgressPage() {
       <section aria-label="Test readiness advisory" className="learner-progress-readiness">
         <header>
           <span className="learner-progress-readiness-icon"><GraduationCap size={18} /></span>
-          <div><p>TEST READINESS</p><h2>Readiness checklist</h2></div>
+          <div><h2>Readiness checklist</h2></div>
           <span aria-label={`${readyCount} of ${readinessInputs.length} ready`} className={`learner-progress-readiness-badge${missingInputs.length ? ' is-incomplete' : ''}`}>
             <strong>{readyCount}</strong><small>/{readinessInputs.length}</small>
           </span>

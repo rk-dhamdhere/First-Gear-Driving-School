@@ -263,7 +263,7 @@ export default function LearnerOnboardingPage() {
   return (
     <main className="learner-onboarding-page">
       <header className="learner-onboarding-heading">
-        <p>LEARNER PROFILE · {activeLearner.name}</p>
+        <p>{activeLearner.name}</p>
         <h1>Finish your onboarding</h1>
         <span>Complete your documents and e-signature to prepare your learner profile.</span>
       </header>
@@ -284,7 +284,7 @@ export default function LearnerOnboardingPage() {
       {step === 1 && (
         <section aria-labelledby="learner-onboarding-documents-title" className="learner-onboarding-card">
           <div className="learner-onboarding-step-heading">
-            <span>STEP 1 OF 3</span>
+            <span>Step 1 of 3</span>
             <h2 id="learner-onboarding-documents-title">Upload your documents</h2>
             <p>Your files are stored privately. Only you and the FirstGear office can open them.</p>
           </div>
@@ -346,7 +346,7 @@ export default function LearnerOnboardingPage() {
       {step === 2 && (
         <section aria-labelledby="learner-onboarding-signature-title" className="learner-onboarding-card">
           <div className="learner-onboarding-step-heading">
-            <span>STEP 2 OF 3</span>
+            <span>Step 2 of 3</span>
             <h2 id="learner-onboarding-signature-title">Sign your enrolment</h2>
             <p>Draw your signature in the box below using your finger, stylus, or mouse.</p>
           </div>
@@ -388,7 +388,6 @@ export default function LearnerOnboardingPage() {
       {step === 3 && (
         <section aria-labelledby="learner-onboarding-success-title" className="learner-onboarding-card learner-onboarding-success">
           <span className="learner-onboarding-success-icon"><CheckCircle2 size={26} /></span>
-          <p className="learner-onboarding-success-eyebrow">ONBOARDING SUBMITTED</p>
           <h2 id="learner-onboarding-success-title">You’re all set, {activeLearner.name.split(' ')[0]}</h2>
           <p>Your documents and e-signature are ready for the FirstGear team to review.</p>
           <div className="learner-onboarding-status-list">

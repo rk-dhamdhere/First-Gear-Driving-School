@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { ChevronRight, House, LogOut, Search, X } from 'lucide-react'
+import { ChevronRight, House, LogOut, Search } from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { roleLabels, roleNavigation } from '@/config/roleNavigation'
+import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { api } from '@/lib/api'
 import { roleBasePaths, type DemoRole } from '@/lib/roles'
 import { canAccessRoute, getAccessRole } from '@/lib/permissions'
@@ -60,10 +61,8 @@ function ParentConsentBanner() {
 
 function OfficerCommandPalette() {
   const navigate = useNavigate()
-  const inputRef = useRef<HTMLInputElement>(null)
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
-  const [activeIndex, setActiveIndex] = useState(0)
   const term = query.trim().toLowerCase()
   const phoneTerm = term.replace(/\D/g, '')
 
@@ -82,91 +81,34 @@ function OfficerCommandPalette() {
         event.preventDefault()
         setQuery('')
         setOpen((current) => !current)
-      } else if (event.key === 'Escape') {
-        setOpen(false)
-        setQuery('')
-        setActiveIndex(0)
       }
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [])
 
-  useEffect(() => {
-    if (open) inputRef.current?.focus()
-  }, [open])
-
-  function closePalette() {
+  function goTo(path: string) {
+    navigate(path)
     setOpen(false)
-    setQuery('')
-    setActiveIndex(0)
-  }
-
-  function goToPage(segment: string) {
-    navigate(`/officer/${segment}`)
-    closePalette()
-  }
-
-  function goToLearner(id: string) {
-    navigate(`/officer/learners?learner=${encodeURIComponent(id)}`)
-    closePalette()
   }
 
   return (
     <>
-      <button aria-label="Open command palette" className="officer-command-trigger" onClick={() => { setQuery(''); setActiveIndex(0); setOpen(true) }} type="button">
-        <Search aria-hidden="true" size={16} /><span>Search</span><kbd>Ctrl K / ⌘ K</kbd>
+      <button aria-label="Open command palette" className="officer-command-trigger" onClick={() => { setQuery(''); setOpen(true) }} type="button">
+        <Search aria-hidden="true" size={16} /><span>Search</span><kbd>Ctrl K</kbd>
       </button>
-      {open && (
-        <div className="officer-command-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) closePalette() }}>
-          <section aria-label="Command palette" aria-modal="true" className="officer-command-palette" role="dialog">
-            <header>
-              <Search aria-hidden="true" size={18} />
-              <input
-                aria-label="Search officer workspace"
-                onChange={(event) => { setQuery(event.target.value); setActiveIndex(0) }}
-                onKeyDown={(event) => {
-                  if (event.key === 'ArrowDown') {
-                    event.preventDefault()
-                    setActiveIndex((index) => Math.min(index + 1, Math.max(pages.length + learners.length - 1, 0)))
-                  } else if (event.key === 'ArrowUp') {
-                    event.preventDefault()
-                    setActiveIndex((index) => Math.max(index - 1, 0))
-                  } else if (event.key === 'Enter' && pages.length + learners.length > 0) {
-                    event.preventDefault()
-                    if (activeIndex < pages.length) goToPage(pages[activeIndex].segment)
-                    else goToLearner(learners[activeIndex - pages.length].id)
-                  }
-                }}
-                placeholder="Search pages, learners, phone numbers…"
-                ref={inputRef}
-                value={query}
-              />
-              <kbd>ESC</kbd>
-              <button aria-label="Close command palette" onClick={closePalette} type="button"><X size={17} /></button>
-            </header>
-            <div className="officer-command-results">
-              {pages.length > 0 && <>
-                <p className="officer-command-group-title">WORKSPACE</p>
-                {pages.map((item) => {
-                  const Icon = item.icon
-                  const index = pages.indexOf(item)
-                  return <button aria-current={activeIndex === index ? 'true' : undefined} className={`officer-command-result${activeIndex === index ? ' is-active' : ''}`} key={item.segment} onClick={() => goToPage(item.segment)} type="button"><Icon aria-hidden="true" size={16} /><span>{item.label}</span><kbd>Page</kbd></button>
-                })}
-              </>}
-              {learners.length > 0 && <>
-                <p className="officer-command-group-title">LEARNERS</p>
-                {learners.map((learner, learnerIndex) => {
-                  const index = pages.length + learnerIndex
-                  return <button aria-current={activeIndex === index ? 'true' : undefined} className={`officer-command-result${activeIndex === index ? ' is-active' : ''}`} key={learner.id} onClick={() => goToLearner(learner.id)} type="button"><span className="officer-command-avatar">{learner.name.split(' ').map((part) => part[0]).slice(0, 2).join('')}</span><span>{learner.name}<small>{learner.phone}</small></span><ChevronRight aria-hidden="true" size={15} /></button>
-                })}
-              </>}
-              {!pages.length && !learners.length && <p className="officer-command-empty">No pages or learners match “{query}”.</p>}
-            </div>
-            <footer><span><kbd>↵</kbd> Select a result</span><span><kbd>ESC</kbd> Close</span></footer>
-          </section>
-        </div>
-      )}
+      <CommandDialog className="top-[18%] translate-y-0 sm:max-w-xl" description="Search pages, learners and phone numbers" onOpenChange={setOpen} open={open} shouldFilter={false} showCloseButton={false} title="Search the office workspace">
+        <CommandInput onValueChange={setQuery} placeholder="Search pages, learners, phone numbers…" value={query} />
+        <CommandList>
+          <CommandEmpty>No pages or learners match “{query}”.</CommandEmpty>
+          {pages.length > 0 && <CommandGroup heading="Pages">
+            {pages.map(({ icon: Icon, label, segment }) => <CommandItem key={segment} onSelect={() => goTo(`/officer/${segment}`)} value={`page-${segment}`}><Icon aria-hidden="true" />{label}</CommandItem>)}
+          </CommandGroup>}
+          {learners.length > 0 && <CommandGroup heading="Learners">
+            {learners.map((learner) => <CommandItem key={learner.id} onSelect={() => goTo(`/officer/learners?learner=${encodeURIComponent(learner.id)}`)} value={learner.id}>{learner.name}<span className="ml-auto text-muted-foreground">{learner.phone}</span></CommandItem>)}
+          </CommandGroup>}
+        </CommandList>
+      </CommandDialog>
     </>
   )
 }
@@ -204,7 +146,6 @@ function RoleShell({ role }: { role: DemoRole }) {
             <img alt="" className="role-brand-mark" src="/logo-mark.png" />
             <strong>FirstGear</strong>
           </Link>
-          <p className="role-sidebar-label">WORKSPACE</p>
           <nav aria-label="Workspace">
             {navigation.map((item, index) => {
               const Icon = item.icon
@@ -218,15 +159,10 @@ function RoleShell({ role }: { role: DemoRole }) {
                 >
                   <Icon aria-hidden="true" />
                   <span>{item.label}</span>
-                  {index === 0 && <ChevronRight aria-hidden="true" className="role-nav-chevron" />}
                 </NavLink>
               )
             })}
           </nav>
-          <div className="role-sidebar-footer">
-            <span className="role-live-dot" />
-            Pune workspace
-          </div>
         </aside>
       )}
 

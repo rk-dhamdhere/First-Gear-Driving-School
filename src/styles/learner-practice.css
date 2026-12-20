@@ -28,9 +28,8 @@
 .learner-practice-simulator-heading > div > p {
   margin: 0 0 0.3rem;
   color: #568064;
-  font-size: 0.56rem;
+  font-size: 0.75rem;
   font-weight: 850;
-  letter-spacing: 0.11em;
 }
 
 .learner-practice-heading h1 {
@@ -44,7 +43,7 @@
   display: block;
   margin-top: 0.3rem;
   color: #7a867f;
-  font-size: 0.67rem;
+  font-size: 0.75rem;
 }
 
 .learner-practice-streak {
@@ -57,7 +56,7 @@
   border-radius: 999px;
   color: #8a6926;
   background: #fff8e6;
-  font-size: 0.56rem;
+  font-size: 0.75rem;
   font-weight: 800;
 }
 
@@ -82,9 +81,9 @@
   color: #68766b;
   background: transparent;
   font: inherit;
-  font-size: 0.67rem;
+  font-size: 0.75rem;
   font-weight: 750;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .learner-practice-tabs button.is-active {
@@ -102,7 +101,7 @@
   border-radius: 0.7rem;
   color: #3a7349;
   background: #eff8f1;
-  font-size: 0.64rem;
+  font-size: 0.75rem;
   line-height: 1.4;
 }
 
@@ -119,7 +118,7 @@
   border: 0;
   color: inherit;
   background: transparent;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .learner-practice-quiz-panel,
@@ -168,7 +167,7 @@
 .learner-practice-slot-picker header p {
   margin: 0.2rem 0 0;
   color: #7c8980;
-  font-size: 0.59rem;
+  font-size: 0.75rem;
 }
 
 .learner-practice-category-list {
@@ -188,7 +187,7 @@
   color: #35473a;
   text-align: left;
   background: #fcfdfc;
-  cursor: pointer;
+  cursor: var(--cursor-link);
   transition: transform 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
 }
 
@@ -224,19 +223,19 @@
 }
 
 .learner-practice-category strong {
-  font-size: 0.71rem;
+  font-size: 0.75rem;
 }
 
 .learner-practice-category small {
   color: #5a895f;
-  font-size: 0.54rem;
+  font-size: 0.75rem;
   font-weight: 750;
 }
 
 .learner-practice-category em {
   overflow: hidden;
   color: #7c8880;
-  font-size: 0.55rem;
+  font-size: 0.75rem;
   font-style: normal;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -263,7 +262,7 @@
   border-radius: 0.55rem;
   color: #55705c;
   background: #fff;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .learner-practice-question-header > div {
@@ -273,12 +272,12 @@
 }
 
 .learner-practice-question-header strong {
-  font-size: 0.66rem;
+  font-size: 0.75rem;
 }
 
 .learner-practice-question-header span {
   color: #859087;
-  font-size: 0.54rem;
+  font-size: 0.75rem;
 }
 
 .learner-practice-question-count {
@@ -305,9 +304,8 @@
 .learner-practice-topic-label {
   margin: 1rem 0 0.3rem;
   color: #5c9464;
-  font-size: 0.52rem;
+  font-size: 0.75rem;
   font-weight: 850;
-  letter-spacing: 0.12em;
 }
 
 .learner-practice-question > h2 {
@@ -338,7 +336,7 @@
   color: #425348;
   text-align: center;
   background: #fff;
-  cursor: pointer;
+  cursor: var(--cursor-link);
   transition: transform 100ms ease, border-color 120ms ease, background 120ms ease;
 }
 
@@ -349,7 +347,7 @@
 }
 
 .learner-practice-answer:disabled {
-  cursor: default;
+  cursor: var(--cursor-arrow);
 }
 
 .learner-practice-answer-art {
@@ -368,7 +366,7 @@
 
 .learner-practice-answer-label {
   color: #4d5c51;
-  font-size: 0.57rem;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.35;
 }
@@ -408,12 +406,12 @@
 }
 
 .learner-practice-answer-result strong {
-  font-size: 0.65rem;
+  font-size: 0.75rem;
 }
 
 .learner-practice-answer-result p {
   margin: 0.25rem 0 0;
-  font-size: 0.59rem;
+  font-size: 0.75rem;
   line-height: 1.45;
 }
 
@@ -443,9 +441,9 @@
   background: #3b8c4f;
   box-shadow: 0 3px 0 #2b6f3c;
   font: inherit;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 800;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .learner-practice-next:disabled {
@@ -476,9 +474,8 @@
 .learner-practice-result-screen > p {
   margin: 0.8rem 0 0.25rem;
   color: #6a9a69;
-  font-size: 0.55rem;
+  font-size: 0.75rem;
   font-weight: 850;
-  letter-spacing: 0.12em;
 }
 
 .learner-practice-result-screen h2 {
@@ -500,7 +497,7 @@
 .learner-practice-result-screen > span:not(.learner-practice-result-medal) {
   margin-top: 0.15rem;
   color: #7c8880;
-  font-size: 0.6rem;
+  font-size: 0.75rem;
 }
 
 .learner-practice-text-button {
@@ -509,9 +506,9 @@
   color: #507a57;
   background: transparent;
   font: inherit;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   font-weight: 750;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .learner-practice-history {
@@ -536,7 +533,7 @@
   border-radius: 50%;
   color: #42774b;
   background: #edf6ef;
-  font-size: 0.58rem;
+  font-size: 0.75rem;
   font-weight: 800;
 }
 
@@ -569,23 +566,23 @@
 
 .learner-practice-history li strong {
   color: #4a5b4e;
-  font-size: 0.59rem;
+  font-size: 0.75rem;
 }
 
 .learner-practice-history li small {
   color: #89938b;
-  font-size: 0.52rem;
+  font-size: 0.75rem;
 }
 
 .learner-practice-history li b {
   color: #41834c;
-  font-size: 0.67rem;
+  font-size: 0.75rem;
 }
 
 .learner-practice-history-empty {
   margin: 0.5rem 0 0;
   color: #879188;
-  font-size: 0.58rem;
+  font-size: 0.75rem;
 }
 
 .learner-practice-simulator-heading {
@@ -605,7 +602,7 @@
   display: block;
   margin-top: 0.25rem;
   color: #7b887e;
-  font-size: 0.59rem;
+  font-size: 0.75rem;
 }
 
 .learner-practice-session-count {
@@ -649,18 +646,18 @@
   border-radius: 50%;
   color: #839087;
   background: #fff;
-  font-size: 0.63rem;
+  font-size: 0.75rem;
   font-weight: 800;
 }
 
 .learner-practice-session-step strong {
-  font-size: 0.48rem;
+  font-size: 0.75rem;
   text-align: center;
 }
 
 .learner-practice-session-step small {
   color: #879289;
-  font-size: 0.48rem;
+  font-size: 0.75rem;
 }
 
 .learner-practice-session-step--completed {
@@ -690,7 +687,7 @@
 .learner-practice-simulator-summary {
   margin: 0.55rem 0 0;
   color: #728076;
-  font-size: 0.56rem;
+  font-size: 0.75rem;
   text-align: center;
 }
 
@@ -700,7 +697,7 @@
 
 .learner-practice-booked-list h3 {
   margin: 0 0 0.4rem;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
 }
 
 .learner-practice-booked-list article {
@@ -735,17 +732,17 @@
 }
 
 .learner-practice-booked-list article strong {
-  font-size: 0.59rem;
+  font-size: 0.75rem;
 }
 
 .learner-practice-booked-list article small {
   color: #7c8980;
-  font-size: 0.52rem;
+  font-size: 0.75rem;
 }
 
 .learner-practice-booked-list article b {
   color: #4a7b55;
-  font-size: 0.53rem;
+  font-size: 0.75rem;
 }
 
 .learner-practice-slot-picker {
@@ -759,7 +756,7 @@
 }
 
 .learner-practice-slot-picker h3 {
-  font-size: 0.73rem;
+  font-size: 0.75rem;
 }
 
 .learner-practice-simulator-days {
@@ -780,16 +777,16 @@
   border-radius: 0.55rem;
   color: #66746b;
   background: #fff;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .learner-practice-simulator-days button span {
-  font-size: 0.48rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
 .learner-practice-simulator-days button strong {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
 }
 
 .learner-practice-simulator-days button.is-selected {
@@ -801,7 +798,7 @@
 .learner-practice-selected-day {
   margin: 0.55rem 0 0.4rem;
   color: #68766c;
-  font-size: 0.57rem;
+  font-size: 0.75rem;
   font-weight: 750;
 }
 
@@ -823,7 +820,7 @@
   color: #3a7047;
   text-align: left;
   background: #f2f9f3;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .learner-practice-simulator-slots button > span {
@@ -831,14 +828,14 @@
   align-items: center;
   gap: 0.22rem;
   white-space: nowrap;
-  font-size: 0.54rem;
+  font-size: 0.75rem;
   font-weight: 800;
 }
 
 .learner-practice-simulator-slots button > strong {
   overflow: hidden;
   color: #4a5d4e;
-  font-size: 0.51rem;
+  font-size: 0.75rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -846,7 +843,7 @@
 .learner-practice-simulator-slots button > small {
   grid-column: 2;
   color: #76847a;
-  font-size: 0.48rem;
+  font-size: 0.75rem;
 }
 
 .learner-practice-simulator-slots button > svg {
@@ -861,7 +858,7 @@
   border-radius: 0.6rem;
   color: #77837a;
   background: #f7f9f7;
-  font-size: 0.58rem;
+  font-size: 0.75rem;
   line-height: 1.45;
 }
 
@@ -883,7 +880,7 @@
   gap: 0.35rem;
   margin: 0.7rem 0 0;
   color: #7c887f;
-  font-size: 0.52rem;
+  font-size: 0.75rem;
   line-height: 1.4;
 }
 
@@ -918,7 +915,7 @@
   max-width: 18rem;
   margin: 0.4rem 0 0;
   color: #7c8980;
-  font-size: 0.6rem;
+  font-size: 0.75rem;
   line-height: 1.5;
 }
 
@@ -939,7 +936,7 @@
 .learner-practice-parent-note p {
   margin: 0.35rem 0 0;
   color: #758179;
-  font-size: 0.67rem;
+  font-size: 0.75rem;
 }
 
 .learner-practice-overlay {
@@ -973,9 +970,8 @@
 .learner-practice-sheet > header p {
   margin: 0 0 0.25rem;
   color: #568064;
-  font-size: 0.54rem;
+  font-size: 0.75rem;
   font-weight: 850;
-  letter-spacing: 0.1em;
 }
 
 .learner-practice-sheet > header h2 {
@@ -992,7 +988,7 @@
   border-radius: 0.55rem;
   color: #526457;
   background: #fff;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .learner-practice-booking-summary {
@@ -1010,13 +1006,13 @@
   align-items: center;
   gap: 0.5rem;
   color: #4f7758;
-  font-size: 0.64rem;
+  font-size: 0.75rem;
 }
 
 .learner-practice-confirm-note {
   margin: 0.65rem 0 0;
   color: #7a877d;
-  font-size: 0.58rem;
+  font-size: 0.75rem;
 }
 
 @media (min-width: 700px) {
@@ -1104,7 +1100,6 @@
   color: var(--w1-ink-2);
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.08em;
 }
 
 .learner-practice-heading h1 {

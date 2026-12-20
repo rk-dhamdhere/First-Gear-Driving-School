@@ -20,7 +20,7 @@ export default function PassportPage() {
   return (
     <main className="learner-portal-page">
       <header className="learner-portal-heading">
-        <p className="learner-portal-eyebrow">DIGITAL DRIVING PASSPORT</p>
+        <p className="learner-portal-eyebrow">Digital Driving Passport</p>
         <h1>{data.learner_name}</h1>
         <p>{data.package_name}</p>
       </header>

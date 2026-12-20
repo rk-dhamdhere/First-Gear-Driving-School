@@ -59,19 +59,6 @@
   min-width: 0;
 }
 
-.enquiry-page .w1-eyebrow,
-.learners-page .w1-eyebrow,
-.officer-calendar-page .w1-eyebrow,
-.officer-rto-page .w1-eyebrow,
-.officer-payments-page .w1-eyebrow,
-.officer-fleet-page .w1-eyebrow {
-  margin: 0 0 8px;
-  color: #55555a;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-}
-
 .enquiry-page .w1-page-header h1,
 .learners-page .w1-page-header h1,
 .officer-calendar-page .w1-page-header h1,
@@ -185,19 +172,13 @@
 }
 
 .enquiry-page input,
-.enquiry-page select,
 .enquiry-page textarea,
 .learners-page input,
-.learners-page select,
 .officer-calendar-page input,
-.officer-calendar-page select,
 .officer-rto-page input,
-.officer-rto-page select,
 .officer-payments-page input,
-.officer-payments-page select,
 .officer-payments-page textarea,
 .officer-fleet-page input,
-.officer-fleet-page select,
 .officer-fleet-page textarea {
   min-height: 36px;
   border: 1px solid #e3e1da;
@@ -209,19 +190,13 @@
 }
 
 .enquiry-page input:focus,
-.enquiry-page select:focus,
 .enquiry-page textarea:focus,
 .learners-page input:focus,
-.learners-page select:focus,
 .officer-calendar-page input:focus,
-.officer-calendar-page select:focus,
 .officer-rto-page input:focus,
-.officer-rto-page select:focus,
 .officer-payments-page input:focus,
-.officer-payments-page select:focus,
 .officer-payments-page textarea:focus,
 .officer-fleet-page input:focus,
-.officer-fleet-page select:focus,
 .officer-fleet-page textarea:focus {
   border-color: #55555a;
   outline: 2px solid rgb(85 85 90 / 15%);
@@ -267,12 +242,6 @@
 
 .enquiry-page .enquiry-filters label {
   position: relative;
-}
-
-.enquiry-page .enquiry-filters select {
-  min-width: 140px;
-  padding: 0 28px 0 8px;
-  appearance: none;
 }
 
 .enquiry-page .enquiry-filters label > svg {
@@ -619,7 +588,7 @@
 }
 
 .learners-page .learners-table tr[tabindex] {
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .learners-page .learners-table td:nth-child(5),
@@ -728,7 +697,6 @@
 .enquiry-page .enquiry-overlay,
 .officer-payments-page .payments-modal-backdrop {
   position: fixed;
-  z-index: 1000;
   inset: 0;
   display: flex;
   background: rgb(24 24 26 / 40%);
@@ -890,10 +858,6 @@
   font-size: 13px;
 }
 
-.officer-calendar-page .calendar-filter-bar select {
-  padding: 0 8px;
-}
-
 .officer-calendar-page .calendar-workspace {
   gap: 16px;
 }
@@ -918,7 +882,7 @@
 .officer-calendar-page .fc .fc-timegrid-axis-cushion {
   max-width: 52px !important;
   padding: 0 2px;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .officer-calendar-page .fc .fc-scrollgrid,
@@ -1384,7 +1348,6 @@
   }
 
   .enquiry-page .enquiry-filters label,
-  .enquiry-page .enquiry-filters select,
   .enquiry-page .enquiry-archive-toggle {
     width: 100%;
   }

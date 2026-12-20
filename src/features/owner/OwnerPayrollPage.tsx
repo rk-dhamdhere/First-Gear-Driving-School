@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { CalendarDays, Check, ChevronDown, Plus, RefreshCw } from 'lucide-react'
+import { CalendarDays, Check, Plus, RefreshCw } from 'lucide-react'
+import { SelectField } from '@/components/shared/SelectField'
 import { api } from '@/lib/api'
 import { addDays, prettyDate, schoolDate } from '@/lib/time'
 import { PageQueryState } from '@/components/shared/PageQueryState'
@@ -45,11 +46,11 @@ export default function OwnerPayrollPage() {
   return (
     <main className="owner-payroll-page">
       <header className="owner-payroll-heading">
-        <div><p className="owner-payroll-eyebrow">OWNER WORKSPACE / PEOPLE</p><h1>Payroll</h1><p>Teaching hours and pay, from lessons started and ended with a learner code.</p></div>
+        <div><h1>Payroll</h1><p>Teaching hours and pay, from lessons started and ended with a learner code.</p></div>
       </header>
 
       <section className="owner-payroll-toolbar">
-        {period && <label><CalendarDays size={15} /><span>Payroll period</span><select aria-label="Payroll period" value={period.id} onChange={(event) => { setPeriodId(event.target.value); setIsConfirming(false) }}>{periods.map((item) => <option key={item.id} value={item.id}>{monthName(item.period_start)}</option>)}</select><ChevronDown size={14} /></label>}
+        {period && <label><CalendarDays size={15} /><span>Payroll period</span><SelectField aria-label="Payroll period" onValueChange={(id) => { setPeriodId(id); setIsConfirming(false) }} options={periods.map((item) => [item.id, monthName(item.period_start)] as const)} value={period.id} /></label>}
         <form className="owner-payroll-finalize-wrap" onSubmit={(event) => { event.preventDefault(); run.mutate('create') }}>
           <label className="owner-payroll-month">New month <input type="month" required max={schoolDate().slice(0, 7)} value={month} onChange={(event) => setMonth(event.target.value)} /></label>
           <button type="submit" className="owner-payroll-finalize" disabled={run.isPending || isCreated}><Plus size={15} />{isCreated ? 'Already created' : 'Create payroll'}</button>

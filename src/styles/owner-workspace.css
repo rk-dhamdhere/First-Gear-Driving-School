@@ -74,77 +74,12 @@
   color: #55555A;
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.04em;
 }
 
 .owner-overview-actions {
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
-}
-
-.owner-period-control {
-  gap: 0;
-  padding: 0;
-  border: 1px solid #E3E1DA;
-  border-radius: 8px;
-  background: #FFFFFF;
-}
-
-.owner-period-control button {
-  min-height: 36px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 0;
-  color: #55555A;
-  background: transparent;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 400;
-}
-
-.owner-period-control button:first-child {
-  border-radius: 7px 0 0 7px;
-}
-
-.owner-period-control button:last-child {
-  border-radius: 0 7px 7px 0;
-}
-
-.owner-period-control button.is-active {
-  color: #18181A;
-  background: #FFDD00;
-  box-shadow: none;
-  font-weight: 700;
-}
-
-.owner-date-range {
-  gap: 8px;
-  color: #55555A;
-}
-
-.owner-date-range > svg {
-  display: none;
-}
-
-.owner-date-range > span,
-.owner-date-range label {
-  color: #55555A;
-  font-size: 12px;
-  font-weight: 400;
-}
-
-.owner-date-range input {
-  width: 132px;
-  height: 36px;
-  padding: 0 8px;
-  border: 1px solid #E3E1DA;
-  border-radius: 8px;
-  outline: none;
-  color: #18181A;
-  background: #FFFFFF;
-  font: inherit;
-  font-size: 12px;
 }
 
 .owner-export-button,
@@ -499,7 +434,7 @@
 .live-map-simulation-label {
   position: absolute;
   z-index: 500;
-  top: 12px;
+  top: 48px;
   right: 12px;
   padding: 4px 8px;
   border: 1px solid #E3E1DA;
@@ -640,7 +575,7 @@
   color: #18181A;
   background: #FFFFFF;
   text-align: left;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .live-map-vehicle-list-item.is-selected {
@@ -1346,12 +1281,6 @@
   font-size: 13px;
 }
 
-.owner-payroll-toolbar select {
-  min-height: 34px;
-  color: #18181A;
-  font-size: 13px;
-}
-
 .owner-payroll-finalize {
   gap: 8px;
 }
@@ -1384,7 +1313,7 @@
 }
 
 .owner-payroll-main-row {
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .owner-payroll-person {
@@ -1545,15 +1474,6 @@
   background: #B26A00;
 }
 
-.owner-staff-role-select select {
-  min-height: 36px;
-  padding: 0 28px 0 8px;
-  border-color: #E3E1DA;
-  border-radius: 8px;
-  color: #18181A;
-  font-size: 13px;
-}
-
 .owner-audit-card .owner-payroll-card-heading h2 {
   gap: 8px;
 }
@@ -1688,8 +1608,7 @@
   background: #FFFFFF;
 }
 
-.owner-audit-search,
-.owner-audit-filters select {
+.owner-audit-search {
   min-height: 36px;
   height: 36px;
   border: 1px solid #E3E1DA;
@@ -1699,8 +1618,7 @@
   font-size: 13px;
 }
 
-.owner-audit-search input,
-.owner-audit-filters select {
+.owner-audit-search input {
   color: #18181A;
   font-size: 13px;
 }
@@ -1832,9 +1750,7 @@ table.owner-audit-table td.owner-audit-empty {
 .owner-live-map-page input:focus-visible,
 .owner-vehicles-page input:focus-visible,
 .owner-payroll-page input:focus-visible,
-.owner-audit-page input:focus-visible,
-.owner-payroll-page select:focus-visible,
-.owner-audit-page select:focus-visible {
+.owner-audit-page input:focus-visible {
   outline: 2px solid #18181A;
   outline-offset: 2px;
 }
@@ -1898,16 +1814,6 @@ table.owner-audit-table td.owner-audit-empty {
     width: 100%;
     align-items: stretch;
     flex-direction: column;
-  }
-
-  .owner-period-control {
-    width: fit-content;
-    max-width: 100%;
-    overflow: auto;
-  }
-
-  .owner-date-range {
-    flex-wrap: wrap;
   }
 
   .owner-stat-row {
@@ -1991,11 +1897,6 @@ table.owner-audit-table td.owner-audit-empty {
     flex: 1 1 120px;
     align-items: flex-start;
     flex-direction: column;
-  }
-
-  .owner-audit-filters select {
-    width: 100%;
-    max-width: none;
   }
 
   .owner-audit-result-count {

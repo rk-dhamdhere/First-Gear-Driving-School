@@ -40,7 +40,7 @@ export function LearnerMockTest({ canTakeTest, learnerId }: { canTakeTest: boole
       ) : result ? (
         <div className="learner-practice-result-screen">
           <span className="learner-practice-result-medal"><Award size={27} /></span>
-          <p>{result.passed ? 'PASSED' : 'NOT PASSED YET'}</p>
+          <p>{result.passed ? 'Passed' : 'Not passed yet'}</p>
           <strong>{result.correct_answers} <small>/ {result.total_questions}</small></strong>
           <ul className="learner-mock-answers">
             {result.answers.map((answer) => (

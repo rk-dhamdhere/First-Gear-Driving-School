@@ -53,15 +53,7 @@
 .live-map-heading > div:first-child > p:last-child {
   margin: 0;
   color: #68766f;
-  font-size: 11px;
-}
-
-.live-map-eyebrow {
-  margin: 0;
-  color: #718078;
-  font-size: 9px;
-  font-weight: 750;
-  letter-spacing: 0.13em;
+  font-size: 12px;
 }
 
 .live-map-heading-meta {
@@ -71,7 +63,7 @@
   border-radius: 8px;
   color: #67766d;
   background: #fff;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -113,16 +105,15 @@
 
 .live-map-simulation-banner strong {
   color: #76551e;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 800;
-  letter-spacing: 0.11em;
   white-space: nowrap;
 }
 
 .live-map-simulation-banner p {
   margin: 0;
   color: #8c7852;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .live-map-workspace {
@@ -163,7 +154,7 @@
 }
 
 .owner-live-leaflet .leaflet-control-attribution {
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .owner-live-leaflet .leaflet-control-zoom a {
@@ -190,7 +181,7 @@
   color: #57665d;
   background: #ffffffed;
   box-shadow: 0 2px 6px #19322512;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 590;
   white-space: nowrap;
 }
@@ -203,7 +194,7 @@
 
 .live-map-counts strong {
   color: #34493c;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 760;
 }
 
@@ -221,9 +212,9 @@
   background: #fff;
   box-shadow: 0 2px 6px #19322512;
   font-family: inherit;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 650;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .live-map-alert-toggle:hover {
@@ -239,7 +230,7 @@
   border-radius: 9px;
   color: #9a4a40;
   background: #fbe9e6;
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .live-map-scale {
@@ -254,7 +245,7 @@
   color: #5e6f64;
   background: #ffffffeb;
   box-shadow: 0 2px 6px #19322512;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 650;
   pointer-events: none;
 }
@@ -286,7 +277,7 @@
   border-radius: 6px;
   color: #64736a;
   background: transparent;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .live-map-vehicle-panel header > button:hover {
@@ -327,9 +318,8 @@
 .live-map-vehicle-title p {
   margin: 0 0 3px;
   color: #718078;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.06em;
 }
 
 .live-map-vehicle-title h2 {
@@ -349,7 +339,7 @@
   border-radius: 20px;
   color: #286c49;
   background: #e8f4eb;
-  font-size: 7px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -384,14 +374,14 @@
 
 .live-map-detail-pair span {
   color: #849088;
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .live-map-detail-pair strong {
   max-width: 65%;
   overflow: hidden;
   color: #43564a;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 650;
   text-align: right;
   text-overflow: ellipsis;
@@ -421,21 +411,21 @@
 
 .live-map-telemetry strong {
   color: #3b5144;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
 }
 
 .live-map-telemetry small {
   width: 100%;
   color: #85938a;
-  font-size: 7px;
+  font-size: 12px;
 }
 
 .live-map-vehicle-updated {
   gap: 5px;
   margin: 9px 0 0;
   color: #87938c;
-  font-size: 7px;
+  font-size: 12px;
 }
 
 .live-map-alerts {
@@ -483,7 +473,7 @@
 .live-map-alerts-header p {
   margin: 3px 0 0;
   color: #89958e;
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .live-map-alerts-header > button {
@@ -496,7 +486,7 @@
   border-radius: 6px;
   color: #728078;
   background: transparent;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .live-map-alerts-header > button:hover {
@@ -551,21 +541,21 @@
 .live-map-alert-card-heading > b {
   flex: 1;
   color: #4a493f;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 720;
 }
 
 .live-map-alert-card-heading time {
   gap: 3px;
   color: #969d97;
-  font-size: 7px;
+  font-size: 12px;
   white-space: nowrap;
 }
 
 .live-map-alert-description {
   margin: 8px 0;
   color: #6e766f;
-  font-size: 8px;
+  font-size: 12px;
   line-height: 1.45;
 }
 
@@ -582,7 +572,7 @@
 .live-map-impact-stages > div {
   gap: 7px;
   color: #929991;
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .live-map-impact-stages > div > i {
@@ -595,7 +585,7 @@
   border-radius: 50%;
   color: #939c95;
   background: #fff;
-  font-size: 7px;
+  font-size: 12px;
   font-style: normal;
   font-weight: 750;
 }
@@ -627,7 +617,7 @@
   border-radius: 6px;
   color: #866a3d;
   background: #fff6e5;
-  font-size: 7px;
+  font-size: 12px;
   line-height: 1.45;
 }
 
@@ -647,9 +637,9 @@
   color: #805c27;
   background: #fff;
   font-family: inherit;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 680;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .live-map-alert-action:hover {
@@ -669,7 +659,7 @@
 .live-map-alert-complete {
   gap: 5px;
   color: #32704b;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 650;
 }
 
@@ -685,13 +675,13 @@
   gap: 3px;
   overflow: hidden;
   color: #5c6e62;
-  font-size: 7px;
+  font-size: 12px;
   text-overflow: ellipsis;
 }
 
 .live-map-sos-details strong {
   color: #9a9f99;
-  font-size: 7px;
+  font-size: 12px;
   font-weight: 500;
 }
 
@@ -703,7 +693,7 @@
   border-radius: 5px;
   color: #a04d42;
   background: #fcebe8;
-  font-size: 7px;
+  font-size: 12px;
   font-weight: 650;
 }
 
@@ -787,7 +777,7 @@
   .live-map-counts span {
     min-height: 24px;
     padding: 0 6px;
-    font-size: 7px;
+    font-size: 12px;
   }
 }
 

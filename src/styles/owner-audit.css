@@ -25,9 +25,8 @@
 .owner-audit-drawer header > div > p {
   margin: 0 0 0.35rem;
   color: #65826b;
-  font-size: 0.61rem;
+  font-size: 0.75rem;
   font-weight: 800;
-  letter-spacing: 0.1em;
 }
 
 .owner-audit-heading h1 {
@@ -41,7 +40,7 @@
   display: block;
   margin-top: 0.35rem;
   color: #7a867f;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
 }
 
 .owner-audit-export {
@@ -55,9 +54,9 @@
   color: #fff;
   background: #315d43;
   font: inherit;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 750;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .owner-audit-export:disabled {
@@ -74,7 +73,7 @@
   border-radius: 0.65rem;
   color: #5e7763;
   background: #f4f8f4;
-  font-size: 0.64rem;
+  font-size: 0.75rem;
 }
 
 .owner-audit-privacy-note svg {
@@ -113,7 +112,7 @@
   color: #34483a;
   background: transparent;
   font: inherit;
-  font-size: 0.65rem;
+  font-size: 0.75rem;
 }
 
 .owner-audit-filters > label:not(.owner-audit-search) {
@@ -121,26 +120,14 @@
   align-items: center;
   gap: 0.35rem;
   color: #738076;
-  font-size: 0.6rem;
+  font-size: 0.75rem;
   font-weight: 700;
-}
-
-.owner-audit-filters select {
-  max-width: 11rem;
-  min-height: 2.35rem;
-  padding: 0 0.5rem;
-  border: 1px solid #e0e6e1;
-  border-radius: 0.5rem;
-  color: #405447;
-  background: #fff;
-  font: inherit;
-  font-size: 0.62rem;
 }
 
 .owner-audit-result-count {
   flex: 0 0 auto;
   color: #869188;
-  font-size: 0.59rem;
+  font-size: 0.75rem;
 }
 
 .owner-audit-table-card {
@@ -166,7 +153,7 @@
   border-bottom: 1px solid #e8ede9;
   color: #7f8a82;
   background: #f9fbf9;
-  font-size: 0.56rem;
+  font-size: 0.75rem;
   font-weight: 750;
   white-space: nowrap;
 }
@@ -176,7 +163,7 @@
   padding: 0.72rem 0.7rem;
   border-bottom: 1px solid #edf1ed;
   color: #56645a;
-  font-size: 0.6rem;
+  font-size: 0.75rem;
   vertical-align: top;
 }
 
@@ -191,7 +178,7 @@
   border-radius: 999px;
   color: #4a7052;
   background: #eef6ef;
-  font-size: 0.53rem;
+  font-size: 0.75rem;
   font-weight: 750;
   white-space: nowrap;
 }
@@ -210,10 +197,10 @@
   color: #3c6746;
   background: transparent;
   font: inherit;
-  font-size: 0.61rem;
+  font-size: 0.75rem;
   font-weight: 750;
   text-align: left;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .owner-audit-entity:hover {
@@ -223,7 +210,7 @@
 
 .owner-audit-entity small {
   color: #89958b;
-  font-size: 0.49rem;
+  font-size: 0.75rem;
   font-weight: 500;
 }
 
@@ -239,7 +226,7 @@
   overflow-wrap: anywhere;
   color: #67756a;
   font-family: var(--font-family-mono, monospace);
-  font-size: 0.52rem;
+  font-size: 0.75rem;
   line-height: 1.45;
   white-space: pre-wrap;
 }
@@ -268,12 +255,12 @@
 
 .owner-audit-empty > strong {
   color: #425748;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
 }
 
 .owner-audit-empty > span {
   color: #849087;
-  font-size: 0.57rem;
+  font-size: 0.75rem;
 }
 
 .owner-audit-drawer-backdrop {
@@ -313,7 +300,7 @@
   display: block;
   margin-top: 0.3rem;
   color: #829087;
-  font-size: 0.57rem;
+  font-size: 0.75rem;
 }
 
 .owner-audit-drawer header > button {
@@ -325,7 +312,7 @@
   border-radius: 0.5rem;
   color: #657369;
   background: #f2f5f2;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .owner-audit-history-list {
@@ -371,18 +358,18 @@
 
 .owner-audit-history-meta strong {
   color: #405447;
-  font-size: 0.65rem;
+  font-size: 0.75rem;
 }
 
 .owner-audit-history-meta time {
   color: #89958b;
-  font-size: 0.51rem;
+  font-size: 0.75rem;
 }
 
 .owner-audit-history-entry p {
   margin: 0.25rem 0 0.55rem;
   color: #79867d;
-  font-size: 0.55rem;
+  font-size: 0.75rem;
   line-height: 1.4;
 }
 
@@ -404,9 +391,8 @@
   display: block;
   margin-bottom: 0.25rem;
   color: #879389;
-  font-size: 0.48rem;
+  font-size: 0.75rem;
   font-weight: 750;
-  text-transform: uppercase;
 }
 
 .owner-audit-drawer > footer {
@@ -414,7 +400,7 @@
   border-top: 1px solid #e9eee9;
   color: #88948b;
   background: #fafbfa;
-  font-size: 0.53rem;
+  font-size: 0.75rem;
 }
 
 @media (max-width: 900px) {
@@ -441,11 +427,6 @@
     flex: 1;
     align-items: flex-start;
     flex-direction: column;
-  }
-
-  .owner-audit-filters select {
-    width: 100%;
-    max-width: none;
   }
 
   .owner-audit-result-count {

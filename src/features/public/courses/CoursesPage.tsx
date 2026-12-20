@@ -41,7 +41,7 @@ function CourseRow({ course }: { course: Course }) {
       <td>{course.lessonDurationMinutes} min{course.lessonCount === 1 ? '' : ' each'}</td>
       <td className="inner-course-row__price">{course.price}</td>
       <td>
-        <Link className="inner-course-row__enrol w1-button w1-button--primary" to="/enrol">
+        <Link className="inner-course-row__enrol w1-button w1-button--primary" to={`/enrol?course=${course.slug}`}>
           {site.innerPages.courses.columns.enrol}
         </Link>
       </td>
@@ -76,7 +76,6 @@ function CoursesPage() {
   return (
     <div className="inner-page inner-courses-page">
       <header className="inner-page-header">
-        <p className="w1-eyebrow">{site.courseFinder.eyebrow}</p>
         <h1>{site.innerPages.courses.title}</h1>
         <p>{site.innerPages.courses.description}</p>
       </header>
@@ -121,8 +120,7 @@ function CoursesPage() {
                   />
                 ))}
               </div>
-              <p>{site.courseFinder.stepLabel} {activeStep + 1} OF {quizSteps.length}</p>
-              <span>{site.courseFinder.stepLabel} {activeStep + 1}</span>
+              <p>{site.courseFinder.stepLabel} {activeStep + 1} of {quizSteps.length}</p>
             </div>
 
             <div aria-live="polite">

@@ -27,6 +27,7 @@ import EnrolmentWizard from '@/features/officer/EnrolmentWizard'
 import { api } from '@/lib/api'
 import { prettyDate, prettyDateTime } from '@/lib/time'
 import type { LearnerRecord, LearnerStatus, RtoStage } from '@/types/domain'
+import { Modal, ModalTitle } from '@/components/shared/Modal'
 import '@/styles/officer-screens.css'
 
 const learnerTabs = ['Overview', 'Lessons', 'Progress', 'Documents', 'Payments', 'RTO'] as const
@@ -119,7 +120,6 @@ export default function LearnersPage() {
       <PageHeader
         actions={<span className="learners-heading-count">{records.length} learner records</span>}
         description="Search learner records by name or phone."
-        eyebrow="Officer workspace"
         title="Learners"
       />
 
@@ -175,65 +175,60 @@ export default function LearnersPage() {
       </section>
 
       {selectedLearner && (
-        <div className="learner-drawer-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) closeDrawer() }}>
-          <aside aria-labelledby="learner-drawer-title" aria-modal="true" className="learner-drawer" role="dialog">
-            <header className="learner-drawer-header">
-              <div className="learner-drawer-identity">
-                <span className="learners-avatar learners-avatar--large" aria-hidden="true">{selectedLearner.name.split(' ').map((part) => part[0]).slice(0, 2).join('')}</span>
-                <div>
-                  <p className="role-eyebrow">Learner record</p>
-                  <h2 id="learner-drawer-title">{selectedLearner.name}</h2>
-                  <span className="learner-drawer-contact">{selectedLearner.phone} <span>·</span> {selectedLearner.area}</span>
-                </div>
-                <button aria-label="Close learner details" className="learners-icon-button" onClick={closeDrawer} type="button"><X size={19} /></button>
+        <Modal className="learner-drawer" onClose={closeDrawer} overlayClassName="learner-drawer-overlay">
+          <header className="learner-drawer-header">
+            <div className="learner-drawer-identity">
+              <span className="learners-avatar learners-avatar--large" aria-hidden="true">{selectedLearner.name.split(' ').map((part) => part[0]).slice(0, 2).join('')}</span>
+              <div>
+                <ModalTitle>{selectedLearner.name}</ModalTitle>
+                <span className="learner-drawer-contact">{selectedLearner.phone} <span>·</span> {selectedLearner.area}</span>
               </div>
-              <div className="learner-quick-actions">
-                <button onClick={() => openAction('book')} type="button"><CalendarDays aria-hidden="true" size={15} />Book lesson</button>
-                <button onClick={() => openAction('payment')} type="button"><CreditCard aria-hidden="true" size={15} />Record payment</button>
-                {selectedLearner.status !== 'ENROLLED' && <button className="learner-convert-action" onClick={() => { setActionMessage(''); setConversionWizardOpen(true) }} type="button"><Check aria-hidden="true" size={15} />Convert to enrolled</button>}
-                {!selectedLearner.hasLogin && <button disabled={createLogin.isPending} onClick={() => createLogin.mutate(selectedLearner.id)} type="button"><KeyRound aria-hidden="true" size={15} />Create login</button>}
-              </div>
-              {createLogin.error && <p className="learner-action-message" role="alert">{createLogin.error.message}</p>}
-              {actionMessage && <p className="learner-action-message" role="status"><Check aria-hidden="true" size={14} />{actionMessage}</p>}
-            </header>
-
-            <nav aria-label="Learner details" className="learner-detail-tabs" role="tablist">
-              {learnerTabs.map((tab) => (
-                <button
-                  aria-selected={activeTab === tab}
-                  className={activeTab === tab ? 'is-active' : ''}
-                  id={`learner-tab-${tab.toLowerCase().replace(/\s/g, '-')}`}
-                  key={tab}
-                  onClick={() => setTabSelection({ learnerId: selectedLearner.id, tab })}
-                  role="tab"
-                  type="button"
-                >{tab}</button>
-              ))}
-            </nav>
-
-            <div aria-labelledby={`learner-tab-${activeTab.toLowerCase().replace(/\s/g, '-')}`} className="learner-detail-content" role="tabpanel">
-              {activeTab === 'Overview' && <OverviewPanel learner={selectedLearner} />}
-              {activeTab === 'Lessons' && <LessonsPanel learnerId={selectedLearner.id} />}
-              {activeTab === 'Progress' && <ProgressPanel learnerId={selectedLearner.id} />}
-              {activeTab === 'Documents' && <DocumentVaultPanel key={selectedLearner.id} learner={selectedLearner} />}
-              {activeTab === 'Payments' && <PaymentsPanel learner={selectedLearner} />}
-              {activeTab === 'RTO' && <RtoPanel learner={selectedLearner} />}
+              <button aria-label="Close learner details" className="learners-icon-button" onClick={closeDrawer} type="button"><X size={19} /></button>
             </div>
-          </aside>
-        </div>
+            <div className="learner-quick-actions">
+              <button onClick={() => openAction('book')} type="button"><CalendarDays aria-hidden="true" size={15} />Book lesson</button>
+              <button onClick={() => openAction('payment')} type="button"><CreditCard aria-hidden="true" size={15} />Record payment</button>
+              {selectedLearner.status !== 'ENROLLED' && <button className="learner-convert-action" onClick={() => { setActionMessage(''); setConversionWizardOpen(true) }} type="button"><Check aria-hidden="true" size={15} />Convert to enrolled</button>}
+              {!selectedLearner.hasLogin && <button disabled={createLogin.isPending} onClick={() => createLogin.mutate(selectedLearner.id)} type="button"><KeyRound aria-hidden="true" size={15} />Create login</button>}
+            </div>
+            {createLogin.error && <p className="learner-action-message" role="alert">{createLogin.error.message}</p>}
+            {actionMessage && <p className="learner-action-message" role="status"><Check aria-hidden="true" size={14} />{actionMessage}</p>}
+          </header>
+
+          <nav aria-label="Learner details" className="learner-detail-tabs" role="tablist">
+            {learnerTabs.map((tab) => (
+              <button
+                aria-selected={activeTab === tab}
+                className={activeTab === tab ? 'is-active' : ''}
+                id={`learner-tab-${tab.toLowerCase().replace(/\s/g, '-')}`}
+                key={tab}
+                onClick={() => setTabSelection({ learnerId: selectedLearner.id, tab })}
+                role="tab"
+                type="button"
+              >{tab}</button>
+            ))}
+          </nav>
+
+          <div aria-labelledby={`learner-tab-${activeTab.toLowerCase().replace(/\s/g, '-')}`} className="learner-detail-content" role="tabpanel">
+            {activeTab === 'Overview' && <OverviewPanel learner={selectedLearner} />}
+            {activeTab === 'Lessons' && <LessonsPanel learnerId={selectedLearner.id} />}
+            {activeTab === 'Progress' && <ProgressPanel learnerId={selectedLearner.id} />}
+            {activeTab === 'Documents' && <DocumentVaultPanel key={selectedLearner.id} learner={selectedLearner} />}
+            {activeTab === 'Payments' && <PaymentsPanel learner={selectedLearner} />}
+            {activeTab === 'RTO' && <RtoPanel learner={selectedLearner} />}
+          </div>
+        </Modal>
       )}
 
       {actionMode && selectedLearner && (
-        <div className="learner-action-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setActionMode(null) }}>
-          <section aria-labelledby="learner-action-title" aria-modal="true" className="learner-action-dialog" role="dialog">
-            <header><span className="learner-action-dialog-icon">{actionMode === 'book' ? <CalendarDays size={18} /> : <CreditCard size={18} />}</span><button aria-label="Close action" className="learners-icon-button" onClick={() => setActionMode(null)} type="button"><X size={18} /></button></header>
-            <h2 id="learner-action-title">{actionMode === 'book' ? 'Book a lesson' : 'Record a payment'}</h2>
-            <p>{selectedLearner.name} · {courseName(selectedLearner)}</p>
-            {actionMode === 'book'
-              ? <BookLessonForm learner={selectedLearner} onBooked={(message) => finishAction('Lessons', message)} onCancel={() => setActionMode(null)} />
-              : <RecordPaymentForm learner={selectedLearner} onCancel={() => setActionMode(null)} onSaved={(message) => finishAction('Payments', message)} />}
-          </section>
-        </div>
+        <Modal className="learner-action-dialog" onClose={() => setActionMode(null)} overlayClassName="learner-action-overlay">
+          <header><span className="learner-action-dialog-icon">{actionMode === 'book' ? <CalendarDays size={18} /> : <CreditCard size={18} />}</span><button aria-label="Close action" className="learners-icon-button" onClick={() => setActionMode(null)} type="button"><X size={18} /></button></header>
+          <ModalTitle>{actionMode === 'book' ? 'Book a lesson' : 'Record a payment'}</ModalTitle>
+          <p>{selectedLearner.name} · {courseName(selectedLearner)}</p>
+          {actionMode === 'book'
+            ? <BookLessonForm learner={selectedLearner} onBooked={(message) => finishAction('Lessons', message)} onCancel={() => setActionMode(null)} />
+            : <RecordPaymentForm learner={selectedLearner} onCancel={() => setActionMode(null)} onSaved={(message) => finishAction('Payments', message)} />}
+        </Modal>
       )}
       {conversionWizardOpen && selectedLearner && (
         <EnrolmentWizard

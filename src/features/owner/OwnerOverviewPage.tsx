@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { CalendarDays, Check, Download, X } from 'lucide-react'
+import { Check, Download, X } from 'lucide-react'
 import {
   Bar,
   BarChart,
@@ -10,14 +10,14 @@ import {
   Line,
   LineChart,
   ReferenceDot,
-  ResponsiveContainer,
-  Tooltip,
   XAxis,
   YAxis,
 } from 'recharts'
 import { api } from '@/lib/api'
 import { saveFile } from '@/lib/http'
 import { addDays, prettyDate, schoolDate } from '@/lib/time'
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart'
+import { DateRangePicker } from '@/components/shared/DateRangePicker'
 import { PageQueryState } from '@/components/shared/PageQueryState'
 import type { Rate } from '@/types/domain'
 import '@/styles/owner-overview.css'
@@ -26,14 +26,14 @@ import '@/styles/owner-workspace.css'
 type DateRange = { startDate: string; endDate: string }
 
 const currency = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 })
+const rupees = (value: unknown) => <span className="text-sm font-bold">{currency.format(Number(value))}</span>
 const rateText = (rate: Rate) => rate.percent === null ? 'N/A' : `${Math.round(Number(rate.percent))}%`
 
 export default function OwnerOverviewPage() {
   const today = schoolDate()
   const [range, setRange] = useState<DateRange>({ startDate: addDays(today, -29), endDate: today })
-  const [rangePreset, setRangePreset] = useState<'7' | '30' | '90' | 'custom'>('30')
   const [notice, setNotice] = useState('')
-  const isValid = Boolean(range.startDate && range.endDate) && range.startDate <= range.endDate && addDays(range.startDate, 365) >= range.endDate
+  const isValid = addDays(range.startDate, 365) >= range.endDate
   const overview = useQuery({
     queryKey: ['owner-overview', range],
     enabled: isValid,
@@ -78,37 +78,19 @@ export default function OwnerOverviewPage() {
   const cost = measured.reduce((sum, vehicle) => sum + Number(vehicle.running_cost), 0)
   const { enquiry_conversion: conversion, first_try_pass_rate: passRate } = selected
 
-  function applyPreset(preset: typeof rangePreset) {
-    setRangePreset(preset)
-    if (preset !== 'custom') setRange({ startDate: addDays(today, 1 - Number(preset)), endDate: today })
-  }
-
-  function updateRange(next: Partial<DateRange>) {
-    setRange({ ...range, ...next })
-    setRangePreset('custom')
-  }
-
   return (
     <main className="owner-overview-page">
       <header className="owner-overview-heading">
-        <div><p className="owner-overview-eyebrow">OWNER WORKSPACE / ANALYTICS</p><h1>Overview</h1><p>Revenue, dues and learner outcomes.</p></div>
+        <div><h1>Overview</h1><p>Revenue, dues and learner outcomes.</p></div>
         <div className="owner-overview-actions">
-        <div className="owner-period-control" role="group" aria-label="Analytics date preset">
-          {(['7', '30', '90', 'custom'] as const).map((preset) => <button key={preset} type="button" className={rangePreset === preset ? 'is-active' : ''} aria-pressed={rangePreset === preset} onClick={() => applyPreset(preset)}>{preset === 'custom' ? 'Custom' : `Last ${preset} days`}</button>)}
-        </div>
-        <div className="owner-date-range">
-          <CalendarDays size={15} />
-          <label>From<input type="date" aria-label="Date range from" max={range.endDate} value={range.startDate} onChange={(event) => updateRange({ startDate: event.target.value })} /></label>
-          <span>to</span>
-          <label>To<input type="date" aria-label="Date range to" min={range.startDate} max={today} value={range.endDate} onChange={(event) => updateRange({ endDate: event.target.value })} /></label>
-        </div>
+          <DateRangePicker endDate={range.endDate} max={today} onChange={setRange} startDate={range.startDate} />
           {(['csv', 'pdf'] as const).map((format) => (
           <button type="button" className="owner-export-button" disabled={!isValid || exportReport.isPending} key={format} onClick={() => exportReport.mutate(format)}><Download size={15} /> {format.toUpperCase()}</button>
         ))}
         </div>
       </header>
 
-      {!isValid && <p className="owner-export-error" role="alert">Choose a start date before the end date, at most one year apart.</p>}
+      {!isValid && <p className="owner-export-error" role="alert">Choose a range of one year or less.</p>}
       {(overview.error ?? exportReport.error) && <p className="owner-export-error" role="alert">{(overview.error ?? exportReport.error)?.message}</p>}
       {notice && <div className="owner-overview-notice" role="status"><Check className="owner-notice-check" size={14} /><span>{notice}</span><button aria-label="Dismiss update" type="button" onClick={() => setNotice('')}><X size={15} /></button></div>}
 
@@ -125,33 +107,33 @@ export default function OwnerOverviewPage() {
         <article className="owner-chart-card owner-revenue-chart">
           <header className="owner-card-heading"><div><h2>Revenue</h2><p>Payments taken, before refunds · {prettyDate(range.startDate)} – {prettyDate(range.endDate)}</p></div></header>
           <div className="owner-line-chart">
-            <ResponsiveContainer width="100%" height="100%">
+            <ChartContainer className="aspect-auto h-full w-full" config={{}}>
               <LineChart data={data.daily} margin={{ top: 12, right: 12, left: 0, bottom: 0 }}>
                 <CartesianGrid stroke="#E3E1DA" vertical={false} />
-                <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: '#89958e', fontSize: 9 }} minTickGap={25} />
-                <YAxis axisLine={false} tickLine={false} tick={{ fill: '#89958e', fontSize: 9 }} tickFormatter={(value: number) => value >= 1000 ? `₹${Math.round(value / 1000)}k` : `₹${value}`} width={48} />
-                <Tooltip formatter={(value) => currency.format(Number(value))} labelFormatter={(label) => String(label)} contentStyle={{ border: '1px solid #e2e9e4', borderRadius: 8, fontSize: 10 }} />
+                <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: '#89958e', fontSize: 12 }} minTickGap={25} />
+                <YAxis axisLine={false} tickLine={false} tick={{ fill: '#89958e', fontSize: 12 }} tickFormatter={(value: number) => value >= 1000 ? `₹${Math.round(value / 1000)}k` : `₹${value}`} width={48} />
+                <ChartTooltip content={<ChartTooltipContent formatter={rupees} />} />
                 <Line type="monotone" dataKey="revenue" name="Revenue" stroke="#18181A" strokeWidth={2} dot={false} activeDot={{ r: 4, fill: '#18181A', stroke: '#fff', strokeWidth: 2 }} />
                 {lastDay && <ReferenceDot x={lastDay.label} y={lastDay.revenue} r={3} fill="#18181A" stroke="#FFFFFF" />}
               </LineChart>
-            </ResponsiveContainer>
+            </ChartContainer>
           </div>
           {!data.daily.some((day) => day.revenue) && <p className="owner-chart-empty">No collected payments in this date range.</p>}
         </article>
         <article className="owner-chart-card owner-course-bar-card">
           <header className="owner-card-heading"><div><h2>Course income</h2><p>Collections after refunds, by package</p></div><span className="owner-course-selected">{courseIncome[0] && `Highest income: ${courseIncome[0].name}`}</span></header>
           <div className="owner-bar-chart">
-            <ResponsiveContainer width="100%" height="100%">
+            <ChartContainer className="aspect-auto h-full w-full" config={{}}>
               <BarChart data={courseIncome} margin={{ top: 7, right: 10, left: 0, bottom: 2 }}>
                 <CartesianGrid stroke="#E3E1DA" vertical={false} />
-                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#7e8b83', fontSize: 8 }} interval={0} angle={-15} textAnchor="end" height={50} />
-                <YAxis axisLine={false} tickLine={false} tick={{ fill: '#89958e', fontSize: 8 }} tickFormatter={(value: number) => value >= 1000 ? `₹${Math.round(value / 1000)}k` : `₹${value}`} width={45} />
-                <Tooltip formatter={(value) => currency.format(Number(value))} contentStyle={{ border: '1px solid #e2e9e4', borderRadius: 8, fontSize: 10 }} />
+                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#7e8b83', fontSize: 12 }} interval={0} angle={-15} textAnchor="end" height={50} />
+                <YAxis axisLine={false} tickLine={false} tick={{ fill: '#89958e', fontSize: 12 }} tickFormatter={(value: number) => value >= 1000 ? `₹${Math.round(value / 1000)}k` : `₹${value}`} width={45} />
+                <ChartTooltip content={<ChartTooltipContent formatter={rupees} />} />
                 <Bar dataKey="income" name="Course income" fill="#18181A" maxBarSize={38}>
                   {courseIncome.map((course, index) => <Cell key={course.id} fill={index === 0 ? '#FFDD00' : '#18181A'} />)}
                 </Bar>
               </BarChart>
-            </ResponsiveContainer>
+            </ChartContainer>
           </div>
           {!courseIncome.length && <p className="owner-chart-empty">No course income in this date range.</p>}
         </article>

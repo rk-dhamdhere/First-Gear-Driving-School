@@ -47,14 +47,6 @@
   font-size: 13px;
 }
 
-.rto-eyebrow {
-  margin: 0;
-  color: #718078;
-  font-size: 10px;
-  font-weight: 750;
-  letter-spacing: 0.13em;
-}
-
 .rto-view-toggle {
   gap: 3px;
   padding: 3px;
@@ -74,9 +66,9 @@
   color: #64736a;
   background: transparent;
   font-family: inherit;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .rto-view-toggle button.is-active {
@@ -120,7 +112,7 @@
 .rto-alert-strip p {
   margin: 3px 0 0;
   color: #88744c;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .rto-alert-period {
@@ -128,9 +120,8 @@
   border: 1px solid #eee0be;
   border-radius: 20px;
   color: #866c37;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 750;
-  letter-spacing: 0.08em;
   white-space: nowrap;
 }
 
@@ -139,7 +130,7 @@
   border-color: #cfe4d5;
   color: #286545;
   background: #f2faf4;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .rto-success-notice > span {
@@ -155,7 +146,7 @@
   border-radius: 6px;
   color: #5c7e68;
   background: transparent;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .rto-success-notice button:hover {
@@ -189,12 +180,12 @@
   border-radius: 50%;
   color: #4a745a;
   background: #eaf3ed;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 750;
 }
 
 .rto-stepper-item strong {
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 650;
   white-space: nowrap;
 }
@@ -238,7 +229,7 @@
 
 .rto-lane-step {
   color: #87958c;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 750;
 }
 
@@ -246,7 +237,7 @@
   flex: 1;
   margin: 0;
   color: #3c4d43;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 720;
 }
 
@@ -259,7 +250,7 @@
   border-radius: 10px;
   color: #6a7a70;
   background: #e4eae6;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -292,7 +283,7 @@
   border: 1px dashed #d1d9d4;
   border-radius: 8px;
   color: #929d96;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .rto-learner-card {
@@ -301,11 +292,6 @@
   border-radius: 9px;
   background: #fff;
   box-shadow: 0 2px 5px #1c302408;
-  cursor: grab;
-}
-
-.rto-learner-card:active {
-  cursor: grabbing;
 }
 
 .rto-learner-card[draggable='true']:hover {
@@ -321,7 +307,7 @@
 .rto-card-area {
   overflow: hidden;
   color: #7d8a82;
-  font-size: 8px;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -334,7 +320,7 @@
   border-radius: 20px;
   color: #66736c;
   background: #edf0ee;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -377,8 +363,7 @@
   display: block;
   margin-top: 3px;
   color: #8c9890;
-  font-size: 8px;
-  letter-spacing: 0.06em;
+  font-size: 12px;
 }
 
 .rto-countdown-ring {
@@ -409,7 +394,7 @@
 .rto-countdown-ring small {
   margin-top: -10px;
   color: #819087;
-  font-size: 6px;
+  font-size: 12px;
   line-height: 1;
 }
 
@@ -445,12 +430,12 @@
 
 .rto-date-list span {
   color: #849088;
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .rto-date-list strong {
   color: #52635a;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 620;
   white-space: nowrap;
 }
@@ -458,7 +443,7 @@
 .rto-days-remaining {
   margin: 7px 0 0;
   color: #5f7568;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 650;
 }
 
@@ -477,7 +462,7 @@
   border-radius: 6px;
   color: #456b8a;
   background: #eef5fb;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 650;
 }
 
@@ -485,7 +470,7 @@
   width: 100%;
   margin-left: 19px;
   color: #718799;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 450;
 }
 
@@ -518,9 +503,9 @@
   color: #246746;
   background: #f2f8f4;
   font-family: inherit;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 690;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .rto-book-button:hover:not(:disabled),
@@ -547,7 +532,7 @@
 .rto-disabled-reason {
   width: 100%;
   color: #89958e;
-  font-size: 8px;
+  font-size: 12px;
   line-height: 1.4;
 }
 
@@ -572,7 +557,7 @@
   border-bottom: 1px solid #e5ebe7;
   color: #75827b;
   background: #f8faf8;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
   text-align: left;
   white-space: nowrap;
@@ -582,7 +567,7 @@
   padding: 10px 11px;
   border-bottom: 1px solid #edf0ee;
   color: #4e5e55;
-  font-size: 10px;
+  font-size: 12px;
   white-space: nowrap;
 }
 
@@ -598,14 +583,14 @@
 
 .rto-table td:first-child strong {
   color: #304238;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .rto-table td:first-child small,
 .rto-table-booking {
   margin-top: 3px;
   color: #89958e;
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .rto-stage-chip--documents_pending,
@@ -637,7 +622,7 @@
 .rto-table-result {
   gap: 4px;
   color: #2e704b;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -698,7 +683,7 @@
 .rto-dialog-header p:not(.rto-eyebrow) {
   margin: 0;
   color: #748179;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.45;
 }
 
@@ -712,7 +697,7 @@
   border-radius: 7px;
   color: #5e6d64;
   background: transparent;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .rto-dialog-header button:hover {
@@ -726,12 +711,11 @@
   gap: 6px;
   margin-bottom: 14px;
   color: #3e5046;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 650;
 }
 
-.rto-form-field input,
-.rto-form-field select {
+.rto-form-field input {
   width: 100%;
   height: 40px;
   padding: 0 10px;
@@ -741,12 +725,11 @@
   color: #34473d;
   background: #fff;
   font-family: inherit;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 450;
 }
 
-.rto-form-field input:focus,
-.rto-form-field select:focus {
+.rto-form-field input:focus {
   border-color: #4a9671;
   box-shadow: 0 0 0 3px #25835e1c;
 }
@@ -781,17 +764,17 @@
 }
 
 .rto-balance-notice strong {
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .rto-balance-notice small {
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .rto-form-error {
   margin: 6px 0;
   color: #9b4138;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .rto-dialog-actions {
@@ -813,9 +796,9 @@
   border: 1px solid transparent;
   border-radius: 7px;
   font-family: inherit;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 680;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .rto-primary-button {
@@ -864,7 +847,7 @@
   color: #3d5547;
   background: #fff;
   text-align: left;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .rto-result-choice--pass > svg {
@@ -881,7 +864,7 @@
 
 .rto-result-choice span {
   color: #78867e;
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.4;
 }
 
@@ -901,7 +884,7 @@
   margin-top: 12px;
   padding: 11px;
   border-radius: 8px;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.45;
 }
 
@@ -922,7 +905,7 @@
 
 .rto-outcome-detail--fail p {
   margin: 0;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 @media (max-width: 740px) {
@@ -957,4 +940,10 @@
   .rto-dialog {
     padding: 19px;
   }
+}
+
+/* The buttons wrap, so every action stays on screen at 1280px. */
+.role-shell .rto-table td:last-child {
+  min-width: 230px;
+  white-space: normal;
 }

@@ -28,9 +28,8 @@
 .learner-book-heading > div:first-child > p {
   margin: 0 0 0.35rem;
   color: #568064;
-  font-size: 0.58rem;
+  font-size: 0.75rem;
   font-weight: 800;
-  letter-spacing: 0.11em;
 }
 
 .learner-book-heading h1 {
@@ -45,7 +44,7 @@
   display: block;
   margin: 0.35rem 0 0;
   color: #7a867f;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
 }
 
 .learner-book-quota {
@@ -67,7 +66,7 @@
 .learner-book-quota span {
   margin-top: 0.2rem;
   color: #69786e;
-  font-size: 0.52rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
@@ -111,9 +110,8 @@
 .learner-book-course small,
 .learner-book-summary small {
   color: #87918a;
-  font-size: 0.53rem;
+  font-size: 0.75rem;
   font-weight: 800;
-  letter-spacing: 0.07em;
 }
 
 .learner-book-course strong {
@@ -126,7 +124,7 @@
 .learner-book-course b {
   flex: 0 0 auto;
   color: #64746a;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
 }
 
 .learner-book-feedback {
@@ -136,7 +134,7 @@
   padding: 0.75rem;
   border: 1px solid;
   border-radius: 0.75rem;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   line-height: 1.45;
 }
 
@@ -153,7 +151,7 @@
   border: 0;
   color: inherit;
   background: transparent;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .learner-book-feedback--success {
@@ -193,7 +191,7 @@
 
 .learner-book-section-heading p {
   margin-top: 0.22rem;
-  font-size: 0.63rem;
+  font-size: 0.75rem;
 }
 
 .learner-book-week-controls {
@@ -211,7 +209,7 @@
   border-radius: 0.6rem;
   color: #405447;
   background: #fff;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .learner-book-week-strip {
@@ -232,11 +230,11 @@
   border-radius: 0.65rem;
   color: #66746b;
   background: #fff;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .learner-book-day span {
-  font-size: 0.55rem;
+  font-size: 0.75rem;
   font-weight: 650;
 }
 
@@ -262,7 +260,7 @@
   align-items: center;
   gap: 0.4rem;
   color: #526357;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
@@ -289,7 +287,7 @@
   color: #315d43;
   text-align: left;
   background: #f1f8f2;
-  cursor: pointer;
+  cursor: var(--cursor-link);
   transition: border-color 120ms ease, background 120ms ease;
 }
 
@@ -308,7 +306,7 @@
 }
 
 .learner-book-slot-time {
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   font-weight: 800;
   white-space: nowrap;
 }
@@ -316,14 +314,14 @@
 .learner-book-slot-detail {
   overflow: hidden;
   color: #65756a;
-  font-size: 0.59rem;
+  font-size: 0.75rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .learner-book-slot-open {
   color: #347248;
-  font-size: 0.55rem;
+  font-size: 0.75rem;
   font-weight: 750;
   white-space: nowrap;
 }
@@ -354,12 +352,12 @@
 
 .learner-book-waitlist strong {
   color: #655323;
-  font-size: 0.67rem;
+  font-size: 0.75rem;
 }
 
 .learner-book-waitlist span {
   color: #80744f;
-  font-size: 0.59rem;
+  font-size: 0.75rem;
 }
 
 .learner-book-waitlist button {
@@ -370,22 +368,22 @@
   color: #6a5421;
   background: #fff;
   font: inherit;
-  font-size: 0.61rem;
+  font-size: 0.75rem;
   font-weight: 750;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .learner-book-waitlist button:disabled {
   color: #68756c;
   background: #f2f5f2;
-  cursor: default;
+  cursor: var(--cursor-arrow);
 }
 
 .learner-book-availability-note,
 .learner-book-manage-footnote {
   margin: 0.6rem 0 0;
   color: #859087;
-  font-size: 0.57rem;
+  font-size: 0.75rem;
   line-height: 1.45;
 }
 
@@ -395,7 +393,7 @@
   border-radius: 0.65rem;
   color: #7e8981;
   background: #f7f9f7;
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   line-height: 1.45;
 }
 
@@ -406,7 +404,7 @@
   gap: 0.4rem;
   margin-top: 0.75rem;
   color: #56655a;
-  font-size: 0.64rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
@@ -421,7 +419,7 @@
   color: #34483a;
   background: white;
   font: inherit;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
 }
 
 .learner-book-recurring-preview {
@@ -443,13 +441,11 @@
 
 .learner-book-recurring-preview span {
   overflow: hidden;
-  font-size: 0.5rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: 0.75rem;
 }
 
 .learner-book-recurring-preview strong {
-  font-size: 0.56rem;
+  font-size: 0.75rem;
 }
 
 .learner-book-recurring-preview .is-available {
@@ -470,7 +466,7 @@
   gap: 0.4rem;
   margin: 0.65rem 0 0;
   color: #80621d;
-  font-size: 0.59rem;
+  font-size: 0.75rem;
   line-height: 1.45;
 }
 
@@ -492,9 +488,9 @@
   color: #fff;
   background: #315d43;
   font: inherit;
-  font-size: 0.69rem;
+  font-size: 0.75rem;
   font-weight: 750;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .learner-book-recurring-action:disabled,
@@ -526,12 +522,12 @@
 }
 
 .learner-book-upcoming-row strong {
-  font-size: 0.67rem;
+  font-size: 0.75rem;
 }
 
 .learner-book-upcoming-row span {
   color: #7a867e;
-  font-size: 0.58rem;
+  font-size: 0.75rem;
 }
 
 .learner-book-upcoming-row button {
@@ -542,9 +538,9 @@
   color: #356e49;
   background: #f5faf6;
   font: inherit;
-  font-size: 0.61rem;
+  font-size: 0.75rem;
   font-weight: 750;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .learner-book-parent-note {
@@ -564,7 +560,7 @@
 .learner-book-parent-note p {
   margin: 0.4rem 0 0;
   color: #758179;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
 }
 
 .learner-book-overlay {
@@ -601,9 +597,8 @@
 .learner-book-sheet > header p {
   margin: 0 0 0.25rem;
   color: #568064;
-  font-size: 0.55rem;
+  font-size: 0.75rem;
   font-weight: 800;
-  letter-spacing: 0.1em;
 }
 
 .learner-book-sheet > header h2 {
@@ -643,7 +638,7 @@
 
 .learner-book-summary strong {
   color: #36493b;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
 }
 
 .learner-book-pickup {
@@ -658,7 +653,7 @@
 .learner-book-pickup legend {
   padding: 0 0.25rem;
   color: #56655a;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   font-weight: 750;
 }
 
@@ -667,13 +662,13 @@
   align-items: center;
   gap: 0.4rem;
   color: #3e4f43;
-  font-size: 0.65rem;
+  font-size: 0.75rem;
 }
 
 .learner-book-pickup small {
   margin-left: auto;
   color: #7b877e;
-  font-size: 0.56rem;
+  font-size: 0.75rem;
 }
 
 .learner-book-quota-note {
@@ -682,7 +677,7 @@
   gap: 0.4rem;
   margin: 0.75rem 0 0;
   color: #3c734c;
-  font-size: 0.61rem;
+  font-size: 0.75rem;
   line-height: 1.45;
 }
 
@@ -715,7 +710,7 @@
 
 .learner-book-cutoff p {
   margin: 0;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   line-height: 1.5;
 }
 
@@ -747,9 +742,9 @@
   color: #a23830;
   background: #fff7f6;
   font: inherit;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 750;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .learner-book-cancel:disabled {
@@ -786,7 +781,7 @@
   }
 
   .learner-book-course b {
-    font-size: 0.56rem;
+    font-size: 0.75rem;
   }
 }
 
@@ -806,7 +801,6 @@
   color: var(--w1-ink-2);
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.08em;
 }
 
 .learner-book-heading h1 {

@@ -10,12 +10,13 @@ function DevTools() {
   const setPageState = useDevPageStateStore((state) => state.setState)
   const isRolePage = demoRoles.some((role) => pathname === roleBasePaths[role] || pathname.startsWith(`${roleBasePaths[role]}/`))
 
-  if (!import.meta.env.DEV || !isRolePage) return null
+  // Off unless asked for, so a demo from the dev server shows the app as users see it.
+  if (!import.meta.env.DEV || import.meta.env.VITE_DEV_TOOLS !== 'true' || !isRolePage) return null
 
   return (
     <div className="dev-role-switcher">
       <label>
-        <span>PAGE STATE</span>
+        <span>Page state</span>
         <select
           aria-label="Force page state"
           onChange={(event) => setPageState(event.target.value as DevPageState)}

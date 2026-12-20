@@ -74,7 +74,6 @@ export default function LearnerPortalPage() {
   return (
     <main className="learner-portal-page">
       <header className="learner-portal-heading">
-        <p className="learner-portal-eyebrow">{isParentView ? 'PARENT / GUARDIAN ACCOUNT' : 'LEARNER ACCOUNT'}</p>
         <h1>{isParentView ? 'Learner home' : 'Home'}</h1>
         <p>{isParentView
           ? `Lessons and learner-licence dates for ${learner.name}.`
@@ -83,7 +82,7 @@ export default function LearnerPortalPage() {
 
       <section className="learner-portal-profile-card" aria-label="Linked learner profile">
         <div className="learner-portal-profile-copy">
-          <span>{isParentView ? 'LINKED LEARNER' : 'LEARNER PROFILE'}</span>
+          <span>{isParentView ? 'Linked learner' : 'Learner profile'}</span>
           <h2>{learner.name}</h2>
           <p>{data?.courseName ?? 'No course yet'} · {learner.area}</p>
         </div>

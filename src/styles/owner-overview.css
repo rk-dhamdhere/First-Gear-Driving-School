@@ -10,8 +10,6 @@
 .owner-overview-heading,
 .owner-overview-actions,
 .owner-filter-bar,
-.owner-period-control,
-.owner-date-range,
 .owner-revenue-cards,
 .owner-revenue-card,
 .owner-card-heading,
@@ -50,14 +48,6 @@
   font-size: 13px;
 }
 
-.owner-overview-eyebrow {
-  margin: 0;
-  color: #718078;
-  font-size: 10px;
-  font-weight: 750;
-  letter-spacing: 0.13em;
-}
-
 .owner-export-wrap {
   position: relative;
 }
@@ -71,9 +61,9 @@
   color: #43584a;
   background: #fff;
   font-family: inherit;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 660;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .owner-export-button:hover,
@@ -104,7 +94,7 @@
   color: #4c6154;
   background: transparent;
   text-align: left;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .owner-export-menu button:hover {
@@ -119,13 +109,13 @@
   display: grid;
   gap: 3px;
   color: #36493e;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 680;
 }
 
 .owner-export-menu button small {
   color: #87938c;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 450;
 }
 
@@ -134,7 +124,7 @@
   padding: 7px 4px 3px;
   border-top: 1px solid #edf0ee;
   color: #87938c;
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .owner-filter-bar {
@@ -149,74 +139,6 @@
   background: #fff;
 }
 
-.owner-period-control {
-  gap: 3px;
-  padding: 3px;
-  border-radius: 7px;
-  background: #f1f4f2;
-}
-
-.owner-period-control button {
-  min-height: 30px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 5px;
-  color: #728078;
-  background: transparent;
-  font-family: inherit;
-  font-size: 9px;
-  font-weight: 620;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.owner-period-control button.is-active {
-  color: #236645;
-  background: #fff;
-  box-shadow: 0 1px 3px #162b2018;
-}
-
-.owner-date-range {
-  gap: 8px;
-  color: #7a887f;
-}
-
-.owner-date-range > svg {
-  color: #518269;
-}
-
-.owner-date-range > span {
-  color: #a0aaa3;
-  font-size: 9px;
-}
-
-.owner-date-range label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: #78857d;
-  font-size: 8px;
-  font-weight: 650;
-}
-
-.owner-date-range input {
-  width: 130px;
-  height: 31px;
-  padding: 0 7px;
-  border: 1px solid #e1e8e3;
-  border-radius: 6px;
-  outline: none;
-  color: #405349;
-  background: #fff;
-  font-family: inherit;
-  font-size: 9px;
-}
-
-.owner-date-range input:focus {
-  border-color: #74a88b;
-  box-shadow: 0 0 0 3px #25835e1c;
-}
-
 .owner-overview-notice {
   max-width: 1560px;
   min-height: 42px;
@@ -227,7 +149,7 @@
   border-radius: 8px;
   color: #286545;
   background: #f2faf4;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .owner-overview-notice > span:nth-child(2) {
@@ -247,7 +169,7 @@
   border-radius: 5px;
   color: #5c7e68;
   background: transparent;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .owner-revenue-cards {
@@ -295,7 +217,7 @@
 .owner-revenue-card p {
   margin: 0 0 3px;
   color: #78857d;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 620;
 }
 
@@ -314,7 +236,7 @@
   margin-top: 4px;
   overflow: hidden;
   color: #8a968e;
-  font-size: 8px;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -325,7 +247,7 @@
   border-radius: 20px;
   color: #36734e;
   background: #edf7f0;
-  font-size: 7px;
+  font-size: 12px;
   font-weight: 680;
   white-space: nowrap;
 }
@@ -371,7 +293,7 @@
 .owner-card-heading p {
   margin: 4px 0 0;
   color: #859189;
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .owner-chart-legend {
@@ -379,7 +301,7 @@
   align-items: center;
   gap: 6px;
   color: #77847c;
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .owner-chart-legend i {
@@ -423,7 +345,7 @@
 .owner-donut-center span {
   margin-top: 2px;
   color: #87938c;
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .owner-course-legend {
@@ -438,7 +360,7 @@
   align-items: center;
   gap: 7px;
   color: #65736b;
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .owner-course-legend i {
@@ -455,7 +377,7 @@
 
 .owner-course-legend strong {
   color: #42584a;
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .owner-course-bar-card {
@@ -471,7 +393,7 @@
   position: relative;
   margin: -30px 0 15px;
   color: #8b9790;
-  font-size: 9px;
+  font-size: 12px;
   text-align: center;
   pointer-events: none;
 }
@@ -510,7 +432,7 @@
 }
 
 .owner-metric-top strong {
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 680;
 }
 
@@ -541,13 +463,13 @@
   min-height: 24px;
   margin: 3px 0 8px;
   color: #849088;
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .owner-mini-indicator {
   justify-content: space-between;
   color: #a47532;
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .owner-ratio-track {
@@ -570,7 +492,7 @@
 
 .owner-cost-detail {
   color: #826a98;
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .owner-dues-card {
@@ -580,7 +502,7 @@
 
 .owner-dues-card .owner-card-heading a {
   color: #2f7651;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 680;
   text-decoration: none;
 }
@@ -605,7 +527,7 @@
   border-bottom: 1px solid #e8edea;
   color: #78857d;
   background: #f8faf8;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 700;
   text-align: left;
 }
@@ -614,7 +536,7 @@
   padding: 10px 13px;
   border-bottom: 1px solid #eff2f0;
   color: #536159;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .owner-dues-table tbody tr:last-child td {
@@ -623,7 +545,7 @@
 
 .owner-dues-table td strong {
   color: #35473d;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 650;
 }
 
@@ -633,7 +555,7 @@
   border-radius: 18px;
   color: #906a2c;
   background: #fff4dc;
-  font-size: 7px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -702,7 +624,7 @@
 .owner-export-dialog header p:last-child {
   margin: 0;
   color: #748179;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .owner-export-dialog header > button {
@@ -714,7 +636,7 @@
   border-radius: 6px;
   color: #5e6d64;
   background: transparent;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .owner-export-dialog header > button:hover {
@@ -730,7 +652,7 @@
   flex: 1;
   gap: 6px;
   color: #3e5046;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 650;
 }
 
@@ -744,7 +666,7 @@
   color: #34473d;
   background: #fff;
   font-family: inherit;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .owner-export-range input:focus {
@@ -761,7 +683,7 @@
   border-radius: 7px;
   color: #66746b;
   background: #f7faf8;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .owner-export-summary strong {
@@ -772,7 +694,7 @@
 .owner-export-audit {
   gap: 7px;
   color: #78867d;
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .owner-export-audit span {
@@ -783,14 +705,14 @@
   border-radius: 50%;
   color: #567d64;
   background: #edf5ef;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 750;
 }
 
 .owner-export-error {
   margin: 0 0 10px;
   color: #a3453b;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .owner-export-dialog footer {
@@ -814,9 +736,9 @@
   color: #506057;
   background: #fff;
   font-family: inherit;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 660;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .owner-export-cancel:hover {
@@ -860,31 +782,6 @@
   .owner-filter-bar {
     align-items: flex-start;
     flex-direction: column;
-  }
-
-  .owner-period-control {
-    width: 100%;
-    justify-content: space-between;
-  }
-
-  .owner-period-control button {
-    flex: 1;
-    padding: 0 5px;
-  }
-
-  .owner-date-range {
-    width: 100%;
-    flex-wrap: wrap;
-  }
-
-  .owner-date-range label {
-    flex: 1;
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .owner-date-range input {
-    width: 100%;
   }
 
   .owner-revenue-cards {

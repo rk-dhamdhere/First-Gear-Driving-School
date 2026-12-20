@@ -50,14 +50,6 @@
   font-size: 12px;
 }
 
-.owner-vehicles-eyebrow {
-  margin: 0;
-  color: #718078;
-  font-size: 9px;
-  font-weight: 750;
-  letter-spacing: 0.13em;
-}
-
 .owner-vehicles-data-note {
   gap: 6px;
   padding: 7px 9px;
@@ -65,7 +57,7 @@
   border-radius: 20px;
   color: #897449;
   background: #fffaf0;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 620;
   white-space: nowrap;
 }
@@ -127,7 +119,7 @@
 
 .owner-vehicles-summary article small {
   color: #7d8981;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .owner-vehicles-summary article strong {
@@ -138,7 +130,7 @@
 
 .owner-vehicles-summary article div > span {
   color: #919b95;
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .owner-vehicles-table-card {
@@ -169,7 +161,7 @@
 .owner-vehicles-table-heading p {
   margin: 4px 0 0;
   color: #849088;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .owner-vehicles-range-chip {
@@ -177,9 +169,8 @@
   border: 1px solid #e4eae6;
   border-radius: 20px;
   color: #7c8981;
-  font-size: 7px;
+  font-size: 12px;
   font-weight: 730;
-  letter-spacing: 0.09em;
   white-space: nowrap;
 }
 
@@ -199,7 +190,7 @@
   border-bottom: 1px solid #e8edea;
   color: #78857d;
   background: #f8faf8;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 700;
   text-align: left;
   white-space: nowrap;
@@ -209,7 +200,7 @@
   padding: 10px 12px;
   border-bottom: 1px solid #eff2f0;
   color: #536159;
-  font-size: 9px;
+  font-size: 12px;
   vertical-align: middle;
   white-space: nowrap;
 }
@@ -219,7 +210,7 @@
 }
 
 .owner-vehicles-table tbody tr {
-  cursor: pointer;
+  cursor: var(--cursor-link);
   transition: background 120ms ease;
 }
 
@@ -248,7 +239,7 @@
   border-radius: 8px;
   color: #477894;
   background: #eaf3f8;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 800;
 }
 
@@ -265,14 +256,14 @@
 .owner-vehicle-name strong,
 .owner-cost-value {
   color: #34463c;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 680;
 }
 
 .owner-vehicle-name small,
 .owner-cost-subtext {
   color: #87938c;
-  font-size: 7px;
+  font-size: 12px;
 }
 
 .owner-cost-subtext {
@@ -285,12 +276,12 @@
 
 .owner-per-km-value {
   color: #397853;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .owner-na-value {
   color: #9a6d36;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 670;
 }
 
@@ -298,7 +289,7 @@
   display: block;
   margin-top: 2px;
   color: #a28b66;
-  font-size: 7px;
+  font-size: 12px;
   font-weight: 450;
 }
 
@@ -310,7 +301,7 @@
   border-radius: 6px;
   color: #62736a;
   background: #eef2ef;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -321,7 +312,7 @@
 
 .owner-breakdown-count small {
   color: #a14c40;
-  font-size: 7px;
+  font-size: 12px;
   font-weight: 730;
 }
 
@@ -338,12 +329,12 @@
 }
 
 .owner-health-badge strong {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 760;
 }
 
 .owner-health-badge small {
-  font-size: 7px;
+  font-size: 12px;
   font-weight: 650;
   white-space: nowrap;
 }
@@ -376,7 +367,7 @@
   border-radius: 6px;
   color: #829087;
   background: transparent;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .owner-vehicle-open:hover {
@@ -452,7 +443,7 @@
 .owner-vehicle-drawer-header > div > p:last-child {
   margin: 0;
   color: #78857d;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .owner-vehicle-drawer-header > button {
@@ -465,7 +456,7 @@
   border-radius: 7px;
   color: #5e6d64;
   background: transparent;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .owner-vehicle-drawer-header > button:hover {
@@ -481,7 +472,7 @@
   border-radius: 7px;
   color: #99493f;
   background: #fff4f1;
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .owner-repeat-alert strong {
@@ -499,7 +490,7 @@
   gap: 6px;
   margin: 0 0 5px;
   color: #85642f;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 730;
 }
 
@@ -509,7 +500,7 @@
   margin: 0;
   padding-left: 19px;
   color: #8c7650;
-  font-size: 8px;
+  font-size: 12px;
   line-height: 1.4;
 }
 
@@ -531,12 +522,12 @@
 
 .owner-vehicle-detail-stats span {
   color: #7c8981;
-  font-size: 7px;
+  font-size: 12px;
 }
 
 .owner-vehicle-detail-stats strong {
   color: #30463a;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 730;
 }
 
@@ -556,19 +547,19 @@
 .owner-vehicle-detail-section > header h3 {
   margin: 0;
   color: #304238;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 710;
 }
 
 .owner-vehicle-detail-section > header p {
   margin: 3px 0 0;
   color: #87938c;
-  font-size: 7px;
+  font-size: 12px;
 }
 
 .owner-cost-breakdown > header > span {
   color: #2c6e49;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 730;
 }
 
@@ -590,14 +581,14 @@
 
 .owner-cost-chart-center strong {
   color: #30463a;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 720;
 }
 
 .owner-cost-chart-center span {
   margin-top: 2px;
   color: #87938c;
-  font-size: 7px;
+  font-size: 12px;
 }
 
 .owner-cost-legend {
@@ -610,7 +601,7 @@
   grid-template-columns: 7px minmax(0, 1fr) auto;
   gap: 7px;
   color: #68766e;
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .owner-cost-legend i {
@@ -621,7 +612,7 @@
 
 .owner-cost-legend strong {
   color: #405449;
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .owner-history-count {
@@ -633,7 +624,7 @@
   border-radius: 11px;
   color: #65756a;
   background: #eef2ef;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 720;
 }
 
@@ -687,19 +678,19 @@
 
 .owner-breakdown-history li strong {
   color: #3e5046;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 680;
 }
 
 .owner-breakdown-history li p {
   margin: 3px 0;
   color: #7f8b83;
-  font-size: 7px;
+  font-size: 12px;
 }
 
 .owner-breakdown-history li small {
   color: #568166;
-  font-size: 7px;
+  font-size: 12px;
 }
 
 .owner-history-empty {
@@ -709,7 +700,7 @@
   border-radius: 6px;
   color: #4e7d5f;
   background: #f1f8f3;
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .owner-score-inputs > header {
@@ -726,7 +717,7 @@
   display: grid;
   gap: 5px;
   color: #64736a;
-  font-size: 7px;
+  font-size: 12px;
   font-weight: 650;
 }
 
@@ -747,7 +738,7 @@
   color: #354a3e;
   background: transparent;
   font-family: inherit;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 650;
 }
 
@@ -762,7 +753,7 @@
 
 .owner-score-grid small {
   color: #929d95;
-  font-size: 7px;
+  font-size: 12px;
   white-space: nowrap;
 }
 
@@ -770,7 +761,7 @@
   gap: 5px;
   margin-top: 9px;
   color: #7c8981;
-  font-size: 7px;
+  font-size: 12px;
 }
 
 .owner-score-formula svg {
@@ -782,7 +773,7 @@
   gap: 6px;
   padding: 3px 2px 0;
   color: #929c95;
-  font-size: 7px;
+  font-size: 12px;
 }
 
 .owner-vehicle-drawer-footer svg {

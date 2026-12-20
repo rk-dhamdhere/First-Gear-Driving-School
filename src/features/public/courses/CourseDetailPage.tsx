@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { site } from '@/content/site'
 import { CoursesStatus } from './CoursesStatus'
@@ -15,11 +15,10 @@ function CourseDetailPage() {
   if (!course) {
     return (
       <div className="inner-page inner-course-not-found">
-        <p className="w1-eyebrow">Courses</p>
         <h1>Course not found</h1>
         <p>Browse the available courses.</p>
         <Link className="w1-button w1-button--primary" to="/courses">
-          All courses <ArrowRight aria-hidden="true" />
+          All courses
         </Link>
       </div>
     )
@@ -39,9 +38,8 @@ function CourseDetails({ course }: { course: Course }) {
         All courses
       </Link>
       <header className="inner-page-header">
-        <p className="w1-eyebrow">{course.code} · {course.category === 'beginner' ? 'New learners' : 'Already licensed'}</p>
         <h1>{course.name}</h1>
-        <p>{copy.intro}</p>
+        <p>{course.description}</p>
       </header>
 
       <div className="inner-course-detail-layout">
@@ -81,20 +79,23 @@ function CourseDetails({ course }: { course: Course }) {
         </div>
 
         <aside aria-label={`${course.name} price`} className="inner-price-panel">
-          <p className="w1-eyebrow">Price</p>
-          <h2>{course.name}</h2>
+          <h2>Price</h2>
           <dl>
             <div>
               <dt>{copy.schoolFee}</dt>
               <dd>{course.price}</dd>
             </div>
             <div>
+              <dt>{site.enrol.gst}</dt>
+              <dd>{copy.addedToFee}</dd>
+            </div>
+            <div>
               <dt>{copy.governmentFee}</dt>
               <dd>{copy.billedSeparately}</dd>
             </div>
           </dl>
-          <Link className="w1-button w1-button--enrol w1-button--public" to="/enrol">
-            Enrol <ArrowRight aria-hidden="true" />
+          <Link className="w1-button w1-button--enrol w1-button--public" to={`/enrol?course=${course.slug}`}>
+            Enrol in {course.name}
           </Link>
         </aside>
       </div>

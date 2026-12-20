@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import {
@@ -19,6 +19,7 @@ import { addDays, prettyDate, prettyDateTime, prettyTime, schoolDate, weekday } 
 import { LoadingSkeleton } from '@/components/shared/LoadingSkeleton'
 import { PageQueryState } from '@/components/shared/PageQueryState'
 import type { FleetVehicle, Learner, Lesson, LessonStatus } from '@/types/domain'
+import { Modal, ModalTitle } from '@/components/shared/Modal'
 import '@/styles/instructor-today.css'
 
 type RouteLesson = Lesson & { learner?: Learner; vehicle?: FleetVehicle; address: string }
@@ -74,7 +75,7 @@ export default function InstructorTodayPage() {
   return (
     <main className="instructor-today-page">
       <header className="instructor-today-header">
-        <div><p className="instructor-today-eyebrow">INSTRUCTOR</p><h1>Today</h1><p>{prettyDate(activeDate, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p></div>
+        <div><h1>Today</h1><p>{prettyDate(activeDate, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p></div>
         {instructor && <span className="instructor-shift-pill"><i />{isOff ? 'Weekly off day' : 'Working day'}</span>}
       </header>
 
@@ -137,54 +138,44 @@ function LearnerQuickProfile({ lesson, onClose }: { lesson: RouteLesson; onClose
   const [note, setNote] = useState('')
   const signOff = useMutation({ mutationFn: (enrollmentId: string) => api.signOffCourse(enrollmentId, note.trim() || null) })
 
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [onClose])
-
   const progress = profile.data?.progress
   const percent = Math.round(progress?.practical_progress_percentage ?? 0)
 
-  return <div className="instructor-sheet-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
-    <section className="instructor-quick-sheet" role="dialog" aria-modal="true" aria-labelledby="instructor-profile-name">
-      <div className="instructor-sheet-grab" />
-      <header className="instructor-sheet-header"><div><p className="instructor-today-eyebrow">LEARNER QUICK PROFILE</p><h2 id="instructor-profile-name">{lesson.learner?.name ?? 'Learner'}</h2>{lesson.pickupMode === 'HOME' ? <a href={getMapUrl(lesson.address)} rel="noreferrer" target="_blank"><MapPin size={13} />{lesson.address} · open map</a> : <span><MapPin size={13} />{lesson.address}</span>}</div><button type="button" aria-label="Close learner profile" onClick={onClose}><X size={18} /></button></header>
-      <div className="instructor-profile-scroll">
-        {profile.isPending && <LoadingSkeleton lines={4} />}
-        {profile.error && <p role="alert">{profile.error.message}</p>}
-        {progress && <section className="instructor-profile-progress" aria-label="Learner progress summary">
-          <div className="instructor-profile-progress-heading"><span><UserRound size={15} />COURSE PROGRESS</span><strong>{progress.completed_lessons} / {progress.total_allocated_lessons} lessons</strong></div>
-          <div className="instructor-progress-track" role="progressbar" aria-label="Lesson progress" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${percent}%` }} /></div>
-          <div className="instructor-progress-meta"><span>{progress.package_name ?? 'No course yet'}</span><span>{lesson.lessonType === 'TRIAL' ? 'Trial lesson' : `${progress.remaining_lessons} left`}</span></div>
-        </section>}
+  return <Modal className="instructor-quick-sheet" onClose={onClose} overlayClassName="instructor-sheet-backdrop">
+    <div className="instructor-sheet-grab" />
+    <header className="instructor-sheet-header"><div><ModalTitle>{lesson.learner?.name ?? 'Learner'}</ModalTitle>{lesson.pickupMode === 'HOME' ? <a href={getMapUrl(lesson.address)} rel="noreferrer" target="_blank"><MapPin size={13} />{lesson.address} · open map</a> : <span><MapPin size={13} />{lesson.address}</span>}</div><button type="button" aria-label="Close learner profile" onClick={onClose}><X size={18} /></button></header>
+    <div className="instructor-profile-scroll">
+      {profile.isPending && <LoadingSkeleton lines={4} />}
+      {profile.error && <p role="alert">{profile.error.message}</p>}
+      {progress && <section className="instructor-profile-progress" aria-label="Learner progress summary">
+        <div className="instructor-profile-progress-heading"><span><UserRound size={15} />Course progress</span><strong>{progress.completed_lessons} / {progress.total_allocated_lessons} lessons</strong></div>
+        <div className="instructor-progress-track" role="progressbar" aria-label="Lesson progress" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${percent}%` }} /></div>
+        <div className="instructor-progress-meta"><span>{progress.package_name ?? 'No course yet'}</span><span>{lesson.lessonType === 'TRIAL' ? 'Trial lesson' : `${progress.remaining_lessons} left`}</span></div>
+      </section>}
 
-        {profile.data && <>
-          <section className="instructor-profile-section">
-            <header><div className="instructor-profile-section-icon"><NotebookPen size={15} /></div><div><h3>Last public note</h3><span>{profile.data.publicNote ? `Shared with learner · ${prettyDate(profile.data.publicNote.start_at)}` : 'Shared with learner'}</span></div></header>
-            <p className="instructor-public-note">{profile.data.publicNote?.public_note ?? 'No note yet.'}</p>
-          </section>
-          <section className="instructor-profile-section instructor-private-section">
-            <header><div className="instructor-profile-section-icon"><Shield size={15} /></div><div><h3>Last internal note <span className="instructor-private-label">PRIVATE</span></h3><span>Only for instructors and the office. Write it on the scorecard.</span></div></header>
-            <p className="instructor-public-note">{profile.data.internalNote?.internal_note ?? 'No note yet.'}</p>
-          </section>
+      {profile.data && <>
+        <section className="instructor-profile-section">
+          <header><div className="instructor-profile-section-icon"><NotebookPen size={15} /></div><div><h3>Last public note</h3><span>{profile.data.publicNote ? `Shared with learner · ${prettyDate(profile.data.publicNote.start_at)}` : 'Shared with learner'}</span></div></header>
+          <p className="instructor-public-note">{profile.data.publicNote?.public_note ?? 'No note yet.'}</p>
+        </section>
+        <section className="instructor-profile-section instructor-private-section">
+          <header><div className="instructor-profile-section-icon"><Shield size={15} /></div><div><h3>Last internal note <span className="instructor-private-label">Private</span></h3><span>Only for instructors and the office. Write it on the scorecard.</span></div></header>
+          <p className="instructor-public-note">{profile.data.internalNote?.internal_note ?? 'No note yet.'}</p>
+        </section>
+      </>}
+
+      <section className="instructor-profile-session"><Clock3 size={14} /><span>{prettyDateTime(lesson.startAt)} · {lesson.durationMinutes} min session</span></section>
+      <Link className="instructor-profile-session" to={`/instructor/scorecard/${lesson.lessonId}`}><ClipboardCheck size={14} /><span>Open lesson and scorecard</span></Link>
+
+      {lesson.enrollmentId && progress?.remaining_lessons === 0 && <section className="instructor-profile-section">
+        <header><div className="instructor-profile-section-icon"><Award size={15} /></div><div><h3>Course sign-off</h3><span>Lets the learner share their driving passport. It cannot be undone.</span></div></header>
+        {signOff.isSuccess ? <p role="status">Course signed off.</p> : <>
+          <label className="instructor-private-note-label" htmlFor="sign-off-note">Public note <small>Optional</small></label>
+          <textarea id="sign-off-note" value={note} onChange={(event) => setNote(event.target.value)} rows={2} maxLength={1000} />
+          {signOff.error && <p role="alert">{signOff.error.message}</p>}
+          <div className="instructor-private-actions"><span>Shown on the passport</span><button type="button" disabled={signOff.isPending} onClick={() => { if (lesson.enrollmentId) signOff.mutate(lesson.enrollmentId) }}>Sign off course</button></div>
         </>}
-
-        <section className="instructor-profile-session"><Clock3 size={14} /><span>{prettyDateTime(lesson.startAt)} · {lesson.durationMinutes} min session</span></section>
-        <Link className="instructor-profile-session" to={`/instructor/scorecard/${lesson.lessonId}`}><ClipboardCheck size={14} /><span>Open lesson and scorecard</span></Link>
-
-        {lesson.enrollmentId && progress?.remaining_lessons === 0 && <section className="instructor-profile-section">
-          <header><div className="instructor-profile-section-icon"><Award size={15} /></div><div><h3>Course sign-off</h3><span>Lets the learner share their driving passport. It cannot be undone.</span></div></header>
-          {signOff.isSuccess ? <p role="status">Course signed off.</p> : <>
-            <label className="instructor-private-note-label" htmlFor="sign-off-note">Public note <small>Optional</small></label>
-            <textarea id="sign-off-note" value={note} onChange={(event) => setNote(event.target.value)} rows={2} maxLength={1000} />
-            {signOff.error && <p role="alert">{signOff.error.message}</p>}
-            <div className="instructor-private-actions"><span>Shown on the passport</span><button type="button" disabled={signOff.isPending} onClick={() => { if (lesson.enrollmentId) signOff.mutate(lesson.enrollmentId) }}>Sign off course</button></div>
-          </>}
-        </section>}
-      </div>
-    </section>
-  </div>
+      </section>}
+    </div>
+  </Modal>
 }

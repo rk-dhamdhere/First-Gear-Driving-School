@@ -24,7 +24,6 @@ export function LearnerPassportCard({ enrollmentId }: { enrollmentId: string | n
     <section aria-label="Digital Driving Passport" className="learner-passport-card">
       <header>
         <div>
-          <p>DIGITAL RECORD</p>
           <h2>Digital Driving Passport</h2>
         </div>
       </header>

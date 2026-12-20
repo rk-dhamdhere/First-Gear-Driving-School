@@ -2,7 +2,6 @@
 export interface CourseCopy {
   /** The package code in the database, in lower case with dashes. */
   slug: string
-  code: string
   category: 'beginner' | 'refresher'
   vehicle: 'bike' | 'car'
   subtitle: string
@@ -15,11 +14,10 @@ export interface CourseCopy {
 export const courseCopy: CourseCopy[] = [
   {
     slug: 'two-wheeler',
-    code: 'BC 01',
     category: 'beginner',
     vehicle: 'bike',
     subtitle: 'Build steady riding basics and road awareness.',
-    description: 'Build balance and road awareness with focused, one-to-one riding practice.',
+    description: 'Learn balance, braking and riding in traffic.',
     confidenceLevels: ['new', 'some-experience'],
     goals: ['licence', 'confidence', 'skills'],
     faqs: [
@@ -31,11 +29,10 @@ export const courseCopy: CourseCopy[] = [
   },
   {
     slug: 'car-learner',
-    code: 'BC 02',
     category: 'beginner',
     vehicle: 'car',
     subtitle: 'Start from the basics and build road confidence.',
-    description: 'Start with the basics and grow steady behind the wheel, one lesson at a time.',
+    description: 'Start from zero: controls, traffic, parking and the highway, in a car with dual controls.',
     confidenceLevels: ['new', 'some-experience'],
     goals: ['licence', 'confidence', 'skills'],
     faqs: [
@@ -47,11 +44,10 @@ export const courseCopy: CourseCopy[] = [
   },
   {
     slug: 'car-licence',
-    code: 'BC 03',
     category: 'beginner',
     vehicle: 'car',
     subtitle: 'Get guidance from your first lesson through the licence journey.',
-    description: 'Learn to drive with guidance from your first lesson through the licence journey.',
+    description: 'Learn to drive, with your licence forms, RTO test booking and the test-day car taken care of.',
     confidenceLevels: ['new', 'some-experience'],
     goals: ['licence'],
     faqs: [
@@ -63,11 +59,10 @@ export const courseCopy: CourseCopy[] = [
   },
   {
     slug: 'refresher',
-    code: 'RC 01',
     category: 'refresher',
     vehicle: 'car',
     subtitle: 'A focused session to polish your real-road confidence.',
-    description: 'Polish your skills and feel more at ease on the road with a focused drive.',
+    description: 'Already licensed but out of practice? Spend an hour on the skill you want back.',
     confidenceLevels: ['some-experience', 'returning'],
     goals: ['confidence', 'skills'],
     faqs: [

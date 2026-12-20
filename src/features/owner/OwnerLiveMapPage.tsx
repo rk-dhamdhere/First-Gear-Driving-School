@@ -78,7 +78,7 @@ export default function OwnerLiveMapPage() {
   return (
     <main className="owner-live-map-page">
       <header className="live-map-heading">
-        <div><p className="live-map-eyebrow">OWNER WORKSPACE / FLEET</p><h1>Live map</h1><p>Vehicles with a booking right now, around Pune.</p></div>
+        <div><h1>Live map</h1><p>Vehicles with a booking right now, around Pune.</p></div>
         <div className="live-map-heading-meta"><span className="live-map-status-dot" />{positions.length} on the map<span className="live-map-meta-divider">·</span><span>{status === 'live' ? 'Connected' : status === 'connecting' ? 'Connecting…' : 'Not connected'}</span></div>
       </header>
 

@@ -7,7 +7,6 @@ function AboutPage() {
   return (
     <div className="inner-page inner-about-page">
       <header className="inner-page-header">
-        <p className="w1-eyebrow">{site.about.eyebrow}</p>
         <h1>{copy.title}</h1>
         <p>{copy.description}</p>
       </header>

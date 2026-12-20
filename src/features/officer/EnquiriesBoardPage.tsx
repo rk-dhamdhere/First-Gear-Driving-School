@@ -3,7 +3,6 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import {
   Archive,
   Check,
-  ChevronDown,
   Filter,
   MapPin,
   Plus,
@@ -16,6 +15,8 @@ import { PageHeader } from '@/components/shared/PageHeader'
 import { api, type LearnerInput } from '@/lib/api'
 import { prettyDate, schoolDate } from '@/lib/time'
 import type { Learner, LearnerStatus, VehicleType } from '@/types/domain'
+import { SelectField } from '@/components/shared/SelectField'
+import { Modal, ModalTitle } from '@/components/shared/Modal'
 import '@/styles/officer-screens.css'
 
 const stages = [
@@ -113,7 +114,6 @@ export default function EnquiriesBoardPage() {
       <PageHeader
         actions={<button className="enquiry-primary-button" onClick={() => setShowAddForm(true)} type="button"><Plus aria-hidden="true" size={16} />Add enquiry</button>}
         description="Track new enquiries, follow-ups, trials, and enrolments."
-        eyebrow="Officer workspace"
         title="Enquiries"
       />
 
@@ -126,15 +126,11 @@ export default function EnquiriesBoardPage() {
           <span className="enquiry-filter-icon"><Filter aria-hidden="true" size={15} /> Filter</span>
           <label>
             <span className="sr-only">Vehicle filter</span>
-            <select onChange={(event) => setVehicleFilter(event.target.value)} value={vehicleFilter}>
-              <option>All vehicles</option><option>Car</option><option>Scooter</option>
-            </select><ChevronDown aria-hidden="true" size={14} />
+            <SelectField onValueChange={setVehicleFilter} options={['All vehicles', 'Car', 'Scooter'].map((label) => [label, label] as const)} value={vehicleFilter} />
           </label>
           <label>
             <span className="sr-only">Learner licence filter</span>
-            <select onChange={(event) => setLicenceFilter(event.target.value)} value={licenceFilter}>
-              <option>Any LL status</option><option>Have LL</option><option>No LL</option><option>LL not asked</option>
-            </select><ChevronDown aria-hidden="true" size={14} />
+            <SelectField onValueChange={setLicenceFilter} options={['Any LL status', 'Have LL', 'No LL', 'LL not asked'].map((label) => [label, label] as const)} value={licenceFilter} />
           </label>
         </div>
         <button
@@ -227,43 +223,39 @@ export default function EnquiriesBoardPage() {
       )}
 
       {showAddForm && (
-        <div className="enquiry-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowAddForm(false) }}>
-          <aside aria-labelledby="add-enquiry-title" aria-modal="true" className="enquiry-drawer" role="dialog">
-            <header className="enquiry-drawer-header">
-              <div><p className="role-eyebrow">New lead</p><h2 id="add-enquiry-title">Add enquiry</h2></div>
-              <button aria-label="Close form" className="enquiry-icon-button" onClick={() => setShowAddForm(false)} type="button"><X size={19} /></button>
-            </header>
-            <form className="enquiry-form" onSubmit={addEnquiry}>
-              <label>Name<input autoFocus onChange={(event) => setNewEnquiry({ ...newEnquiry, name: event.target.value })} required value={newEnquiry.name} /></label>
-              <label>Phone<input autoComplete="tel" inputMode="tel" onChange={(event) => { setNewEnquiry({ ...newEnquiry, phone: event.target.value }); setFormError('') }} placeholder="10-digit number" required value={newEnquiry.phone} /></label>
-              {(formError || add.error) && <p className="enquiry-form-error" role="alert">{formError || add.error?.message}</p>}
-              <div className="enquiry-form-row">
-                <label>Vehicle<select onChange={(event) => setNewEnquiry({ ...newEnquiry, vehicle: event.target.value as VehicleType })} value={newEnquiry.vehicle}><option value="CAR">Car</option><option value="SCOOTER">Scooter</option></select></label>
-                <label>LL status<select onChange={(event) => setNewEnquiry({ ...newEnquiry, licence: event.target.value })} value={newEnquiry.licence}><option value="">Not asked</option><option value="no">No LL</option><option value="yes">Have LL</option></select></label>
-              </div>
-              <label>Pick-up location<input onChange={(event) => setNewEnquiry({ ...newEnquiry, location: event.target.value })} placeholder="Area or landmark" value={newEnquiry.location} /></label>
-              <label><input checked={newEnquiry.wantsWoman} onChange={(event) => setNewEnquiry({ ...newEnquiry, wantsWoman: event.target.checked })} type="checkbox" /> Wants a woman instructor</label>
-              <div className="enquiry-form-actions">
-                <button className="enquiry-secondary-button" onClick={() => setShowAddForm(false)} type="button">Cancel</button>
-                <button className="enquiry-primary-button" disabled={add.isPending} type="submit"><Plus aria-hidden="true" size={16} /> Save enquiry</button>
-              </div>
-            </form>
-          </aside>
-        </div>
+        <Modal className="enquiry-drawer" onClose={() => setShowAddForm(false)} overlayClassName="enquiry-overlay">
+          <header className="enquiry-drawer-header">
+            <div><ModalTitle>Add enquiry</ModalTitle></div>
+            <button aria-label="Close form" className="enquiry-icon-button" onClick={() => setShowAddForm(false)} type="button"><X size={19} /></button>
+          </header>
+          <form className="enquiry-form" onSubmit={addEnquiry}>
+            <label>Name<input autoFocus onChange={(event) => setNewEnquiry({ ...newEnquiry, name: event.target.value })} required value={newEnquiry.name} /></label>
+            <label>Phone<input autoComplete="tel" inputMode="tel" onChange={(event) => { setNewEnquiry({ ...newEnquiry, phone: event.target.value }); setFormError('') }} placeholder="10-digit number" required value={newEnquiry.phone} /></label>
+            {(formError || add.error) && <p className="enquiry-form-error" role="alert">{formError || add.error?.message}</p>}
+            <div className="enquiry-form-row">
+              <label>Vehicle<SelectField onValueChange={(vehicle) => setNewEnquiry({ ...newEnquiry, vehicle })} options={[['CAR', 'Car'], ['SCOOTER', 'Scooter']]} value={newEnquiry.vehicle} /></label>
+              <label>LL status<SelectField onValueChange={(licence) => setNewEnquiry({ ...newEnquiry, licence })} options={[['', 'Not asked'], ['no', 'No LL'], ['yes', 'Have LL']]} value={newEnquiry.licence} /></label>
+            </div>
+            <label>Pick-up location<input onChange={(event) => setNewEnquiry({ ...newEnquiry, location: event.target.value })} placeholder="Area or landmark" value={newEnquiry.location} /></label>
+            <label><input checked={newEnquiry.wantsWoman} onChange={(event) => setNewEnquiry({ ...newEnquiry, wantsWoman: event.target.checked })} type="checkbox" /> Wants a woman instructor</label>
+            <div className="enquiry-form-actions">
+              <button className="enquiry-secondary-button" onClick={() => setShowAddForm(false)} type="button">Cancel</button>
+              <button className="enquiry-primary-button" disabled={add.isPending} type="submit"><Plus aria-hidden="true" size={16} /> Save enquiry</button>
+            </div>
+          </form>
+        </Modal>
       )}
 
       {pendingClose && (
-        <div className="enquiry-overlay enquiry-overlay--center" onMouseDown={(event) => { if (event.target === event.currentTarget) setPendingClose(null) }}>
-          <section aria-labelledby="close-reason-title" aria-modal="true" className="enquiry-reason-dialog" role="dialog">
-            <header><span className="enquiry-reason-icon"><Archive aria-hidden="true" size={18} /></span><button aria-label="Close dialog" className="enquiry-icon-button" onClick={() => setPendingClose(null)} type="button"><X size={18} /></button></header>
-            <h2 id="close-reason-title">Move to Cold/Closed?</h2>
-            <p>Automatic follow-ups stop. You can reopen the enquiry from the archive.</p>
-            <div className="enquiry-form-actions">
-              <button className="enquiry-secondary-button" onClick={() => setPendingClose(null)} type="button">Cancel</button>
-              <button className="enquiry-primary-button" disabled={move.isPending} onClick={() => move.mutate({ id: pendingClose, status: 'COLD_CLOSED' })} type="button">Close enquiry</button>
-            </div>
-          </section>
-        </div>
+        <Modal className="enquiry-reason-dialog" onClose={() => setPendingClose(null)} overlayClassName="enquiry-overlay enquiry-overlay--center">
+          <header><span className="enquiry-reason-icon"><Archive aria-hidden="true" size={18} /></span><button aria-label="Close dialog" className="enquiry-icon-button" onClick={() => setPendingClose(null)} type="button"><X size={18} /></button></header>
+          <ModalTitle>Move to Cold/Closed?</ModalTitle>
+          <p>Automatic follow-ups stop. You can reopen the enquiry from the archive.</p>
+          <div className="enquiry-form-actions">
+            <button className="enquiry-secondary-button" onClick={() => setPendingClose(null)} type="button">Cancel</button>
+            <button className="enquiry-primary-button" disabled={move.isPending} onClick={() => move.mutate({ id: pendingClose, status: 'COLD_CLOSED' })} type="button">Close enquiry</button>
+          </div>
+        </Modal>
       )}
     </div>
   )

@@ -1,10 +1,56 @@
 @import url("https://fonts.googleapis.com/css2?family=Overpass:wght@400;500;600;700;800;900&display=swap");
 @import "tailwindcss";
+@import "tw-animate-css";
 @import "./styles/tokens.css";
 @import "./styles/shared-components.css";
 @config "../tailwind.config.cjs";
 
 @custom-variant dark (&:where(.dark, .dark *));
+
+/* One set of rounded pointers: dark with a white outline, and a yellow hand over anything you can click. */
+:root {
+  --cursor-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cdefs%3E%3Cpath id='a' d='M6.5 6.5 L24.5 14.2 L16.3 17 L13.2 25 Z' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/defs%3E%3Cuse href='%23a' fill='%23fff' stroke='%23fff' stroke-width='7.8'/%3E%3Cuse href='%23a' fill='%2318181a' stroke='%2318181a' stroke-width='4.6'/%3E%3C/svg%3E") 4 4, auto;
+  --cursor-link: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cdefs%3E%3Cpath id='a' d='M11.2 5.4 V21 M15.3 13.4 V21 M19.4 14.2 V21 M23.3 15.8 V21.5 Q23.3 26.4 19 27 M6.7 18.4 C8.6 18.6 9.4 22.6 12.6 24.6 M12.4 20.5 H22 Q22.6 27 18.4 27 H15.6 Q13 27 12 24 Z' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/defs%3E%3Cuse href='%23a' fill='%2318181a' stroke='%2318181a' stroke-width='6.3'/%3E%3Cuse href='%23a' fill='%23ffdd00' stroke='%23ffdd00' stroke-width='3.5'/%3E%3C/svg%3E") 11 4, pointer;
+  --cursor-grab: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cdefs%3E%3Cpath id='a' d='M10.9 8.2 V21 M15.1 5.6 V21 M19.3 6.2 V21 M23.3 9.2 V21.5 Q23.3 26.4 19 27 M6.7 18.4 C8.6 18.6 9.4 22.6 12.6 24.6 M12.4 20.5 H22 Q22.6 27 18.4 27 H15.6 Q13 27 12 24 Z' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/defs%3E%3Cuse href='%23a' fill='%23fff' stroke='%23fff' stroke-width='6.3'/%3E%3Cuse href='%23a' fill='%2318181a' stroke='%2318181a' stroke-width='3.5'/%3E%3C/svg%3E") 16 16, grab;
+  --cursor-grabbing: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cdefs%3E%3Cpath id='a' d='M10.9 14.6 V21 M15.1 13.6 V21 M19.3 13.8 V21 M23.3 15.2 V21.5 Q23.3 26.4 19 27 M7.6 20 C8.6 20.4 9.6 22.8 12.6 24.6 M12.4 20.5 H22 Q22.6 27 18.4 27 H15.6 Q13 27 12 24 Z' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/defs%3E%3Cuse href='%23a' fill='%23fff' stroke='%23fff' stroke-width='6.3'/%3E%3Cuse href='%23a' fill='%2318181a' stroke='%2318181a' stroke-width='3.5'/%3E%3C/svg%3E") 16 16, grabbing;
+}
+
+@layer base {
+  html {
+    cursor: var(--cursor-arrow);
+  }
+
+  a[href],
+  button:not(:disabled),
+  summary,
+  select,
+  label:has(input[type="checkbox"], input[type="radio"]),
+  input:is([type="checkbox"], [type="radio"], [type="file"], [type="range"]) {
+    cursor: var(--cursor-link);
+  }
+}
+
+/* The calendar and the map bring their own cursors. */
+.fc .fc-event.fc-event-draggable,
+.fc .fc-event[href] {
+  cursor: var(--cursor-link);
+}
+
+.leaflet-container.leaflet-grab {
+  cursor: var(--cursor-grab);
+}
+
+.leaflet-dragging .leaflet-container.leaflet-grab {
+  cursor: var(--cursor-grabbing);
+}
+
+.leaflet-container .leaflet-interactive {
+  cursor: var(--cursor-link);
+}
+
+.leaflet-container .leaflet-control {
+  cursor: var(--cursor-arrow);
+}
 
 * {
   box-sizing: border-box;

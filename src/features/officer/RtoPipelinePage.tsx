@@ -16,6 +16,8 @@ import { PageHeader } from '@/components/shared/PageHeader'
 import { PageQueryState } from '@/components/shared/PageQueryState'
 import { addDays, prettyDate, prettyDateTime, schoolDate, toInstant } from '@/lib/time'
 import type { Booking, Instructor, LearnerRecord, RtoCase, RtoStage, Vehicle } from '@/types/domain'
+import { SelectField } from '@/components/shared/SelectField'
+import { Modal, ModalTitle } from '@/components/shared/Modal'
 import '@/styles/officer-rto.css'
 import '@/styles/officer-screens.css'
 
@@ -102,7 +104,6 @@ function RtoPipelinePage() {
     <main className="officer-rto-page">
       <PageHeader
         description="Track learner licence windows, test readiness, and outcomes."
-        eyebrow="Officer workspace"
         title="RTO"
       />
       <div className="rto-filter-bar">
@@ -125,10 +126,7 @@ function RtoPipelinePage() {
           if (newLearner && enrollmentId) save.mutate({ message: `RTO case opened for ${newLearner.name}.`, send: () => api.createRtoCase(newLearner.id, enrollmentId) })
         }}>
           <label className="rto-form-field">Learner without an RTO case
-            <select required value={newLearnerId} onChange={(event) => setNewLearnerId(event.target.value)}>
-              <option value="">Choose a learner</option>
-              {withoutCase.map((learner) => <option key={learner.id} value={learner.id}>{learner.name} · {learner.course?.name ?? 'Course'}</option>)}
-            </select>
+            <SelectField onValueChange={setNewLearnerId} options={withoutCase.map((learner) => [learner.id, `${learner.name} · ${learner.course?.name ?? 'Course'}`] as const)} placeholder="Choose a learner" required value={newLearnerId} />
           </label>
           <footer className="rto-dialog-actions"><button type="submit" className="rto-primary-button" disabled={!newLearner || save.isPending}><Plus size={15} /> Open RTO case</button></footer>
         </form>
@@ -295,10 +293,10 @@ function SetupDialog({ record, cars, error, isPending, onClose, onSave }: Dialog
   const [expiryDate, setExpiryDate] = useState(record.case.ll_expiry_date ?? '')
   const [carId, setCarId] = useState(record.case.assigned_practice_vehicle_id ?? '')
   return (
-    <section className="rto-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
-      <form className="rto-dialog" role="dialog" aria-modal="true" aria-labelledby="rto-setup-title" onSubmit={(event) => { event.preventDefault(); onSave(issueDate, expiryDate, carId) }}>
+    <Modal asChild onClose={onClose} overlayClassName="rto-modal-backdrop">
+      <form className="rto-dialog" onSubmit={(event) => { event.preventDefault(); onSave(issueDate, expiryDate, carId) }}>
         <header className="rto-dialog-header">
-          <div><p className="rto-eyebrow">Test preparation</p><h2 id="rto-setup-title">Learner licence and car</h2><p>{record.learner.name}</p></div>
+          <div><ModalTitle>Learner licence and car</ModalTitle><p>{record.learner.name}</p></div>
           <button type="button" aria-label="Close" onClick={onClose}><X size={18} /></button>
         </header>
         <div className="rto-form-grid">
@@ -306,10 +304,7 @@ function SetupDialog({ record, cars, error, isPending, onClose, onSave }: Dialog
           <label className="rto-form-field">LL expiry (blank: 6 months)<input type="date" min={issueDate} value={expiryDate} onChange={(event) => setExpiryDate(event.target.value)} /></label>
         </div>
         <label className="rto-form-field">Practice car, also used for the test
-          <select value={carId} onChange={(event) => setCarId(event.target.value)}>
-            <option value="">Not chosen yet</option>
-            {cars.map((car) => <option key={car.id} value={car.id}>{car.name} · {car.model}</option>)}
-          </select>
+          <SelectField onValueChange={setCarId} options={[['', 'Not chosen yet'], ...cars.map((car) => [car.id, `${car.name} · ${car.model}`] as const)]} value={carId} />
         </label>
         {error && <p className="rto-form-error" role="alert">{error.message}</p>}
         <footer className="rto-dialog-actions">
@@ -317,7 +312,7 @@ function SetupDialog({ record, cars, error, isPending, onClose, onSave }: Dialog
           <button type="submit" className="rto-primary-button" disabled={isPending}><Check size={15} /> Save</button>
         </footer>
       </form>
-    </section>
+    </Modal>
   )
 }
 
@@ -332,23 +327,20 @@ function TestBookingDialog({ record, instructors, error, isPending, onClose, onS
   const balance = Number(record.learner.billing?.due ?? 0)
 
   return (
-    <section className="rto-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
-      <form className="rto-dialog" role="dialog" aria-modal="true" aria-labelledby="rto-booking-title" onSubmit={(event) => { event.preventDefault(); onSave(instructorId, toInstant(date, time), minutes) }}>
+    <Modal asChild onClose={onClose} overlayClassName="rto-modal-backdrop">
+      <form className="rto-dialog" onSubmit={(event) => { event.preventDefault(); onSave(instructorId, toInstant(date, time), minutes) }}>
         <header className="rto-dialog-header">
-          <div><p className="rto-eyebrow">Test appointment</p><h2 id="rto-booking-title">Book RTO test</h2><p>{record.learner.name} · {record.car?.name} · LL valid through {dateOf(record.case.ll_expiry_date)}</p></div>
+          <div><ModalTitle>Book RTO test</ModalTitle><p>{record.learner.name} · {record.car?.name} · LL valid through {dateOf(record.case.ll_expiry_date)}</p></div>
           <button type="button" aria-label="Close test booking" onClick={onClose}><X size={18} /></button>
         </header>
         <div className="rto-form-grid">
           <label className="rto-form-field">Test date<input type="date" min={minDate} max={record.case.ll_expiry_date ?? undefined} value={date} required onChange={(event) => setDate(event.target.value)} /></label>
           <label className="rto-form-field">Start time<input type="time" value={time} required onChange={(event) => setTime(event.target.value)} /></label>
           <label className="rto-form-field">Length
-            <select value={minutes} onChange={(event) => setMinutes(Number(event.target.value))}>{[60, 90, 120, 180].map((value) => <option key={value} value={value}>{value} minutes</option>)}</select>
+            <SelectField onValueChange={(value) => setMinutes(Number(value))} options={['60', '90', '120', '180'].map((value) => [value, `${value} minutes`] as const)} value={String(minutes)} />
           </label>
           <label className="rto-form-field">Instructor
-            <select required value={instructorId} onChange={(event) => setInstructorId(event.target.value)}>
-              <option value="">Choose an instructor</option>
-              {instructors.map((instructor) => <option key={instructor.id} value={instructor.id}>{instructor.name}</option>)}
-            </select>
+            <SelectField onValueChange={setInstructorId} options={instructors.map((instructor) => [instructor.id, instructor.name] as const)} placeholder="Choose an instructor" required value={instructorId} />
           </label>
         </div>
         <div className={`rto-balance-notice ${balance > 0 ? 'has-balance' : 'is-clear'}`}>
@@ -361,7 +353,7 @@ function TestBookingDialog({ record, instructors, error, isPending, onClose, onS
           <button type="submit" className="rto-primary-button" disabled={isPending}><CalendarDays size={15} /> Confirm test</button>
         </footer>
       </form>
-    </section>
+    </Modal>
   )
 }
 
@@ -381,36 +373,32 @@ function PostTestDialog({
   const [result, setResult] = useState<'PASSED' | 'FAILED' | null>(null)
 
   return (
-    <section className="rto-modal-backdrop" role="presentation" onMouseDown={(event) => {
-      if (event.target === event.currentTarget) onClose()
-    }}>
-      <section className="rto-dialog rto-result-dialog" role="dialog" aria-modal="true" aria-labelledby="rto-result-title">
-        <header className="rto-dialog-header">
-          <div><p className="rto-eyebrow">Post-test follow-up</p><h2 id="rto-result-title">Record test result</h2><p>{record.learner.name}</p></div>
-          <button type="button" aria-label="Close result dialog" onClick={onClose}><X size={18} /></button>
-        </header>
-        <div className="rto-result-choices">
-          <button type="button" className={`rto-result-choice rto-result-choice--pass ${result === 'PASSED' ? 'is-selected' : ''}`} onClick={() => setResult('PASSED')}>
-            <CircleCheck size={20} /><strong>Pass</strong><span>The learner has their driving licence.</span>
-          </button>
-          <button type="button" className={`rto-result-choice rto-result-choice--fail ${result === 'FAILED' ? 'is-selected' : ''}`} onClick={() => setResult('FAILED')}>
-            <AlertTriangle size={20} /><strong>Fail</strong><span>The learner can practise and book the test again.</span>
-          </button>
+    <Modal className="rto-dialog rto-result-dialog" onClose={onClose} overlayClassName="rto-modal-backdrop">
+      <header className="rto-dialog-header">
+        <div><ModalTitle>Record test result</ModalTitle><p>{record.learner.name}</p></div>
+        <button type="button" aria-label="Close result dialog" onClick={onClose}><X size={18} /></button>
+      </header>
+      <div className="rto-result-choices">
+        <button type="button" className={`rto-result-choice rto-result-choice--pass ${result === 'PASSED' ? 'is-selected' : ''}`} onClick={() => setResult('PASSED')}>
+          <CircleCheck size={20} /><strong>Pass</strong><span>The learner has their driving licence.</span>
+        </button>
+        <button type="button" className={`rto-result-choice rto-result-choice--fail ${result === 'FAILED' ? 'is-selected' : ''}`} onClick={() => setResult('FAILED')}>
+          <AlertTriangle size={20} /><strong>Fail</strong><span>The learner can practise and book the test again.</span>
+        </button>
+      </div>
+      {result === 'FAILED' && (
+        <div className="rto-outcome-detail rto-outcome-detail--fail">
+          <p>Book extra lessons from the learner’s record, then book a new test while the LL is valid.</p>
         </div>
-        {result === 'FAILED' && (
-          <div className="rto-outcome-detail rto-outcome-detail--fail">
-            <p>Book extra lessons from the learner’s record, then book a new test while the LL is valid.</p>
-          </div>
-        )}
-        {error && <p className="rto-form-error" role="alert">{error.message}</p>}
-        <footer className="rto-dialog-actions">
-          <button type="button" className="rto-secondary-button" onClick={onClose}>Cancel</button>
-          <button type="button" className="rto-primary-button" disabled={!result || isPending} onClick={() => onSave(result === 'PASSED')}>
-            <Check size={15} /> Save result
-          </button>
-        </footer>
-      </section>
-    </section>
+      )}
+      {error && <p className="rto-form-error" role="alert">{error.message}</p>}
+      <footer className="rto-dialog-actions">
+        <button type="button" className="rto-secondary-button" onClick={onClose}>Cancel</button>
+        <button type="button" className="rto-primary-button" disabled={!result || isPending} onClick={() => onSave(result === 'PASSED')}>
+          <Check size={15} /> Save result
+        </button>
+      </footer>
+    </Modal>
   )
 }
 
