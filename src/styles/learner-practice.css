@@ -298,7 +298,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #70bd62, #399551);
+  background: var(--w1-ink);
   transition: width 180ms ease;
 }
 
@@ -1058,5 +1058,322 @@
 
   .learner-practice-simulator-slots button > strong {
     grid-column: 1;
+  }
+}
+
+.learner-practice-page {
+  width: min(100%, 430px);
+  gap: 12px;
+  padding: 16px 16px 24px;
+  color: var(--w1-ink);
+}
+
+.learner-practice-heading > div > p,
+.learner-practice-simulator-heading > div > p {
+  color: var(--w1-ink-2);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.learner-practice-heading h1 {
+  color: var(--w1-ink);
+  font-size: 32px;
+  font-weight: 700;
+}
+
+.learner-practice-heading > div > span {
+  color: var(--w1-ink-2);
+  font-size: 14px;
+}
+
+.learner-practice-tabs {
+  gap: 16px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--w1-line);
+  border-radius: 0;
+  background: transparent;
+}
+
+.learner-practice-tabs button {
+  min-height: 44px;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  color: var(--w1-ink-2);
+  font-size: 14px;
+}
+
+.learner-practice-tabs button.is-active {
+  border-bottom-color: var(--w1-accent-yellow);
+  color: var(--w1-ink);
+  background: transparent;
+  box-shadow: none;
+}
+
+.learner-practice-quiz-panel,
+.learner-practice-simulator-panel,
+.learner-practice-parent-note {
+  border-color: var(--w1-line);
+  border-radius: 12px;
+  background: var(--w1-surface);
+  box-shadow: none;
+}
+
+.learner-practice-quiz-panel,
+.learner-practice-simulator-panel {
+  padding: 12px;
+}
+
+.learner-practice-panel-intro {
+  gap: 8px;
+}
+
+.learner-practice-panel-intro > span,
+.learner-practice-history-icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 0;
+  color: var(--w1-ink);
+  background: transparent;
+}
+
+.learner-practice-panel-intro h2,
+.learner-practice-history h2,
+.learner-practice-slot-picker h3 {
+  color: var(--w1-ink);
+  font-size: 18px;
+}
+
+.learner-practice-panel-intro p,
+.learner-practice-history header p,
+.learner-practice-slot-picker header p {
+  color: var(--w1-ink-2);
+  font-size: 14px;
+}
+
+.learner-practice-category-list {
+  gap: 8px;
+}
+
+.learner-practice-category {
+  min-height: 64px;
+  grid-template-columns: minmax(0, 1fr) 20px;
+  gap: 8px;
+  padding: 12px;
+  border-color: var(--w1-line);
+  border-radius: 8px;
+  color: var(--w1-ink);
+  background: var(--w1-surface);
+  transition: border-color var(--w1-duration-color) ease;
+}
+
+.learner-practice-category:hover {
+  transform: none;
+  border-color: var(--w1-ink);
+  box-shadow: none;
+}
+
+.learner-practice-category-art,
+.learner-practice-answer-art {
+  display: none;
+}
+
+.learner-practice-category > span:nth-child(2) {
+  gap: 4px;
+}
+
+.learner-practice-category strong {
+  color: var(--w1-ink);
+  font-size: 16px;
+}
+
+.learner-practice-category small {
+  color: var(--w1-ink-2);
+  font-size: 12px;
+}
+
+.learner-practice-category em {
+  color: var(--w1-ink-2);
+  font-size: 14px;
+  white-space: normal;
+}
+
+.learner-practice-question-header > button {
+  width: 44px;
+  height: 44px;
+  border-color: var(--w1-line);
+  border-radius: 8px;
+  color: var(--w1-ink);
+}
+
+.learner-practice-question-header strong {
+  color: var(--w1-ink);
+  font-size: 16px;
+}
+
+.learner-practice-question-header span {
+  color: var(--w1-ink-2);
+  font-size: 14px;
+}
+
+.learner-practice-question-count {
+  color: var(--w1-ink) !important;
+}
+
+.learner-practice-progress-track {
+  height: 2px;
+  margin-top: 12px;
+  border-radius: 0;
+  background: var(--w1-line);
+}
+
+.learner-practice-progress-track i {
+  border-radius: 0;
+  background: var(--w1-ink);
+}
+
+.learner-practice-topic-label {
+  margin-top: 16px;
+  color: var(--w1-ink-2);
+  font-size: 12px;
+}
+
+.learner-practice-question > h2 {
+  color: var(--w1-ink);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+
+.learner-practice-result-medal {
+  display: none;
+}
+
+.learner-practice-answer-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.learner-practice-answer {
+  min-height: 56px;
+  grid-template-columns: 1fr;
+  justify-items: start;
+  align-content: center;
+  gap: 0;
+  padding: 12px;
+  border-color: var(--w1-line);
+  border-radius: 8px;
+  color: var(--w1-ink);
+  text-align: left;
+  background: var(--w1-surface);
+  transition: border-color var(--w1-duration-color) ease, background-color var(--w1-duration-color) ease;
+}
+
+.learner-practice-answer:not(:disabled):hover {
+  transform: none;
+  border-color: var(--w1-ink);
+  background: var(--w1-surface);
+}
+
+.learner-practice-answer-label {
+  color: var(--w1-ink);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.learner-practice-answer.is-correct,
+.learner-practice-answer.is-correct:hover {
+  border-color: var(--w1-success);
+  color: var(--w1-ink);
+  background: #eaf5ee;
+}
+
+.learner-practice-answer.is-incorrect,
+.learner-practice-answer.is-incorrect:hover {
+  border-color: var(--w1-danger);
+  color: var(--w1-ink);
+  background: #fff0ef;
+}
+
+.learner-practice-answer-result {
+  border-color: var(--w1-line);
+  border-radius: 8px;
+  color: var(--w1-ink);
+  background: var(--w1-canvas);
+}
+
+.learner-practice-answer-result strong {
+  font-size: 14px;
+}
+
+.learner-practice-answer-result p {
+  font-size: 14px;
+}
+
+.learner-practice-next {
+  min-height: 44px;
+  border: 1px solid var(--w1-ink);
+  border-radius: 8px;
+  color: var(--w1-surface);
+  background: var(--w1-ink);
+  font-size: 14px;
+}
+
+.learner-practice-next:disabled {
+  border-color: var(--w1-line);
+  color: var(--w1-ink-3);
+  background: var(--w1-line);
+}
+
+.learner-practice-history {
+  margin-top: 16px;
+}
+
+.learner-practice-history-empty {
+  color: var(--w1-ink-2);
+  font-size: 14px;
+}
+
+.learner-practice-overlay {
+  padding: 0;
+  background: rgb(24 24 26 / 0.45);
+  backdrop-filter: none;
+}
+
+.learner-practice-sheet {
+  width: min(100%, 430px);
+  max-height: min(88dvh, 690px);
+  padding: 16px 16px max(16px, env(safe-area-inset-bottom));
+  border-color: var(--w1-line);
+  border-bottom: 0;
+  border-radius: 12px 12px 0 0;
+  box-shadow: var(--w1-shadow-drawer);
+}
+
+.learner-practice-sheet > header p {
+  color: var(--w1-ink-2);
+  font-size: 12px;
+}
+
+.learner-practice-sheet > header h2 {
+  color: var(--w1-ink);
+  font-size: 18px;
+}
+
+.learner-practice-sheet > header button {
+  width: 44px;
+  height: 44px;
+  border-color: var(--w1-line);
+  border-radius: 8px;
+  color: var(--w1-ink);
+}
+
+@media (max-width: 390px) {
+  .learner-practice-page {
+    padding-right: 16px;
+    padding-left: 16px;
   }
 }

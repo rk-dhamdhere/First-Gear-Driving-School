@@ -1,20 +1,17 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
-  ArrowUpRight,
   CalendarDays,
   Check,
   ChevronRight,
   Clock3,
   MapPin,
-  Navigation,
   NotebookPen,
   Shield,
   UserRound,
   X,
 } from 'lucide-react'
 import { api } from '@/lib/api'
-import { LessonStatusBadge } from '@/components/shared/LessonStatusBadge'
 import { PageQueryState } from '@/components/shared/PageQueryState'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { Can } from '@/components/shared/Can'
@@ -140,10 +137,6 @@ function dateParts(date: string) {
   }
 }
 
-function getMapUrl(address: string) {
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`
-}
-
 export default function InstructorTodayPage() {
   const todayQuery = useQuery({ queryKey: ['instructor-today-date'], queryFn: api.getToday, staleTime: 30_000 })
   const lessonQuery = useQuery({
@@ -195,7 +188,6 @@ export default function InstructorTodayPage() {
     [activeDate, instructor, learners, lessons, packages, vehicles],
   )
   const nextLesson = routeLessons.find((lesson) => lesson.status === 'BOOKED' || lesson.status === 'IN_PROGRESS')
-  const completedCount = routeLessons.filter((lesson) => lesson.status === 'COMPLETED').length
   const hasError = todayQuery.isError || lessonQuery.isError || learnersQuery.isError || instructorsQuery.isError || vehiclesQuery.isError || packagesQuery.isError
   const error = todayQuery.error ?? lessonQuery.error ?? learnersQuery.error ?? instructorsQuery.error ?? vehiclesQuery.error ?? packagesQuery.error
   const isPending = todayQuery.isPending || lessonQuery.isPending || learnersQuery.isPending || instructorsQuery.isPending || vehiclesQuery.isPending || packagesQuery.isPending
@@ -226,14 +218,9 @@ export default function InstructorTodayPage() {
   return (
     <main className="instructor-today-page">
       <header className="instructor-today-header">
-        <div><p className="instructor-today-eyebrow">YOUR SHIFT</p><h1>Good to see you, {instructor.name.split(' ')[0]}</h1><p>{fullDate(activeDate)}</p></div>
+        <div><p className="instructor-today-eyebrow">INSTRUCTOR</p><h1>Today</h1><p>{fullDate(activeDate)}</p></div>
         <span className="instructor-shift-pill"><i />On shift</span>
       </header>
-
-      <section className="instructor-shift-card" aria-label="Shift details">
-        <div className="instructor-shift-main"><span className="instructor-shift-icon"><Clock3 size={17} /></span><div><strong>8:00 AM – 5:00 PM</strong><small>Day shift · {instructor.area} zone</small></div></div>
-        <div className="instructor-shift-stats"><span><strong>{routeLessons.length}</strong> lessons</span><i /><span><strong>{completedCount}</strong> completed</span></div>
-      </section>
 
       <section className="instructor-date-section" aria-label="Choose a day">
         <header><div><h2>This week</h2><p>{weekLabel}</p></div><CalendarDays size={17} /></header>
@@ -248,33 +235,27 @@ export default function InstructorTodayPage() {
         })}</div>
       </section>
 
-      {nextLesson && <button type="button" className="instructor-next-card" onClick={() => setSelectedLesson(nextLesson)}>
-        <span className="instructor-next-flag"><Navigation size={13} />NEXT LESSON</span>
-        <div className="instructor-next-details"><span className="instructor-next-time">{formatClock(nextLesson.startTime)}</span><div><strong>{nextLesson.learner.name}</strong><span>{nextLesson.vehicle.model} · {nextLesson.durationMinutes} min</span><LessonStatusBadge status={nextLesson.status} compact /></div><ChevronRight size={18} /></div>
-        <div className="instructor-next-address"><MapPin size={14} /><span>{nextLesson.address}</span></div>
-      </button>}
-
       <section className="instructor-timeline-section">
-        <header className="instructor-section-heading"><div><p className="instructor-today-eyebrow">YOUR ROUTE</p><h2>Today’s lessons</h2></div><span>{routeLessons.length} stops</span></header>
+        <header className="instructor-section-heading"><div><h2>Lessons</h2></div><span>{routeLessons.length} lessons</span></header>
         {routeLessons.length ? <div className="instructor-timeline">{routeLessons.map((lesson) => {
           const isNext = lesson.id === nextLesson?.id
-          return <article className={`instructor-lesson${isNext ? ' is-next' : ''}${lesson.status === 'COMPLETED' ? ' is-completed' : ''}`} key={lesson.id}>
-            <div className="instructor-lesson-time"><strong>{formatClock(lesson.startTime)}</strong><small>{lesson.durationMinutes} min</small></div>
-            <span className="instructor-timeline-marker" aria-hidden="true">{lesson.status === 'COMPLETED' ? <Check size={12} /> : null}</span>
-            <div className="instructor-lesson-card">
-              <button type="button" className="instructor-learner-button" onClick={() => { setSelectedLesson(lesson); setSavedNoteId(null) }}>
-                <span className="instructor-learner-avatar">{lesson.learner.name.split(' ').map((part) => part[0]).slice(0, 2).join('')}</span>
-                <span><strong>{lesson.learner.name}</strong><small>{lesson.status === 'COMPLETED' ? 'Lesson completed' : lesson.status === 'IN_PROGRESS' ? 'Lesson in progress' : lesson.status === 'CANCELLED' ? 'Lesson cancelled' : lesson.status === 'NO_SHOW' ? 'Learner did not attend' : isNext ? 'Next lesson' : 'Upcoming lesson'}</small><LessonStatusBadge status={lesson.status} compact /></span>
-                <ChevronRight size={17} />
-              </button>
-              <div className="instructor-lesson-vehicle"><span className="instructor-vehicle-symbol">CAR</span><div><strong>{lesson.vehicle.model}</strong><small>{lesson.vehicle.registration}</small></div></div>
-              <div className="instructor-pickup-row"><MapPin size={15} /><span>{lesson.address}</span><a href={getMapUrl(lesson.address)} target="_blank" rel="noreferrer" aria-label={`Open map for ${lesson.learner.name} pickup`}><ArrowUpRight size={15} /><span>Map</span></a></div>
-            </div>
-          </article>
+          return <button
+            aria-label={`${formatClock(lesson.startTime)}, ${lesson.learner.name}, ${lesson.vehicle.model}, pick-up ${lesson.address}`}
+            className={`instructor-lesson-row${isNext ? ' is-next' : ''}${lesson.status === 'COMPLETED' ? ' is-completed' : ''}`}
+            key={lesson.id}
+            onClick={() => { setSelectedLesson(lesson); setSavedNoteId(null) }}
+            type="button"
+          >
+            <span className="instructor-lesson-time"><strong>{formatClock(lesson.startTime)}</strong><small>{lesson.durationMinutes} min</small></span>
+            <span className="instructor-lesson-copy">
+              <span className="instructor-lesson-learner"><strong>{lesson.learner.name}</strong>{isNext && <small>Next lesson</small>}</span>
+              <span className="instructor-lesson-vehicle"><strong>{lesson.vehicle.model}</strong><small>{lesson.vehicle.registration}</small></span>
+              <span className="instructor-pickup-row"><MapPin size={15} /><span>{lesson.address}</span></span>
+            </span>
+            <ChevronRight aria-hidden="true" size={18} />
+          </button>
         })}</div> : <div className="instructor-empty-route"><CalendarDays size={21} /><strong>No lessons scheduled</strong><span>Enjoy the open time in your shift.</span></div>}
       </section>
-
-      <footer className="instructor-today-footer"><span>FirstGear Instructor</span><span>Schedule syncs with the Pune team</span></footer>
 
       {selectedLesson && <LearnerQuickProfile
         lesson={selectedLesson}
@@ -337,7 +318,7 @@ function LearnerQuickProfile({
 
         <Can action="note.internal.write">
         <section className="instructor-profile-section instructor-private-section">
-          <header><div className="instructor-profile-section-icon"><Shield size={15} /></div><div><h3>Instructor notes <span className="instructor-private-label">PRIVATE</span></h3><span>Visible only to the instructor team</span></div></header>
+          <header><div className="instructor-profile-section-icon"><Shield size={15} /></div><div><h3>Instructor notes <span className="instructor-private-label">Private</span></h3><span>Visible only to the instructor team</span></div></header>
           <label className="instructor-private-note-label" htmlFor="instructor-private-note">Internal note</label>
           <textarea id="instructor-private-note" value={privateNote} onChange={(event) => onNoteChange(event.target.value)} rows={3} maxLength={500} placeholder="Add a private teaching note…" />
           <div className="instructor-private-actions"><span>{saved ? <><Check size={12} />Saved on this device</> : 'Not shared with learner'}</span><button type="button" onClick={onSaveNote} disabled={saved || !privateNote.trim()}>{saved ? 'Saved' : 'Save private note'}</button></div>

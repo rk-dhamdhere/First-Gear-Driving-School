@@ -2,6 +2,7 @@ import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Card } from '@/components/design-system/components'
 import { drivingSyllabus, type SyllabusChapter } from '@/data/drivingSyllabus'
+import { site } from '@/content/site'
 
 function SyllabusChapterCard({ chapter }: { chapter: SyllabusChapter }) {
   const previewDrills = chapter.drills.slice(0, 3)
@@ -13,7 +14,7 @@ function SyllabusChapterCard({ chapter }: { chapter: SyllabusChapter }) {
         <ChapterPictogram variant={chapter.illustration} />
       </div>
       <div className="public-syllabus-card-meta">
-        <span>CHAPTER {chapter.number} · {chapter.drills.length} drills</span>
+        <span>{site.syllabus.chapterPrefix} {chapter.number} · {chapter.drills.length} {site.syllabus.drills}</span>
       </div>
       <h3>{chapter.title}</h3>
       <div className="public-syllabus-tip">
@@ -21,10 +22,10 @@ function SyllabusChapterCard({ chapter }: { chapter: SyllabusChapter }) {
         <p>{chapter.tip.rule}</p>
       </div>
       <p className="public-syllabus-drill-preview">
-        {previewDrills.join(' · ')}{remainingDrills > 0 && ` · +${remainingDrills} more`}
+        {previewDrills.join(' · ')}{remainingDrills > 0 && ` · +${remainingDrills} ${site.syllabus.more}`}
       </p>
       <Link className="public-syllabus-open" to={`/syllabus/${chapter.slug}`}>
-        Open chapter <ArrowRight aria-hidden="true" className="size-4" />
+        {site.syllabus.openChapter} <ArrowRight aria-hidden="true" className="size-4" />
       </Link>
     </Card>
   )

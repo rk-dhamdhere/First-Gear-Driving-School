@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Bell, ChevronRight, Search, X } from 'lucide-react'
+import { Bell, ChevronRight, House, Search, X } from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { roleLabels, roleNavigation, roleUnreadCounts } from '@/config/roleNavigation'
 import { roleBasePaths, type DemoRole } from '@/lib/roles'
 import { canAccessRoute, getAccessRole, isLearnerAuthorized } from '@/lib/permissions'
 import { mockLearners } from '@/mocks/data'
 import NotificationCenter from '@/components/shared/NotificationCenter'
+import RoleSwitcher from '@/components/dev/RoleSwitcher'
 import { ForcedPageState } from '@/components/dev/ForcedPageState'
 import { useLearnerPortalStore } from '@/stores/learnerPortalStore'
 import { useDevPageStateStore } from '@/stores/devPageStateStore'
@@ -184,11 +185,16 @@ function RoleShell({ role }: { role: DemoRole }) {
     const itemPath = (role === 'owner' || role === 'instructor' || role === 'learner') && index === 0 ? `${basePath}/${item.segment}` : index === 0 ? basePath : `${basePath}/${item.segment}`
     return pathname === itemPath || (index !== 0 && pathname.startsWith(`${itemPath}/`)) || (role === 'instructor' && index === 0 && pathname === basePath)
   }) ?? navigation[0]
+  const currentPageLabel = role === 'learner' && pathname === basePath ? 'Home' : currentPage.label
+  const mobileNavigation = role === 'learner'
+    ? [{ label: 'Home', segment: '', icon: House }, ...navigation]
+    : navigation
   const unreadCount = roleUnreadCounts[role]
   const isMobileRole = role === 'instructor' || role === 'learner'
 
   return (
     <div className={`role-shell role-shell--${role}${isMobileRole ? ' role-shell--mobile-app' : ' role-shell--desktop'}`}>
+      {import.meta.env.DEV && <RoleSwitcher />}
       {!isMobileRole && (
         <aside aria-label={`${roleLabels[role]} navigation`} className="role-sidebar">
           <Link aria-label="FirstGear home" className="role-brand" to="/">
@@ -230,7 +236,7 @@ function RoleShell({ role }: { role: DemoRole }) {
                 <span className="role-brand-mark" aria-hidden="true">FG</span>
                 <div>
                   <span className="role-mobile-role">{roleLabels[role]} app</span>
-                  <strong>{currentPage.label}</strong>
+                  <strong>{currentPageLabel}</strong>
                 </div>
               </>
             ) : (
@@ -298,13 +304,15 @@ function RoleShell({ role }: { role: DemoRole }) {
 
         {isMobileRole && (
           <nav aria-label="Main tabs" className="role-bottom-tabs">
-            {navigation.map((item, index) => {
+            {mobileNavigation.map((item, index) => {
               const Icon = item.icon
-              const to = (role === 'instructor' || role === 'learner') && index === 0 ? `${basePath}/${item.segment}` : index === 0 ? basePath : `${basePath}/${item.segment}`
+              const isLearnerHome = role === 'learner' && item.segment === ''
+              const isInstructorHome = role === 'instructor' && index === 0 && pathname === basePath
+              const to = isLearnerHome ? basePath : (role === 'instructor' || role === 'learner') && index === 0 ? `${basePath}/${item.segment}` : index === 0 ? basePath : `${basePath}/${item.segment}`
               return (
                 <NavLink
-                  className={({ isActive }) => `role-bottom-tab${isActive ? ' is-active' : ''}`}
-                  end={index === 0}
+                  className={({ isActive }) => `role-bottom-tab${isActive || isInstructorHome ? ' is-active' : ''}`}
+                  end={isLearnerHome || index === 0}
                   key={item.segment}
                   onClick={() => setActiveRole(role)}
                   to={to}

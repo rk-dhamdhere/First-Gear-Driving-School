@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, ChevronDown, Menu, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { publicSite } from '@/config/publicSite'
+import { site } from '@/content/site'
 import BrandMark from './BrandMark'
 
-export default function PublicHeader() {
+export default function PublicHeader({ homeMotion = false }: { homeMotion?: boolean }) {
   const [coursesOpen, setCoursesOpen] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [isScrolled, setIsScrolled] = useState(false)
   const coursesMenu = useRef<HTMLDivElement>(null)
   useEffect(() => {
     function handlePointerDown(event: PointerEvent) {
@@ -28,12 +29,21 @@ export default function PublicHeader() {
     }
   }, [])
 
+  useEffect(() => {
+    if (!homeMotion) return
+
+    const updateScrollState = () => setIsScrolled(window.scrollY > 8)
+    updateScrollState()
+    window.addEventListener('scroll', updateScrollState, { passive: true })
+    return () => window.removeEventListener('scroll', updateScrollState)
+  }, [homeMotion])
+
   return (
-    <header className="public-header">
+    <header className={`public-header${homeMotion ? ' public-header--motion' : ''}${isScrolled ? ' is-scrolled' : ''}`}>
       <div className="public-header-inner">
         <BrandMark />
 
-        <nav aria-label="Main navigation" className="public-desktop-nav">
+        <nav aria-label={site.navigation.mainLabel} className="public-desktop-nav">
           <div className="public-courses-menu" ref={coursesMenu}>
             <button
               aria-controls="public-courses-dropdown"
@@ -42,16 +52,16 @@ export default function PublicHeader() {
               onClick={() => setCoursesOpen((open) => !open)}
               type="button"
             >
-              Courses
+              {site.navigation.courses}
               <ChevronDown aria-hidden="true" className={`size-4 transition-transform ${coursesOpen ? 'rotate-180' : ''}`} />
             </button>
             {coursesOpen && (
               <div className="public-courses-dropdown" id="public-courses-dropdown">
                 <div className="public-dropdown-heading">
-                  <span>Find your fit</span>
-                  <Link onClick={() => setCoursesOpen(false)} to="/courses">All courses</Link>
+                  <span>{site.navigation.findCourse}</span>
+                  <Link onClick={() => setCoursesOpen(false)} to="/courses">{site.navigation.allCourses}</Link>
                 </div>
-                {publicSite.courses.map((course) => (
+                {site.courses.map((course) => (
                   <Link
                     className="public-course-link"
                     key={course.slug}
@@ -68,16 +78,16 @@ export default function PublicHeader() {
               </div>
             )}
           </div>
-          <Link className="public-nav-link" to="/about">About</Link>
-          <Link className="public-nav-link" to="/contact">Contact</Link>
+          <Link className="public-nav-link" to="/about">{site.navigation.about}</Link>
+          <Link className="public-nav-link" to="/contact">{site.navigation.contact}</Link>
         </nav>
 
         <div className="public-header-actions">
-          <Link className="public-enrol-button" to="/enrol">Enrol now</Link>
+          <Link className="public-enrol-button" to="/enrol">{site.navigation.enrol}</Link>
           <button
             aria-controls="public-mobile-drawer"
             aria-expanded={mobileOpen}
-            aria-label={mobileOpen ? 'Close navigation' : 'Open navigation'}
+            aria-label={mobileOpen ? site.navigation.mobileClose : site.navigation.mobileOpen}
             className="public-mobile-toggle"
             onClick={() => setMobileOpen((open) => !open)}
             type="button"
@@ -88,11 +98,11 @@ export default function PublicHeader() {
       </div>
 
       {mobileOpen && (
-        <nav aria-label="Mobile navigation" className="public-mobile-drawer" id="public-mobile-drawer">
+        <nav aria-label={site.navigation.mobileLabel} className="public-mobile-drawer" id="public-mobile-drawer">
           <Link className="public-mobile-all-courses" onClick={() => setMobileOpen(false)} to="/courses">
-            All courses <ArrowRight aria-hidden="true" className="size-4" />
+            {site.navigation.allCourses} <ArrowRight aria-hidden="true" className="size-4" />
           </Link>
-          {publicSite.courses.map((course) => (
+          {site.courses.map((course) => (
             <Link
               className="public-mobile-course"
               key={course.slug}
@@ -104,11 +114,11 @@ export default function PublicHeader() {
             </Link>
           ))}
           <div className="public-mobile-secondary-links">
-            <Link onClick={() => setMobileOpen(false)} to="/about">About</Link>
-            <Link onClick={() => setMobileOpen(false)} to="/contact">Contact</Link>
+            <Link onClick={() => setMobileOpen(false)} to="/about">{site.navigation.about}</Link>
+            <Link onClick={() => setMobileOpen(false)} to="/contact">{site.navigation.contact}</Link>
           </div>
           <Link className="public-enrol-button public-mobile-enrol" onClick={() => setMobileOpen(false)} to="/enrol">
-            Enrol now
+            {site.navigation.enrol}
           </Link>
         </nav>
       )}

@@ -236,3 +236,376 @@
   .instructor-quick-sheet { animation: none; }
   .instructor-next-card { transition: none; }
 }
+
+.instructor-today-page {
+  width: min(100%, 430px);
+  min-height: calc(100dvh - 4.25rem - 4.1rem);
+  padding: 16px 16px 24px;
+  color: var(--w1-ink);
+  background: var(--w1-canvas);
+}
+
+.instructor-today-header {
+  margin-bottom: 16px;
+}
+
+.instructor-today-eyebrow {
+  margin-bottom: 4px;
+  color: var(--w1-ink-2);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.instructor-today-header h1 {
+  color: var(--w1-ink);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.instructor-today-header > div > p:last-child {
+  margin-top: 4px;
+  color: var(--w1-ink-2);
+  font-size: 14px;
+}
+
+.instructor-shift-pill {
+  min-height: 32px;
+  padding: 4px 0 4px 8px;
+  border: 0;
+  border-radius: 0;
+  color: var(--w1-success);
+  background: transparent;
+  font-size: 13px;
+}
+
+.instructor-shift-pill i {
+  box-shadow: none;
+}
+
+.instructor-date-section {
+  margin: 0 0 24px;
+}
+
+.instructor-date-section > header {
+  margin-bottom: 8px;
+  color: var(--w1-ink-2);
+}
+
+.instructor-date-section h2,
+.instructor-section-heading h2 {
+  color: var(--w1-ink);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.instructor-date-section > header p {
+  color: var(--w1-ink-2);
+  font-size: 14px;
+}
+
+.instructor-date-strip {
+  gap: 4px;
+}
+
+.instructor-date-button {
+  min-height: 64px;
+  padding: 8px 2px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--w1-ink-2);
+  transition: background-color var(--w1-duration-color) ease, border-color var(--w1-duration-color) ease;
+}
+
+.instructor-date-button > span {
+  font-size: 12px;
+}
+
+.instructor-date-button > strong {
+  color: var(--w1-ink);
+  font-size: 16px;
+}
+
+.instructor-date-button.is-today > span {
+  color: var(--w1-ink);
+}
+
+.instructor-date-button.is-selected {
+  border-color: var(--w1-ink);
+  color: var(--w1-ink);
+  background: var(--w1-accent-yellow);
+}
+
+.instructor-date-button.is-selected > strong {
+  color: var(--w1-ink);
+}
+
+.instructor-section-heading {
+  margin-bottom: 8px;
+}
+
+.instructor-section-heading > span {
+  padding: 0;
+  border: 0;
+  color: var(--w1-ink-2);
+  background: transparent;
+  font-size: 14px;
+}
+
+.instructor-timeline {
+  gap: 8px;
+}
+
+.instructor-lesson-row {
+  display: grid;
+  width: 100%;
+  min-height: 88px;
+  grid-template-columns: 58px minmax(0, 1fr) 20px;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--w1-line);
+  border-left: 1px solid var(--w1-line);
+  border-radius: 0;
+  color: var(--w1-ink);
+  background: var(--w1-surface);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.instructor-lesson-row.is-next {
+  border-left: 3px solid var(--w1-accent-yellow);
+  padding-left: 10px;
+}
+
+.instructor-lesson-row.is-completed {
+  color: var(--w1-ink-2);
+}
+
+.instructor-lesson-row:focus-visible {
+  outline: 2px solid var(--w1-ink);
+  outline-offset: 2px;
+}
+
+.instructor-lesson-row > svg {
+  color: var(--w1-ink-3);
+}
+
+.instructor-lesson-time {
+  width: auto;
+  gap: 4px;
+  padding: 0;
+  text-align: left;
+}
+
+.instructor-lesson-time strong {
+  color: var(--w1-ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.instructor-lesson-time small {
+  color: var(--w1-ink-2);
+  font-size: 12px;
+}
+
+.instructor-lesson-copy {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
+
+.instructor-lesson-learner,
+.instructor-lesson-vehicle {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+}
+
+.instructor-lesson-learner strong,
+.instructor-lesson-vehicle strong {
+  overflow: hidden;
+  color: var(--w1-ink);
+  font-size: 16px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.instructor-lesson-learner small {
+  flex: 0 0 auto;
+  color: var(--w1-ink-2);
+  font-size: 12px;
+}
+
+.instructor-lesson-vehicle strong {
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.instructor-lesson-vehicle small {
+  flex: 0 0 auto;
+  color: var(--w1-ink-2);
+  font-size: 12px;
+}
+
+.instructor-pickup-row {
+  min-width: 0;
+  gap: 6px;
+  margin: 0;
+  color: var(--w1-ink-2);
+}
+
+.instructor-pickup-row > svg {
+  width: 16px;
+  height: 16px;
+  color: var(--w1-ink-2);
+}
+
+.instructor-pickup-row > span {
+  font-size: 12px;
+}
+
+.instructor-empty-route {
+  justify-items: start;
+  padding: 16px;
+  border: 1px solid var(--w1-line);
+  border-radius: 0;
+  color: var(--w1-ink-2);
+  background: var(--w1-surface);
+  text-align: left;
+}
+
+.instructor-empty-route strong {
+  color: var(--w1-ink);
+  font-size: 16px;
+}
+
+.instructor-empty-route span {
+  font-size: 14px;
+}
+
+.instructor-quick-sheet {
+  border-color: var(--w1-line);
+  border-radius: 12px 12px 0 0;
+  color: var(--w1-ink);
+  box-shadow: var(--w1-shadow-drawer);
+}
+
+.instructor-sheet-header h2 {
+  color: var(--w1-ink);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.instructor-sheet-header > div > span,
+.instructor-profile-progress-heading > span,
+.instructor-profile-section > header > div:last-child > span,
+.instructor-progress-meta,
+.instructor-profile-session {
+  color: var(--w1-ink-2);
+  font-size: 12px;
+}
+
+.instructor-profile-progress,
+.instructor-public-note,
+.instructor-private-section {
+  border-color: var(--w1-line);
+  border-radius: 8px;
+  color: var(--w1-ink);
+  background: var(--w1-surface);
+  box-shadow: none;
+}
+
+.instructor-profile-progress-heading > strong,
+.instructor-profile-section h3 {
+  color: var(--w1-ink);
+  font-size: 14px;
+}
+
+.instructor-progress-track {
+  height: 2px;
+  border-radius: 0;
+  background: var(--w1-line);
+}
+
+.instructor-progress-track i {
+  border-radius: 0;
+  background: var(--w1-ink);
+}
+
+.instructor-progress-meta {
+  font-size: 12px;
+}
+
+.instructor-profile-section-icon {
+  width: 16px;
+  height: 16px;
+  border-radius: 0;
+  color: var(--w1-ink);
+  background: transparent;
+}
+
+.instructor-profile-section-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.instructor-public-note {
+  padding: 12px;
+  font-size: 14px;
+}
+
+.instructor-private-section {
+  background: var(--w1-canvas);
+}
+
+.instructor-private-label {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--w1-ink-2);
+  background: transparent;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.instructor-private-note-label {
+  color: var(--w1-ink-2);
+  font-size: 13px;
+}
+
+.instructor-private-section textarea {
+  min-height: 88px;
+  padding: 12px;
+  border-color: var(--w1-line);
+  border-radius: 8px;
+  color: var(--w1-ink);
+  font-size: 14px;
+}
+
+.instructor-private-actions > span {
+  color: var(--w1-ink-2);
+  font-size: 12px;
+}
+
+.instructor-private-actions > button {
+  min-height: 44px;
+  padding: 0 12px;
+  border-color: var(--w1-ink);
+  border-radius: 8px;
+  color: var(--w1-surface);
+  background: var(--w1-ink);
+  font-size: 14px;
+}
+
+.instructor-private-actions > button:disabled {
+  border-color: var(--w1-line);
+  color: var(--w1-ink-3);
+  background: var(--w1-canvas);
+}

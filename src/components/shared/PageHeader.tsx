@@ -9,17 +9,15 @@ interface PageHeaderProps {
 
 export function PageHeader({ title, description, eyebrow, actions }: PageHeaderProps) {
   return (
-    <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div className="space-y-1.5">
+    <header className="w1-page-header">
+      <div className="w1-page-header__copy">
         {eyebrow && (
-          <p className="text-xs font-semibold tracking-[0.16em] text-muted-foreground uppercase">
-            {eyebrow}
-          </p>
+          <p className="w1-eyebrow">{eyebrow}</p>
         )}
-        <h1 className="text-3xl font-semibold tracking-tight text-foreground">{title}</h1>
-        {description && <p className="max-w-2xl text-sm text-muted-foreground">{description}</p>}
+        <h1>{title}</h1>
+        {description && <p className="w1-page-header__description">{description}</p>}
       </div>
-      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+      {actions && <div className="w1-page-header__actions">{actions}</div>}
     </header>
   )
 }

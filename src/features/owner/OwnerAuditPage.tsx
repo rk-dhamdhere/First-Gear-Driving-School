@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
-import { Download, History, Search, ShieldCheck, X } from 'lucide-react'
+import { Download, History, Search, X } from 'lucide-react'
 import { useRoleStore } from '@/stores/roleStore'
 import { useAuditStore, type AuditRecord } from '@/stores/auditStore'
 import '@/styles/owner-audit.css'
+import '@/styles/owner-workspace.css'
 
 function formatTimestamp(value: string) {
   const date = new Date(value)
@@ -93,7 +94,7 @@ export default function OwnerAuditPage() {
       <header className="owner-audit-heading">
         <div>
           <p>OWNER WORKSPACE / GOVERNANCE</p>
-          <h1>Audit Trail</h1>
+          <h1>Audit log</h1>
           <span>Append-only record of important workspace changes.</span>
         </div>
         <button className="owner-audit-export" disabled={!filteredEntries.length} onClick={() => exportCsv(filteredEntries)} type="button">
@@ -101,10 +102,7 @@ export default function OwnerAuditPage() {
         </button>
       </header>
 
-      <aside className="owner-audit-privacy-note">
-        <ShieldCheck size={16} />
-        <span>Read-only log. Document contents, signatures, and OTPs are redacted and never included.</span>
-      </aside>
+      <p className="owner-audit-privacy-note">Read-only log. Document contents, signatures, and OTPs are redacted and never included.</p>
 
       <section aria-label="Audit trail filters" className="owner-audit-filters">
         <label className="owner-audit-search"><Search size={15} /><input aria-label="Filter by entity" onChange={(event) => setSearch(event.target.value)} placeholder="Search entity or ID" value={search} /></label>

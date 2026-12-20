@@ -43,21 +43,21 @@ export function ConfirmDialog({
       onClick={(event) => {
         if (event.target === event.currentTarget) onOpenChange(false)
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-border bg-card p-0 text-card-foreground shadow-2xl backdrop:bg-slate-950/50"
+      className="w1-confirm-dialog"
     >
-      <div className="space-y-2 p-6">
-        <h2 id="confirm-dialog-title" className="text-lg font-semibold">
+      <div className="w1-confirm-dialog__copy">
+        <h2 id="confirm-dialog-title">
           {title}
         </h2>
-        <p id="confirm-dialog-description" className="text-sm leading-6 text-muted-foreground">
+        <p id="confirm-dialog-description">
           {description}
         </p>
       </div>
-      <div className="flex justify-end gap-2 border-t border-border bg-muted/50 px-6 py-4">
+      <div className="w1-confirm-dialog__actions">
         <button
           type="button"
           onClick={() => onOpenChange(false)}
-          className="rounded-md px-3 py-2 text-sm font-medium text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="w1-button w1-button--ghost"
         >
           {cancelLabel}
         </button>
@@ -67,11 +67,7 @@ export function ConfirmDialog({
             onConfirm()
             onOpenChange(false)
           }}
-          className={`rounded-md px-3 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
-            destructive
-              ? 'bg-danger text-white hover:bg-red-700'
-              : 'bg-primary text-primary-foreground hover:bg-amber-400'
-          }`}
+          className={`w1-button ${destructive ? 'w1-button--danger' : 'w1-button--primary'}`}
         >
           {confirmLabel}
         </button>

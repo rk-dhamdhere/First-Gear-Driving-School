@@ -27,6 +27,7 @@ import {
 } from 'lucide-react'
 import { api } from '@/lib/api'
 import { useAudit } from '@/hooks/useAudit'
+import { PageHeader } from '@/components/shared/PageHeader'
 import { LessonStatusBadge } from '@/components/shared/LessonStatusBadge'
 import { PhaseTwoChip } from '@/components/shared/PhaseTwoChip'
 import { applyLessonStatusOverrides, getValidLessonTransitions, type LessonStatusEvent } from '@/lib/lessonStatus'
@@ -38,6 +39,7 @@ import { PageQueryState } from '@/components/shared/PageQueryState'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { useLearnerBookingStore } from '@/stores/learnerBookingStore'
 import '@/styles/officer-calendar.css'
+import '@/styles/officer-screens.css'
 
 type ResourceMode = 'vehicles' | 'instructors' | 'simulators'
 type DrivingResourceMode = Exclude<ResourceMode, 'simulators'>
@@ -331,9 +333,10 @@ function getResourceId(lesson: CalendarLesson, mode: DrivingResourceMode) {
   return mode === 'vehicles' ? lesson.vehicleId : lesson.instructorId
 }
 
-function lessonEvents(lessons: CalendarLesson[], mode: DrivingResourceMode): EventInput[] {
+function lessonEvents(lessons: CalendarLesson[], mode: DrivingResourceMode, vehicles: MockVehicle[]): EventInput[] {
   return lessons.flatMap((lesson) => {
     const end = addMinutes(lesson.start, lesson.durationMinutes)
+    const vehicle = vehicles.find((item) => item.id === lesson.vehicleId)
     const lessonEvent: EventInput = {
       id: lesson.id,
       title: lesson.learnerName,
@@ -341,7 +344,12 @@ function lessonEvents(lessons: CalendarLesson[], mode: DrivingResourceMode): Eve
       end,
       resourceId: getResourceId(lesson, mode),
       editable: !lesson.isConflictFixture && lesson.status === 'BOOKED',
-      classNames: [`calendar-event--${lesson.pickup}`, `calendar-event--status-${lesson.status.toLowerCase()}`, ...(lesson.isConflictFixture ? ['calendar-event--fixture'] : [])],
+      classNames: [
+        vehicle ? `calendar-event--vehicle-${vehicle.type.toLowerCase()}` : '',
+        `calendar-event--${lesson.pickup}`,
+        `calendar-event--status-${lesson.status.toLowerCase()}`,
+        ...(lesson.isConflictFixture ? ['calendar-event--fixture'] : []),
+      ].filter(Boolean),
       extendedProps: { kind: 'lesson', lessonId: lesson.id, pickup: lesson.pickup, status: lesson.status },
     }
     const bufferEvent: EventInput = {
@@ -802,7 +810,7 @@ function ShiftEditorDialog({
       }}>
         <header className="calendar-dialog-header">
           <div>
-            <p className="calendar-dialog-eyebrow">WEEKLY AVAILABILITY</p>
+            <p className="calendar-dialog-eyebrow">Weekly availability</p>
             <h2 id="shift-editor-title">{instructor.name}</h2>
             <p className="calendar-shift-dialog-date">{new Date(`${date}T12:00:00`).toLocaleDateString('en-IN', { dateStyle: 'full' })}</p>
           </div>
@@ -900,7 +908,7 @@ function RtoDutyDialog({
       }}>
         <header className="calendar-dialog-header">
           <div>
-            <p className="calendar-dialog-eyebrow">RTO PREPARATION</p>
+            <p className="calendar-dialog-eyebrow">RTO preparation</p>
             <h2 id="rto-dialog-title">Create RTO Duty block</h2>
             <p className="calendar-shift-dialog-date">Locks the instructor and selected cars from 11:00 AM–12:30 PM.</p>
           </div>
@@ -1007,7 +1015,7 @@ function ShiftsPanel({
     <section className="calendar-shifts-page">
       <header className="calendar-shifts-heading">
         <div>
-          <p className="calendar-dialog-eyebrow">TEAM AVAILABILITY</p>
+          <p className="calendar-dialog-eyebrow">Team availability</p>
           <h2>Shifts &amp; RTO duty</h2>
           <p>Coordinate weekly coverage and exam-day practice assignments.</p>
         </div>
@@ -1212,7 +1220,7 @@ function SimulatorBookingDialog({
       }}>
         <header className="calendar-dialog-header">
           <div>
-            <p className="calendar-dialog-eyebrow">SIMULATOR SESSION</p>
+            <p className="calendar-dialog-eyebrow">Simulator session</p>
             <h2 id="simulator-booking-title">Book simulator session</h2>
           </div>
           <button type="button" className="calendar-dialog-close" aria-label="Close simulator booking dialog" onClick={onClose}><X size={18} /></button>
@@ -1299,7 +1307,7 @@ function SimulatorSettingsDialog({
         onSave(drafts)
       }}>
         <header className="calendar-dialog-header">
-          <div><p className="calendar-dialog-eyebrow">SIMULATOR SETUP</p><h2 id="simulator-settings-title">Configure simulators</h2></div>
+          <div><p className="calendar-dialog-eyebrow">Simulator setup</p><h2 id="simulator-settings-title">Configure simulators</h2></div>
           <button type="button" className="calendar-dialog-close" aria-label="Close simulator settings" onClick={onClose}><X size={18} /></button>
         </header>
         <div className="calendar-simulator-settings-list">
@@ -1427,7 +1435,7 @@ function OfficerCalendarPage() {
         editable: false,
         extendedProps: { kind: 'free' },
       })),
-      ...lessonEvents(visibleLessons, resourceMode),
+      ...lessonEvents(visibleLessons, resourceMode, data.vehicles),
       ...buildBlockingEvents(selectedDate, resourceMode, data.vehicles, rtoBlocks),
     ]
   }, [data, visibleLessons, resourceMode, selectedDate, resources, rtoBlocks, simulators, simulatorSessions])
@@ -1525,13 +1533,8 @@ function OfficerCalendarPage() {
 
   return (
     <main className="officer-calendar-page">
-      <header className="officer-calendar-heading">
-        <div>
-          <p className="officer-calendar-eyebrow">OFFICER WORKSPACE / SCHEDULING</p>
-          <h1>Calendar</h1>
-          <p>One clear view of every lesson, instructor, and vehicle.</p>
-        </div>
-        {activeTab === 'calendar' && (
+      <PageHeader
+        actions={activeTab === 'calendar' ? (
           <button
             type="button"
             className="calendar-primary-button"
@@ -1541,38 +1544,16 @@ function OfficerCalendarPage() {
           >
             <Plus size={17} /> {resourceMode === 'simulators' ? 'Book simulator session' : 'New booking'}
           </button>
-        )}
-      </header>
+        ) : undefined}
+        description="Schedule lessons across vehicles, instructors, and simulators."
+        eyebrow="Officer workspace"
+        title="Calendar"
+      />
 
       <nav className="calendar-page-tabs" role="tablist" aria-label="Calendar workspace tabs">
         <button type="button" role="tab" aria-selected={activeTab === 'calendar'} className={activeTab === 'calendar' ? 'is-active' : ''} onClick={() => setActiveTab('calendar')}><CalendarDays size={15} /> Calendar</button>
         <button type="button" role="tab" aria-selected={activeTab === 'shifts'} className={activeTab === 'shifts' ? 'is-active' : ''} onClick={() => setActiveTab('shifts')}><CalendarRange size={15} /> Shifts</button>
       </nav>
-
-      {activeTab === 'calendar' && <section aria-label="Waitlist slot-fill alert" className="calendar-waitlist-alert" role="region">
-        <div className="calendar-waitlist-summary">
-          <span className="calendar-waitlist-icon"><Clock3 size={16} /></span>
-          <div>
-            <h2>Waitlist slot-fill</h2>
-            <p>{waitlistSlotAlerts.length
-              ? `${waitlistSlotAlerts.length} cancelled slot${waitlistSlotAlerts.length === 1 ? '' : 's'} match an active waitlist request.`
-              : waitlistRequests.length
-                ? `${waitlistRequests.length} active request${waitlistRequests.length === 1 ? '' : 's'}; no matching cancelled opening yet.`
-                : 'No active waitlist requests. Matching alerts are planned for Phase 2.'}</p>
-          </div>
-          <PhaseTwoChip />
-        </div>
-        {waitlistSlotAlerts.map(({ request, opening, learner }) => (
-          <article className="calendar-waitlist-match" key={request.id}>
-            <span><strong>{learner.name}</strong><small>{new Date(`${request.date}T12:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} · {formatClock(opening.start)}</small></span>
-            <button type="button" onClick={() => {
-              setSelectedDate(request.date)
-              setMonth(new Date(`${request.date}T12:00:00`))
-              setResourceMode('vehicles')
-            }}>View opening</button>
-          </article>
-        ))}
-      </section>}
 
       {activeTab === 'shifts' ? (
         <ShiftsPanel
@@ -1609,8 +1590,8 @@ function OfficerCalendarPage() {
           <strong>{selectedDateLabel}</strong>
         </div>
         <div className="calendar-view-switch" role="group" aria-label="Calendar resource view">
-          <button type="button" className={resourceMode === 'vehicles' ? 'is-active' : ''} onClick={() => setResourceMode('vehicles')}><Car size={16} /> Cars + Scooters <span>18</span></button>
-          <button type="button" className={resourceMode === 'instructors' ? 'is-active' : ''} onClick={() => setResourceMode('instructors')}><UserRound size={16} /> Instructors <span>10</span></button>
+          <button type="button" className={resourceMode === 'vehicles' ? 'is-active' : ''} onClick={() => setResourceMode('vehicles')}><Car size={16} /> Cars and scooters <span>{data.vehicles.length}</span></button>
+          <button type="button" className={resourceMode === 'instructors' ? 'is-active' : ''} onClick={() => setResourceMode('instructors')}><UserRound size={16} /> Instructors <span>{data.instructors.length}</span></button>
           <button type="button" className={resourceMode === 'simulators' ? 'is-active' : ''} onClick={() => setResourceMode('simulators')}><MonitorPlay size={16} /> Simulators <span>{simulators.length}</span></button>
         </div>
       </div>
@@ -1708,6 +1689,31 @@ function OfficerCalendarPage() {
         <span className="calendar-filter-count">{visibleLessons.length} lessons</span>
       </div>
       )}
+
+      {activeTab === 'calendar' && <section aria-label="Waitlist slot-fill alert" className="calendar-waitlist-alert" role="region">
+        <div className="calendar-waitlist-summary">
+          <span className="calendar-waitlist-icon"><Clock3 size={16} /></span>
+          <div>
+            <h2>Waitlist slot-fill</h2>
+            <p>{waitlistSlotAlerts.length
+              ? `${waitlistSlotAlerts.length} cancelled slot${waitlistSlotAlerts.length === 1 ? '' : 's'} match an active waitlist request.`
+              : waitlistRequests.length
+                ? `${waitlistRequests.length} active request${waitlistRequests.length === 1 ? '' : 's'}; no matching cancelled opening yet.`
+                : 'No active waitlist requests. Matching alerts are planned for Phase 2.'}</p>
+          </div>
+          <PhaseTwoChip />
+        </div>
+        {waitlistSlotAlerts.map(({ request, opening, learner }) => (
+          <article className="calendar-waitlist-match" key={request.id}>
+            <span><strong>{learner.name}</strong><small>{new Date(`${request.date}T12:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} · {formatClock(opening.start)}</small></span>
+            <button type="button" onClick={() => {
+              setSelectedDate(request.date)
+              setMonth(new Date(`${request.date}T12:00:00`))
+              setResourceMode('vehicles')
+            }}>View opening</button>
+          </article>
+        ))}
+      </section>}
 
       <div className="calendar-workspace">
         <MiniMonth date={selectedDate} month={month} onDateChange={setSelectedDate} onMonthChange={setMonth} />
@@ -1933,7 +1939,7 @@ function OfficerCalendarPage() {
           }}>
             <button type="button" className="calendar-dialog-close" aria-label="Close status dialog" onClick={closeLessonStatusDialog}><X size={18} /></button>
             <div className="calendar-dialog-icon calendar-dialog-icon--warning"><Clock3 size={21} /></div>
-            <p className="calendar-dialog-eyebrow">{cancelTargetStatus === 'NO_SHOW' ? 'MARK NO-SHOW' : cancelTargetStatus === 'CANCELLED' ? 'CANCEL LESSON' : 'CORRECT COMPLETED LESSON'}</p>
+            <p className="calendar-dialog-eyebrow">{cancelTargetStatus === 'NO_SHOW' ? 'Mark no-show' : cancelTargetStatus === 'CANCELLED' ? 'Cancel lesson' : 'Correct completed lesson'}</p>
             <h2 id="calendar-cancel-title">{cancelTargetStatus === 'NO_SHOW'
               ? `Mark ${cancelLesson.learnerName} as a no-show?`
               : cancelTargetStatus === 'CANCELLED'
@@ -2038,7 +2044,7 @@ function BookingDialog({
       }}>
         <header className="calendar-dialog-header">
           <div>
-            <p className="calendar-dialog-eyebrow">NEW LESSON</p>
+            <p className="calendar-dialog-eyebrow">New lesson</p>
             <h2 id="calendar-booking-title">Book a lesson</h2>
           </div>
           <button type="button" className="calendar-dialog-close" aria-label="Close booking dialog" onClick={onClose}><X size={18} /></button>
@@ -2113,7 +2119,7 @@ function LessonDrawer({
     }}>
       <aside className="calendar-lesson-drawer" role="dialog" aria-modal="true" aria-labelledby="calendar-lesson-title">
         <header className="calendar-drawer-header">
-          <div><p className="calendar-dialog-eyebrow">LESSON DETAILS</p><h2 id="calendar-lesson-title">{lesson.learnerName}</h2></div>
+          <div><p className="calendar-dialog-eyebrow">Lesson details</p><h2 id="calendar-lesson-title">{lesson.learnerName}</h2></div>
           <button type="button" className="calendar-dialog-close" aria-label="Close lesson details" onClick={onClose}><X size={18} /></button>
         </header>
         <div className="calendar-lesson-status"><LessonStatusBadge status={lesson.status} /></div>

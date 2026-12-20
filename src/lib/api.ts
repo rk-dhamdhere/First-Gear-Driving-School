@@ -26,6 +26,19 @@ export interface OverviewMetric {
   detail: string
 }
 
+export interface CreateLearnerInput {
+  name: string
+  phone: string
+  area: string
+  packageId: string
+  licenceStatus: NonNullable<MockLearner['licenceStatus']>
+  pickupTime: string
+  pickupLocation: string
+  womanInstructor: boolean
+  trialDate?: string
+  trialTime?: string
+}
+
 function mockResponse<T>(data: T): Promise<T> {
   return new Promise((resolve) => {
     window.setTimeout(() => resolve(data), 80)
@@ -74,14 +87,54 @@ function getOverview(role: DemoRole): OverviewMetric[] {
 }
 
 export const api = {
-  getLearners: (): Promise<MockLearner[]> => mockResponse(mockLearners),
+  getLearners: (): Promise<MockLearner[]> => mockResponse([...mockLearners]),
   getPackages: (): Promise<MockPackage[]> => mockResponse(mockPackages),
   getVehicles: (): Promise<MockVehicle[]> => mockResponse(mockVehicles),
   getInstructors: (): Promise<MockInstructor[]> => mockResponse(mockInstructors),
   getCurrentWeekLessons: (): Promise<MockLesson[]> => mockResponse(mockLessons),
   getPayments: (): Promise<MockPayment[]> => mockResponse(mockPayments),
   getLearnerLicenceDates: (): Promise<MockLearnerLicenceDate[]> => mockResponse(mockLearnerLicenceDates),
-  getEnquiries: (): Promise<MockEnquiry[]> => mockResponse(mockEnquiries),
+  getEnquiries: (): Promise<MockEnquiry[]> => mockResponse([...mockEnquiries]),
+  createLearner: (input: CreateLearnerInput): Promise<MockLearner> => {
+    const digits = input.phone.replace(/\D/g, '').slice(-10)
+    if (digits.length !== 10) return Promise.reject(new Error('Enter a valid 10-digit phone number.'))
+    if (mockLearners.some((learner, index) =>
+      (learner.phone?.replace(/\D/g, '').slice(-10) ?? String(9000010000 + index)) === digits,
+    )) {
+      return Promise.reject(new Error('A learner record already exists for this phone number.'))
+    }
+
+    const id = `learner-public-${Date.now().toString(36)}`
+    const learner: MockLearner = {
+      id,
+      name: input.name.trim(),
+      age: 18,
+      area: input.pickupLocation.trim(),
+      status: input.trialDate && input.trialTime ? 'TRIAL' : 'ENQUIRY',
+      packageId: input.packageId,
+      createdAt: localDate(new Date()),
+      learnerLicenceDate: null,
+      phone: digits,
+      licenceStatus: input.licenceStatus,
+      pickupTime: input.pickupTime,
+      pickupLocation: input.pickupLocation.trim(),
+      womanInstructor: input.womanInstructor,
+      source: 'website',
+      trialDate: input.trialDate,
+      trialTime: input.trialTime,
+    }
+    mockLearners.push(learner)
+    mockEnquiries.push({
+      id: `enquiry-${id}`,
+      learnerId: id,
+      learnerName: learner.name,
+      area: learner.area,
+      packageId: learner.packageId,
+      source: 'website',
+      receivedAt: learner.createdAt,
+    })
+    return mockResponse(learner)
+  },
   getRoleOverview: (role: DemoRole): Promise<OverviewMetric[]> => mockResponse(getOverview(role)),
   getToday: (): Promise<string> => mockResponse(localDate(new Date())),
 }

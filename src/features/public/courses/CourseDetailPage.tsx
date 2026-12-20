@@ -1,8 +1,8 @@
-import { ArrowLeft, ArrowRight, Check } from 'lucide-react'
+import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { coursePackages, type CoursePackage } from '@/config/coursePackages'
-import { publicSite } from '@/config/publicSite'
-import { Accordion, Ribbon } from '@/components/design-system/components'
+import { site } from '@/content/site'
+import '@/styles/public-inner.css'
 
 const allCourses = [...coursePackages.fresher, ...coursePackages.refresher]
 
@@ -12,14 +12,14 @@ function CourseDetailPage() {
 
   if (!course) {
     return (
-      <section aria-labelledby="course-not-found-title" className="public-container public-course-not-found">
-        <p className="public-eyebrow">COURSES · FIRSTGEAR</p>
-        <h1 id="course-not-found-title">We couldn’t find that course.</h1>
-        <p>Browse the available courses and find a good place to start.</p>
-        <Link className="fg-button fg-button-primary" to="/courses">
-          View all courses <ArrowRight aria-hidden="true" className="size-4" />
+      <div className="inner-page inner-course-not-found">
+        <p className="w1-eyebrow">Courses</p>
+        <h1>Course not found</h1>
+        <p>Browse the available courses.</p>
+        <Link className="w1-button w1-button--primary" to="/courses">
+          All courses <ArrowRight aria-hidden="true" />
         </Link>
-      </section>
+      </div>
     )
   }
 
@@ -27,96 +27,77 @@ function CourseDetailPage() {
 }
 
 function CourseDetails({ course }: { course: CoursePackage }) {
+  const copy = site.innerPages.courseDetail
+  const facts = copy.packages.find((item) => item.slug === course.slug)
+  const steps = course.slug === 'car-licence' ? copy.steps : copy.steps.slice(0, 3)
+
   return (
-    <section aria-labelledby="course-detail-title" className="public-course-detail">
-      <div className="public-container">
-        <Link className="public-course-back" to="/courses">
-          <ArrowLeft aria-hidden="true" className="size-4" /> All courses
-        </Link>
-        <header className="public-course-detail-header">
-          <p className="public-eyebrow">{course.code} · {course.category === 'beginner' ? 'BEGINNER COURSE' : 'REFRESHER COURSE'}</p>
-          <h1 id="course-detail-title">{course.name}</h1>
-          <p>{course.description}</p>
-        </header>
+    <div className="inner-page inner-course-detail">
+      <Link className="inner-back-link" to="/courses">
+        <ArrowLeft aria-hidden="true" />
+        All courses
+      </Link>
+      <header className="inner-page-header">
+        <p className="w1-eyebrow">{course.code} · {course.category === 'beginner' ? 'New learners' : 'Already licensed'}</p>
+        <h1>{course.name}</h1>
+        <p>{copy.intro}</p>
+      </header>
 
-        <div className="public-course-detail-layout">
-          <div className="public-course-detail-content">
-            <section aria-labelledby="course-inclusions-title" className="public-course-detail-section">
-              <p className="public-eyebrow">WHAT’S INCLUDED</p>
-              <h2 id="course-inclusions-title">A clear plan for your next drive.</h2>
-              <ul className="public-course-inclusions">
-                {course.inclusions.map((inclusion) => (
-                  <li key={inclusion}>
-                    <span><Check aria-hidden="true" className="size-4" /></span>
-                    {inclusion}
-                  </li>
-                ))}
-              </ul>
-            </section>
+      <div className="inner-course-detail-layout">
+        <div className="inner-course-detail-content">
+          <section className="inner-detail-section">
+            <h2>{copy.included}</h2>
+            <ul className="inner-fact-list">
+              {(facts?.included ?? ['TODO: Add course inclusions.']).map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </section>
 
-            <section aria-labelledby="course-lessons-title" className="public-course-detail-section">
-              <p className="public-eyebrow">LESSONS · PRACTICE</p>
-              <h2 id="course-lessons-title">Know what to expect.</h2>
-              <div className="public-course-lesson-facts">
-                <article>
-                  <span>LESSON COUNT</span>
-                  <strong>{course.lessonCount ?? 'Plan with instructor'}</strong>
-                </article>
-                <article>
-                  <span>LESSON DURATION</span>
-                  <strong>
-                    {course.lessonDurationMinutes
-                      ? `${course.lessonDurationMinutes} minutes each`
-                      : course.durationLabel}
-                  </strong>
-                </article>
-              </div>
-              {!course.lessonCount && (
-                <p className="public-course-neutral-note">
-                  Exact lesson count and timing can be confirmed with your instructor before enrolment.
-                </p>
-              )}
-              <div className="public-course-simulator">
-                <p className="public-eyebrow">SIMULATOR SESSIONS</p>
-                <p>{course.simulatorDetails}</p>
-              </div>
-            </section>
+          <section className="inner-detail-section">
+            <h2>{copy.notIncluded}</h2>
+            <ul className="inner-fact-list">
+              {(facts?.notIncluded ?? ['TODO: Confirm what is not included.']).map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </section>
 
-            <section aria-labelledby="course-faq-title" className="public-course-detail-section">
-              <p className="public-eyebrow">GOOD TO KNOW</p>
-              <h2 id="course-faq-title">A few common questions.</h2>
-              <div className="public-course-faq">
-                {course.faqs.map((item, index) => (
-                  <Accordion
-                    answer={item.answer}
-                    key={item.question}
-                    open={index === 0}
-                    question={item.question}
-                  />
-                ))}
-                <Accordion
-                  answer={course.simulatorDetails}
-                  question="Are simulator sessions part of this package?"
-                />
-              </div>
-            </section>
-          </div>
-
-          <aside aria-label={`${course.name} enrolment information`} className="public-course-enrol-card">
-            {publicSite.offer.enabled && <Ribbon>{publicSite.offer.freeSessionLabel}</Ribbon>}
-            <p className="public-eyebrow">COURSE PRICE</p>
-            <strong className="public-course-enrol-price">{course.price}</strong>
-            <p className="public-course-enrol-duration">{course.durationLabel}</p>
-            <Link className="fg-button fg-button-primary" to="/enrol">
-              Enrol now <ArrowRight aria-hidden="true" className="size-4" />
-            </Link>
-            <p className="public-course-enrol-help">
-              Need help choosing? <Link to="/contact">Talk to our team</Link>
-            </p>
-          </aside>
+          <section className="inner-detail-section">
+            <h2>{copy.howItWorks}</h2>
+            <ol className="inner-numbered-steps">
+              {steps.map((step, index) => (
+                <li key={step.title}>
+                  <span>{index + 1}</span>
+                  <div>
+                    <h3>{step.title}</h3>
+                    <p>{step.description}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
         </div>
+
+        <aside aria-label={`${course.name} price`} className="inner-price-panel">
+          <p className="w1-eyebrow">Price</p>
+          <h2>{course.name}</h2>
+          <dl>
+            <div>
+              <dt>{copy.schoolFee}</dt>
+              <dd>{course.price}</dd>
+            </div>
+            <div>
+              <dt>{copy.governmentFee}</dt>
+              <dd>{copy.billedSeparately}</dd>
+            </div>
+          </dl>
+          <Link className="w1-button w1-button--enrol w1-button--public" to="/enrol">
+            Enrol <ArrowRight aria-hidden="true" />
+          </Link>
+        </aside>
       </div>
-    </section>
+    </div>
   )
 }
 

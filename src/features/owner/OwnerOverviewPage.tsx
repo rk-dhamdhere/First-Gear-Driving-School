@@ -18,11 +18,9 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
-  Legend,
   Line,
   LineChart,
-  Pie,
-  PieChart,
+  ReferenceDot,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -35,6 +33,7 @@ import { PageQueryState } from '@/components/shared/PageQueryState'
 import { useLessonsWithStatus } from '@/hooks/useLessonsWithStatus'
 import type { MockEnquiry, MockLearner, MockPackage, MockPayment, MockVehicle } from '@/mocks/types'
 import '@/styles/owner-overview.css'
+import '@/styles/owner-workspace.css'
 
 type DateRange = { startDate: string; endDate: string }
 type ExportFormat = 'CSV' | 'PDF'
@@ -42,7 +41,6 @@ type RevenuePoint = { date: string; label: string; revenue: number }
 type CourseIncome = { id: string; name: string; income: number; share: number }
 type DueRecord = { learnerId: string; learnerName: string; courseName: string; amount: number; status: 'OVERDUE' | 'PENDING' }
 
-const chartColors = ['#177a58', '#e7a84c', '#5686a5', '#9477ae', '#db7666', '#7da587']
 const currency = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 })
 const emptyPayments: MockPayment[] = []
 const emptyLearners: MockLearner[] = []
@@ -291,8 +289,17 @@ export default function OwnerOverviewPage() {
   return (
     <main className="owner-overview-page">
       <header className="owner-overview-heading">
-        <div><p className="owner-overview-eyebrow">OWNER WORKSPACE / ANALYTICS</p><h1>Overview</h1><p>Revenue, conversion, and fleet efficiency at a glance.</p></div>
+        <div><p className="owner-overview-eyebrow">OWNER WORKSPACE / ANALYTICS</p><h1>Overview</h1><p>Revenue, dues and learner outcomes.</p></div>
         <div className="owner-overview-actions">
+          <div className="owner-period-control" role="group" aria-label="Analytics date preset">
+            {(['7', '30', '90', 'custom'] as const).map((preset) => <button key={preset} type="button" className={rangePreset === preset ? 'is-active' : ''} aria-pressed={rangePreset === preset} onClick={() => applyPreset(preset)}>{preset === 'custom' ? 'Custom' : `Last ${preset} days`}</button>)}
+          </div>
+          <div className="owner-date-range">
+            <CalendarDays size={15} />
+            <label>From<input type="date" aria-label="Date range from" max={range.endDate} value={range.startDate} onChange={(event) => updateRange({ ...range, startDate: event.target.value })} /></label>
+            <span>to</span>
+            <label>To<input type="date" aria-label="Date range to" min={range.startDate} max={today} value={range.endDate} onChange={(event) => updateRange({ ...range, endDate: event.target.value })} /></label>
+          </div>
           <Can action="school.revenue.view"><div className="owner-export-wrap">
             <button type="button" className="owner-export-button" aria-expanded={exportMenuOpen} aria-haspopup="menu" onClick={() => setExportMenuOpen((open) => !open)}><Download size={15} /> Export <ChevronDown size={14} /></button>
             {exportMenuOpen && <div className="owner-export-menu" role="menu"><button type="button" role="menuitem" onClick={() => openExport('CSV')}><FileDown size={15} /><span>Export CSV<small>Revenue transactions</small></span></button><button type="button" role="menuitem" onClick={() => openExport('PDF')}><FileDown size={15} /><span>Export PDF<small>Analytics snapshot</small></span></button><p>Export access is logged (demo).</p></div>}
@@ -300,22 +307,20 @@ export default function OwnerOverviewPage() {
         </div>
       </header>
 
-      <section className="owner-filter-bar">
-        <div className="owner-period-control" role="group" aria-label="Analytics date preset">
-          {(['7', '30', '90', 'custom'] as const).map((preset) => <button key={preset} type="button" className={rangePreset === preset ? 'is-active' : ''} aria-pressed={rangePreset === preset} onClick={() => applyPreset(preset)}>{preset === 'custom' ? 'Custom' : `Last ${preset} days`}</button>)}
-        </div>
-        <div className="owner-date-range">
-          <CalendarDays size={15} />
-          <label>From<input type="date" aria-label="Date range from" max={range.endDate} value={range.startDate} onChange={(event) => updateRange({ ...range, startDate: event.target.value })} /></label>
-          <span>to</span>
-          <label>To<input type="date" aria-label="Date range to" min={range.startDate} max={today} value={range.endDate} onChange={(event) => updateRange({ ...range, endDate: event.target.value })} /></label>
-        </div>
-      </section>
-
       {notice && <div className="owner-overview-notice" role="status"><CheckIcon /><span>{notice}</span><button aria-label="Dismiss update" type="button" onClick={() => setNotice('')}><X size={15} /></button></div>}
 
+      <section className="owner-stat-row" aria-label="Owner metrics">
+        <Can action="school.revenue.view" fallback={<div className="owner-stat-denied"><PermissionDenied description="Revenue summaries are restricted to owner accounts." title="Financial data restricted" /></div>}>
+          <StatItem label="Revenue" value={currency.format(monthlyRevenue)} detail={`Month to ${prettyDate(range.endDate)}`} />
+          <StatItem label="Collected" value={currency.format(dailyRevenue)} detail={`On ${prettyDate(range.endDate)}`} />
+          <StatItem label="Pending dues" value={currency.format(totalDues)} detail="Outstanding learner balances" />
+        </Can>
+        <StatItem label="Enquiry conversion" value={`${conversions} of ${conversionRows.length}`} detail="Enquiries converted" />
+        <StatItem label="First-try pass rate" value={`${firstTryPasses} of ${attempts.length}`} detail="First attempts passed" />
+      </section>
+
       <Can action="school.revenue.view" fallback={<PermissionDenied description="Revenue summaries are restricted to owner accounts." title="Financial data restricted" />}>
-      <section className="owner-revenue-cards" aria-label="Revenue summary">
+      <section className="owner-revenue-cards" aria-label="Revenue summary" hidden>
         <RevenueCard label="Daily revenue" value={currency.format(dailyRevenue)} detail={prettyDate(range.endDate)} icon={<ArrowUpRight size={17} />} trend="positive" />
         <RevenueCard label="Weekly revenue" value={currency.format(weeklyRevenue)} detail={`Week to ${prettyDate(range.endDate)}`} icon={<TrendingUp size={17} />} trend="positive" />
         <RevenueCard label="Monthly revenue" value={currency.format(monthlyRevenue)} detail={`Month to ${prettyDate(range.endDate)}`} icon={<Wallet size={17} />} trend="neutral" />
@@ -323,47 +328,40 @@ export default function OwnerOverviewPage() {
 
       <section className="owner-chart-grid">
         <article className="owner-chart-card owner-revenue-chart">
-          <header className="owner-card-heading"><div><h2>Revenue over time</h2><p>Collected payments · {prettyDate(range.startDate)} – {prettyDate(range.endDate)}</p></div><span className="owner-chart-legend"><i /> Revenue</span></header>
+          <header className="owner-card-heading"><div><h2>Revenue</h2><p>Collected payments · {prettyDate(range.startDate)} – {prettyDate(range.endDate)}</p></div></header>
           <div className="owner-line-chart">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={revenueByDay} margin={{ top: 12, right: 12, left: 0, bottom: 0 }}>
-                <CartesianGrid stroke="#edf1ee" vertical={false} />
+                <CartesianGrid stroke="#E3E1DA" vertical={false} />
                 <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: '#89958e', fontSize: 9 }} minTickGap={25} />
                 <YAxis axisLine={false} tickLine={false} tick={{ fill: '#89958e', fontSize: 9 }} tickFormatter={(value: number) => value >= 1000 ? `₹${Math.round(value / 1000)}k` : `₹${value}`} width={48} />
                 <Tooltip formatter={(value) => currency.format(Number(value))} labelFormatter={(label) => String(label)} contentStyle={{ border: '1px solid #e2e9e4', borderRadius: 8, fontSize: 10 }} />
-                <Line type="monotone" dataKey="revenue" name="Revenue" stroke="#18815b" strokeWidth={2.5} dot={false} activeDot={{ r: 4, fill: '#18815b', stroke: '#fff', strokeWidth: 2 }} />
+                <Line type="monotone" dataKey="revenue" name="Revenue" stroke="#18181A" strokeWidth={2} dot={false} activeDot={{ r: 4, fill: '#18181A', stroke: '#fff', strokeWidth: 2 }} />
+                {revenueByDay.length > 0 && <ReferenceDot
+                  x={revenueByDay[revenueByDay.length - 1].label}
+                  y={revenueByDay[revenueByDay.length - 1].revenue}
+                  r={3}
+                  fill="#18181A"
+                  stroke="#FFFFFF"
+                  label={{ value: currency.format(revenueByDay[revenueByDay.length - 1].revenue), position: 'right', fill: '#18181A', fontSize: 12, fontWeight: 700 }}
+                />}
               </LineChart>
             </ResponsiveContainer>
           </div>
           {!paidInRange.length && <p className="owner-chart-empty">No collected payments in this date range.</p>}
         </article>
-        <article className="owner-chart-card owner-course-chart">
-          <header className="owner-card-heading"><div><h2>Course-wise income</h2><p>Share of collected revenue in range</p></div></header>
-          <div className="owner-donut-wrap">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie data={courseIncome} dataKey="income" nameKey="name" cx="50%" cy="50%" innerRadius={58} outerRadius={83} paddingAngle={3} stroke="none">
-                  {courseIncome.map((course, index) => <Cell key={course.id} fill={chartColors[index % chartColors.length]} />)}
-                </Pie>
-                <Tooltip formatter={(value) => currency.format(Number(value))} contentStyle={{ border: '1px solid #e2e9e4', borderRadius: 8, fontSize: 10 }} />
-              </PieChart>
-            </ResponsiveContainer>
-            <div className="owner-donut-center"><strong>{currency.format(courseIncome.reduce((sum, course) => sum + course.income, 0))}</strong><span>income</span></div>
-          </div>
-          <div className="owner-course-legend">{courseIncome.slice(0, 5).map((course, index) => <div key={course.id}><i style={{ backgroundColor: chartColors[index % chartColors.length] }} /><span>{course.name}</span><strong>{course.share.toFixed(0)}%</strong></div>)}</div>
-          {!courseIncome.length && <p className="owner-chart-empty">No course income in this date range.</p>}
-        </article>
         <article className="owner-chart-card owner-course-bar-card">
-          <header className="owner-card-heading"><div><h2>Income by course</h2><p>Collected fees by package</p></div></header>
+          <header className="owner-card-heading"><div><h2>Course income</h2><p>Collected fees by package</p></div><span className="owner-course-selected">{courseIncome[0] ? `Highest income: ${courseIncome[0].name}` : ''}</span></header>
           <div className="owner-bar-chart">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={courseIncome} margin={{ top: 7, right: 10, left: 0, bottom: 2 }}>
-                <CartesianGrid stroke="#edf1ee" vertical={false} />
+                <CartesianGrid stroke="#E3E1DA" vertical={false} />
                 <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#7e8b83', fontSize: 8 }} interval={0} angle={-15} textAnchor="end" height={50} />
                 <YAxis axisLine={false} tickLine={false} tick={{ fill: '#89958e', fontSize: 8 }} tickFormatter={(value: number) => value >= 1000 ? `₹${Math.round(value / 1000)}k` : `₹${value}`} width={45} />
                 <Tooltip formatter={(value) => currency.format(Number(value))} contentStyle={{ border: '1px solid #e2e9e4', borderRadius: 8, fontSize: 10 }} />
-                <Legend verticalAlign="top" height={24} iconType="circle" iconSize={7} wrapperStyle={{ fontSize: 9, color: '#758179' }} />
-                <Bar dataKey="income" name="Course income" fill="#418967" radius={[4, 4, 0, 0]} maxBarSize={38} />
+                <Bar dataKey="income" name="Course income" fill="#18181A" maxBarSize={38}>
+                  {courseIncome.map((course, index) => <Cell key={course.id} fill={index === 0 ? '#FFDD00' : '#18181A'} />)}
+                </Bar>
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -372,7 +370,7 @@ export default function OwnerOverviewPage() {
       </section>
       </Can>
 
-      <section className="owner-kpi-grid" aria-label="Business metrics">
+      <section className="owner-kpi-grid" aria-label="Business metrics" hidden>
         <MetricCard title="Pending dues" value={currency.format(totalDues)} detail="Outstanding across enrolled learners" icon={<Wallet size={17} />} tone="amber">
           <div className="owner-mini-indicator"><span>{dueRecords.length} learners in top dues table</span><ArrowDownRight size={14} /></div>
         </MetricCard>
@@ -391,10 +389,10 @@ export default function OwnerOverviewPage() {
 
       <Can action="school.revenue.view" fallback={<PermissionDenied description="Learner balance summaries are restricted to owner accounts." title="Financial data restricted" />}>
       <section className="owner-dues-card">
-        <header className="owner-card-heading"><div><h2>Top pending dues</h2><p>Largest outstanding learner balances</p></div><a href="/officer/payments">Open payments</a></header>
+        <header className="owner-card-heading"><div><h2>Pending dues</h2><p>Largest outstanding learner balances</p></div><a href="/officer/payments">Open payments</a></header>
         <div className="owner-dues-table-scroll">
           <table className="owner-dues-table"><thead><tr><th>Learner</th><th>Course</th><th>Outstanding</th><th>Status</th></tr></thead><tbody>
-            {dueRecords.map((record) => <tr key={record.learnerId}><td><strong>{record.learnerName}</strong></td><td>{record.courseName}</td><td>{currency.format(record.amount)}</td><td><span className={`owner-due-status owner-due-status--${record.status.toLowerCase()}`}>{record.status === 'OVERDUE' ? 'Overdue' : 'Pending'}</span></td></tr>)}
+            {dueRecords.map((record) => <tr key={record.learnerId}><td><strong>{record.learnerName}</strong></td><td>{record.courseName}</td><td>{currency.format(record.amount)}</td><td><span className={`owner-due-status owner-due-status--${record.status.toLowerCase()}`}><i aria-hidden="true" />{record.status === 'OVERDUE' ? 'Overdue' : 'Pending'}</span></td></tr>)}
             {!dueRecords.length && <tr><td className="owner-table-empty" colSpan={4}>No pending learner balances.</td></tr>}
           </tbody></table>
         </div>
@@ -422,6 +420,10 @@ export default function OwnerOverviewPage() {
 
 function RevenueCard({ label, value, detail, icon, trend }: { label: string; value: string; detail: string; icon: ReactNode; trend: 'positive' | 'neutral' }) {
   return <article className="owner-revenue-card"><span className={`owner-revenue-icon owner-revenue-icon--${trend}`}>{icon}</span><div><p>{label}</p><strong>{value}</strong><small>{detail}</small></div><span className={`owner-revenue-trend owner-revenue-trend--${trend}`}>{trend === 'positive' ? 'Collected' : 'Period total'}</span></article>
+}
+
+function StatItem({ label, value, detail }: { label: string; value: string; detail: string }) {
+  return <article className="owner-stat-item"><span>{label}</span><strong>{value}</strong><small>{detail}</small></article>
 }
 
 function MetricCard({ title, value, detail, icon, tone, children }: { title: string; value: string; detail: string; icon: ReactNode; tone: string; children: ReactNode }) {

@@ -14,6 +14,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
+import { PageHeader } from '@/components/shared/PageHeader'
 import { StatusBadge, type StatusVariant } from '@/components/shared/StatusBadge'
 import { LessonStatusBadge } from '@/components/shared/LessonStatusBadge'
 import { ConflictBanner } from '@/components/shared/ConflictBanner'
@@ -31,8 +32,9 @@ import { useLessonStatusStore } from '@/stores/lessonStatusStore'
 import { useAuditStore, type AuditRecord } from '@/stores/auditStore'
 import { mockInstructors } from '@/mocks/data'
 import type { LearnerStatus, MockLesson, MockPayment } from '@/mocks/types'
+import '@/styles/officer-screens.css'
 
-const learnerTabs = ['Overview', 'Lessons', 'Progress', 'Documents', 'Payments', 'RTO', 'Activity'] as const
+const learnerTabs = ['Overview', 'Lessons', 'Documents', 'Payments', 'RTO', 'Activity'] as const
 type LearnerTab = typeof learnerTabs[number]
 type ActionMode = 'book' | 'payment' | null
 
@@ -141,9 +143,11 @@ export default function LearnersPage() {
         index,
         status,
         courseName: course?.name ?? 'Course not assigned',
-        phone: phoneFor(index),
-        phoneDigits: phoneDigitsFor(index),
-        licenceStatus: learnerLicenceStatus(index, status, learner.learnerLicenceDate),
+        phone: learner.phone
+          ? `+91 ${learner.phone.slice(-10, -5)} ${learner.phone.slice(-5)}`
+          : phoneFor(index),
+        phoneDigits: learner.phone?.replace(/\D/g, '').slice(-10) ?? phoneDigitsFor(index),
+        licenceStatus: learner.licenceStatus ?? learnerLicenceStatus(index, status, learner.learnerLicenceDate),
         quota,
         outstanding: Math.max(outstanding - (paymentCredits[learner.id] ?? 0), 0),
         lessons,
@@ -171,7 +175,6 @@ export default function LearnersPage() {
   )
   const activeTab = tabSelection.learnerId === requestedLearnerId ? tabSelection.tab : 'Overview'
   const learners = learnersQuery.data ?? []
-  const dueTotal = records.reduce((sum, learner) => sum + learner.outstanding, 0)
 
   function closeDrawer() {
     if (requestedLearnerId) {
@@ -303,29 +306,24 @@ export default function LearnersPage() {
 
   return (
     <div className="role-page learners-page">
-      <header className="learners-page-heading">
-        <div>
-          <p className="role-eyebrow">Officer workspace · Pune demo</p>
-          <h1>Learners</h1>
-          <p>Find a learner and keep their learning journey on track.</p>
-        </div>
-        <div className="learners-heading-count"><GraduationCap aria-hidden="true" size={17} />{learners.length} learner records</div>
-      </header>
+      <PageHeader
+        actions={<span className="learners-heading-count">{learners.length} learner records</span>}
+        description="Search learner records by name or phone."
+        eyebrow="Officer workspace"
+        title="Learners"
+      />
 
-      <section aria-label="Learner overview" className="learners-summary">
-        <article><span>Total learners</span><strong>{learners.length}</strong><small>Across every pipeline stage</small></article>
-        <article><span>Enrolled</span><strong>{records.filter((learner) => learner.status === 'ENROLLED').length}</strong><small>Active course records</small></article>
-        <article><span>Outstanding dues</span><strong>{currency.format(dueTotal)}</strong><small>Pending and overdue</small></article>
-      </section>
+      <div className="learners-filter-bar">
+        <label className="learners-search">
+          <Search aria-hidden="true" size={17} />
+          <input aria-label="Search learners by name or phone" onChange={(event) => setSearch(event.target.value)} placeholder="Search name or phone" value={search} />
+          {search && <button aria-label="Clear learner search" onClick={() => setSearch('')} type="button"><X size={15} /></button>}
+        </label>
+      </div>
 
       <section aria-label="Learners directory" className="learners-directory">
         <header className="learners-directory-header">
           <div><h2>All learners</h2><p>{filteredRecords.length} of {records.length} records</p></div>
-          <label className="learners-search">
-            <Search aria-hidden="true" size={17} />
-            <input aria-label="Search learners by name or phone" onChange={(event) => setSearch(event.target.value)} placeholder="Search name or phone" value={search} />
-            {search && <button aria-label="Clear learner search" onClick={() => setSearch('')} type="button"><X size={15} /></button>}
-          </label>
         </header>
 
         {isPending && <div className="learners-query-state" role="status"><span className="sr-only">Loading learner records</span><LoadingSkeleton lines={5} /></div>}
@@ -339,7 +337,7 @@ export default function LearnersPage() {
             <table className="learners-table">
               <thead><tr>
                 <th scope="col">Learner</th><th scope="col">Phone</th><th scope="col">Course</th><th scope="col">Status</th>
-                <th scope="col">Quota left</th><th scope="col">LL status</th><th scope="col">Dues</th>
+                <th scope="col">Lessons left</th><th scope="col">LL state</th><th scope="col">Dues</th>
               </tr></thead>
               <tbody>
                 {filteredRecords.map((learner) => (
@@ -350,7 +348,7 @@ export default function LearnersPage() {
                     onKeyDown={(event) => handleRowKeyDown(event, learner.id)}
                     tabIndex={0}
                   >
-                    <td><span className="learners-name-cell"><span className="learners-avatar" aria-hidden="true">{learner.name.split(' ').map((part) => part[0]).slice(0, 2).join('')}</span><span><strong>{learner.name}</strong><small>{learner.area}</small></span></span></td>
+                    <td><strong>{learner.name}</strong></td>
                     <td className="learners-phone-cell">{learner.phone}</td>
                     <td>{learner.courseName}</td>
                     <td><StatusBadge variant={statusVariants[learner.status]}>{statusLabels[learner.status]}</StatusBadge></td>
@@ -410,7 +408,6 @@ export default function LearnersPage() {
                   lessons={selectedLearner.lessons}
                 />
               )}
-              {activeTab === 'Progress' && <ProgressPanel learnerName={selectedLearner.name} />}
               {activeTab === 'Documents' && (
                 <DocumentVaultPanel
                   documents={vaultDocuments[selectedLearner.id] ?? createLearnerDocuments(selectedLearner.index)}
@@ -522,16 +519,6 @@ function LessonsPanel({ lessons, bookings, instructorNames }: {
       {lessonRows.length ? <div className="learner-event-list">{lessonRows.map((lesson, index) => (
         <article className="learner-event-row" key={lesson.id}><span className={`learner-event-symbol learner-event-symbol--${lesson.status.toLowerCase()}`}><CalendarDays size={16} /></span><div><strong>{prettyDate(lesson.date)} · {lesson.startTime}</strong><p>{lesson.durationMinutes} min · Instructor {instructorNames[index % instructorNames.length]}</p></div><LessonStatusBadge status={lesson.status} /></article>
       ))}</div> : <div className="learner-empty-detail"><CalendarDays size={20} /><p>No lessons recorded yet.</p></div>}
-    </div>
-  )
-}
-
-function ProgressPanel({ learnerName }: { learnerName: string }) {
-  return (
-    <div className="learner-panel">
-      <div className="learner-public-note-banner"><NotebookPen aria-hidden="true" size={17} /><div><strong>Public progress notes</strong><p>Only notes shared with the learner appear here.</p></div></div>
-      <div className="learner-note-card"><div><span className="learner-note-avatar">{learnerName.split(' ').map((part) => part[0]).slice(0, 2).join('')}</span><div><strong>Practice note</strong><small>Shared with learner · 2 days ago</small></div></div><p>Good progress with low-speed control and smooth starts. Next session will practise turns and lane positioning.</p></div>
-      <div className="learner-note-card"><div><span className="learner-note-avatar learner-note-avatar--blue">FG</span><div><strong>Milestone</strong><small>Shared with learner · 1 week ago</small></div></div><p>Completed the vehicle familiarisation and basic controls session.</p></div>
     </div>
   )
 }

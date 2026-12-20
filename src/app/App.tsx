@@ -1,16 +1,16 @@
 import { lazy, Suspense } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
-import HomePage from '@/app/HomePage'
+import { site } from '@/content/site'
 import DesignSystemPage from '@/app/DesignSystemPage'
 import SyllabusPage from '@/features/public/syllabus/SyllabusPage'
 import CourseDetailPage from '@/features/public/courses/CourseDetailPage'
 import CoursesPage from '@/features/public/courses/CoursesPage'
-import ReviewsSection from '@/features/public/reviews/ReviewsSection'
 import AboutPage from '@/features/public/company/AboutPage'
 import ContactPage from '@/features/public/company/ContactPage'
 import FAQPage from '@/features/public/company/FAQPage'
 import LearnerUploadPage from '@/features/public/company/LearnerUploadPage'
+import EnrolPage from '@/features/public/enrol/EnrolPage'
 import { PublicPageStub } from '@/app/PublicPageStub'
 import PublicLayout from '@/layouts/PublicLayout'
 import OfficerLayout from '@/layouts/OfficerLayout'
@@ -24,7 +24,6 @@ import LearnerProgressPage from '@/features/learner/LearnerProgressPage'
 import LearnerPracticePage from '@/features/learner/LearnerPracticePage'
 import LearnerPaymentsPage from '@/features/learner/LearnerPaymentsPage'
 import RolePlaceholderPage from '@/app/RolePlaceholderPage'
-import RoleSwitcher from '@/components/dev/RoleSwitcher'
 import { RoleRouteGuard } from '@/components/shared/RoleRouteGuard'
 import { LearnerAccountGuard } from '@/components/shared/LearnerAccountGuard'
 import { LoadingSkeleton } from '@/components/shared/LoadingSkeleton'
@@ -46,6 +45,7 @@ import '@/styles/owner-vehicles.css'
 import '@/styles/owner-payroll.css'
 import '@/styles/instructor-pretrip.css'
 import '@/styles/instructor-scorecard.css'
+import '@/styles/role-theme.css'
 
 const OwnerOverviewPage = lazy(() => import('@/features/owner/OwnerOverviewPage'))
 const OwnerLiveMapPage = lazy(() => import('@/features/owner/OwnerLiveMapPage'))
@@ -55,6 +55,7 @@ const OwnerAuditPage = lazy(() => import('@/features/owner/OwnerAuditPage'))
 const InstructorTodayPage = lazy(() => import('@/features/instructor/InstructorTodayPage'))
 const InstructorPreTripPage = lazy(() => import('@/features/instructor/InstructorPreTripPage'))
 const InstructorScorecardPage = lazy(() => import('@/features/instructor/InstructorScorecardPage'))
+const HomePage = lazy(() => import('@/app/HomePage'))
 
 const queryClient = new QueryClient()
 
@@ -71,11 +72,13 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <RoleSwitcher />
         <Routes>
           <Route element={<LoginPage />} path="/login" />
           <Route element={<PublicLayout />}>
-            <Route path="/" element={<HomePage />} />
+            <Route
+              path="/"
+              element={<Suspense fallback={<RouteLoadingState label="Loading home page" />}><HomePage /></Suspense>}
+            />
             <Route path="/courses" element={<CoursesPage />} />
             <Route path="/courses/:slug" element={<CourseDetailPage />} />
             <Route path="/syllabus" element={<SyllabusPage />} />
@@ -85,34 +88,24 @@ function App() {
             <Route path="/faq" element={<FAQPage />} />
             <Route path="/upload-documents" element={<LearnerUploadPage />} />
             <Route
-              path="/reviews"
-              element={<ReviewsSection standalone />}
-            />
-            <Route
               path="/enrol"
-              element={
-                <PublicPageStub
-                  description="Choose a course and take the first step toward confident driving."
-                  eyebrow="Start here · FirstGear"
-                  title="Let’s get you moving."
-                />
-              }
+              element={<EnrolPage />}
             />
             <Route
               path="/privacy"
-              element={<PublicPageStub description="How FirstGear handles your personal information." title="Privacy policy." />}
+              element={<PublicPageStub description={site.pages.legal.privacy.description} title={site.pages.legal.privacy.title} />}
             />
             <Route
               path="/terms"
-              element={<PublicPageStub description="The terms that apply when using FirstGear services." title="Terms of service." />}
+              element={<PublicPageStub description={site.pages.legal.terms.description} title={site.pages.legal.terms.title} />}
             />
             <Route
               path="/cancellation"
-              element={<PublicPageStub description="Information about changing or cancelling a lesson." title="Cancellation policy." />}
+              element={<PublicPageStub description={site.pages.legal.cancellation.description} title={site.pages.legal.cancellation.title} />}
             />
             <Route
               path="*"
-              element={<PublicPageStub description="We couldn’t find the page you were looking for." title="Page not found." />}
+              element={<PublicPageStub description={site.pages.legal.notFound.description} title={site.pages.legal.notFound.title} />}
             />
           </Route>
           <Route element={<RoleRouteGuard role="officer"><OfficerLayout /></RoleRouteGuard>} path="/officer">

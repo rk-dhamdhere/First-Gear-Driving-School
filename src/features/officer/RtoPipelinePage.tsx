@@ -11,12 +11,14 @@ import {
   X,
 } from 'lucide-react'
 import { api } from '@/lib/api'
+import { PageHeader } from '@/components/shared/PageHeader'
 import { Can } from '@/components/shared/Can'
 import { PageQueryState } from '@/components/shared/PageQueryState'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { useAudit } from '@/hooks/useAudit'
 import type { MockInstructor, MockLearnerLicenceDate, MockVehicle } from '@/mocks/types'
 import '@/styles/officer-rto.css'
+import '@/styles/officer-screens.css'
 
 type RtoStage = 'DOCUMENTS_PENDING' | 'WAITING' | 'ELIGIBLE' | 'TEST_BOOKED' | 'PASSED' | 'FAILED'
 type LicenceState = 'Waiting' | 'Eligible' | 'Expiring soon' | 'Expired'
@@ -113,7 +115,7 @@ function RtoPipelinePage() {
   const [stageOverrides, setStageOverrides] = useState<Partial<Record<string, RtoStage>>>({})
   const [bookings, setBookings] = useState<Record<string, TestBooking>>({})
   const [outcomes, setOutcomes] = useState<Record<string, RtoOutcome>>({})
-  const [boardMode, setBoardMode] = useState<'board' | 'table'>('board')
+  const [boardMode, setBoardMode] = useState<'board' | 'table'>('table')
   const [bookingLearnerId, setBookingLearnerId] = useState<string | null>(null)
   const [resultLearnerId, setResultLearnerId] = useState<string | null>(null)
   const [draggedLearnerId, setDraggedLearnerId] = useState<string | null>(null)
@@ -205,17 +207,18 @@ function RtoPipelinePage() {
 
   return (
     <main className="officer-rto-page">
-      <header className="rto-page-heading">
-        <div>
-          <p className="rto-eyebrow">OFFICER WORKSPACE / RTO</p>
-          <h1>RTO Pipeline</h1>
-          <p>Track learner-licence windows, test readiness, and outcomes.</p>
-        </div>
+      <PageHeader
+        description="Track learner licence windows, test readiness, and outcomes."
+        eyebrow="Officer workspace"
+        title="RTO"
+      />
+      <div className="rto-filter-bar">
+        <span>{records.length} learner licence records</span>
         <div className="rto-view-toggle" role="group" aria-label="Pipeline display">
           <button type="button" className={boardMode === 'board' ? 'is-active' : ''} aria-pressed={boardMode === 'board'} onClick={() => setBoardMode('board')}><Route size={15} /> Board</button>
           <button type="button" className={boardMode === 'table' ? 'is-active' : ''} aria-pressed={boardMode === 'table'} onClick={() => setBoardMode('table')}><List size={15} /> Table</button>
         </div>
-      </header>
+      </div>
 
       <section className="rto-alert-strip" aria-label="Learner licence expiry alerts">
         <span className="rto-alert-icon"><AlertTriangle size={17} /></span>
@@ -367,7 +370,7 @@ function RtoLearnerCard({
       <div className="rto-card-identity">
         <div>
           <h3>{record.learnerName}</h3>
-          <span>{record.learnerId.toUpperCase()}</span>
+          <span>{record.learnerId}</span>
         </div>
         <div className={`rto-countdown-ring rto-countdown-ring--${record.licenceState.toLowerCase().replace(/\s/g, '-')}`} style={{ background: `conic-gradient(currentColor ${progress * 360}deg, #e8ede9 0deg)` }} aria-label={`${record.daysRemaining} days remaining`}>
           <span>{record.daysRemaining}</span>
@@ -424,7 +427,7 @@ function RtoTable({
     <div className="rto-table-scroll">
       <table className="rto-table">
         <thead><tr>
-          <th>Learner</th><th>Pipeline step</th><th>LL issued</th><th>Eligible from</th><th>Expiry</th><th>Days remaining</th><th>LL state</th><th>Test / result</th>
+          <th>Learner</th><th>LL issue</th><th>Eligible from</th><th>Expires</th><th>Days left</th><th>State</th><th>Test / result</th>
         </tr></thead>
         <tbody>
           {records.map((record) => {
@@ -435,13 +438,15 @@ function RtoTable({
             const instructor = instructors.find((item) => item.id === record.booking?.instructorId)
             return (
               <tr key={record.learnerId}>
-                <td><strong>{record.learnerName}</strong><small>{record.area}</small></td>
-                <td><span className={`rto-stage-chip rto-stage-chip--${record.stage.toLowerCase()}`}>{stageLabels[record.stage]}</span></td>
+                <td>
+                  <strong>{record.learnerName}</strong><small>{record.area}</small>
+                  <span className="rto-window-track" aria-label="Learner licence validity elapsed"><span style={{ width: `${Math.max(0, Math.min(1, (180 - record.daysRemaining) / 180)) * 100}%` }} /></span>
+                </td>
                 <td>{prettyDate(record.issueDate)}</td>
                 <td>{prettyDate(record.eligibilityDate)}</td>
                 <td>{prettyDate(record.expiryDate)}</td>
                 <td className={record.daysRemaining < 0 ? 'is-expired' : ''}>{record.daysRemaining}</td>
-                <td><span className={`rto-state-chip rto-state-chip--${record.licenceState.toLowerCase().replace(/\s/g, '-')}`}>{record.licenceState}</span></td>
+                <td><span className={`rto-state-label rto-state-label--${record.licenceState.toLowerCase().replace(/\s/g, '-')}`}><i />{record.licenceState}</span></td>
                 <td>
                   {record.stage === 'TEST_BOOKED'
                     ? <Can action="rto.result.edit"><button type="button" className="rto-table-action" onClick={() => onRecordResult(record.learnerId)}>Record result</button></Can>
@@ -449,6 +454,7 @@ function RtoTable({
                       ? <span className="rto-table-result">Passed</span>
                       : <Can action="rto.date.edit"><button type="button" className="rto-table-action" disabled={!canBook} title={reason} onClick={() => onBook(record.learnerId)}>{record.stage === 'FAILED' ? 'Rebook test' : 'Book test'}</button></Can>}
                   {record.booking && <small className="rto-table-booking">{vehicle?.registration} · {instructor?.name}</small>}
+                  {!canBook && record.stage !== 'TEST_BOOKED' && record.stage !== 'PASSED' && <small className="rto-table-booking-reason">{reason}</small>}
                 </td>
               </tr>
             )
@@ -493,7 +499,7 @@ function TestBookingDialog({
         onSave({ date, vehicleId, instructorId })
       }}>
         <header className="rto-dialog-header">
-          <div><p className="rto-eyebrow">TEST APPOINTMENT</p><h2 id="rto-booking-title">Book RTO test</h2><p>{record.learnerName} · LL valid through {prettyDate(record.expiryDate)}</p></div>
+          <div><p className="rto-eyebrow">Test appointment</p><h2 id="rto-booking-title">Book RTO test</h2><p>{record.learnerName} · LL valid through {prettyDate(record.expiryDate)}</p></div>
           <button type="button" aria-label="Close test booking" onClick={onClose}><X size={18} /></button>
         </header>
         <label className="rto-form-field">Test date
@@ -543,7 +549,7 @@ function PostTestDialog({
     }}>
       <section className="rto-dialog rto-result-dialog" role="dialog" aria-modal="true" aria-labelledby="rto-result-title">
         <header className="rto-dialog-header">
-          <div><p className="rto-eyebrow">POST-TEST FOLLOW-UP</p><h2 id="rto-result-title">Record test result</h2><p>{record.learnerName}</p></div>
+          <div><p className="rto-eyebrow">Post-test follow-up</p><h2 id="rto-result-title">Record test result</h2><p>{record.learnerName}</p></div>
           <button type="button" aria-label="Close result dialog" onClick={onClose}><X size={18} /></button>
         </header>
         <div className="rto-result-choices">

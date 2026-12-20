@@ -14,17 +14,17 @@ function RoleSwitcher() {
   const pageState = useDevPageStateStore((state) => state.state)
   const setPageState = useDevPageStateStore((state) => state.setState)
   const isRolePage = demoRoles.some((role) => pathname === roleBasePaths[role] || pathname.startsWith(`${roleBasePaths[role]}/`))
-  const isLoginPage = pathname === '/login'
+  if (!import.meta.env.DEV || !isRolePage) return null
 
   function handleChange(value: string) {
     const nextRole = demoRoles.find((role) => role === value)
     if (!nextRole) return
     setActiveRole(nextRole)
-    if (!isLoginPage) navigate(roleBasePaths[nextRole])
+    navigate(roleBasePaths[nextRole])
   }
 
   return (
-    <div className={`dev-role-switcher${isLoginPage ? ' dev-role-switcher--login' : ''}`}>
+    <div className="dev-role-switcher">
       <label>
         <span>DEV ROLE</span>
         <select
@@ -37,7 +37,7 @@ function RoleSwitcher() {
           ))}
         </select>
       </label>
-      {import.meta.env.DEV && isRolePage && (
+      {(
         <label>
           <span>PAGE STATE</span>
           <select
