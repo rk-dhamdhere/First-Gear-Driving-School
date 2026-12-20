@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from 'react'
-import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ShieldCheck } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '@/lib/api'
 import { ApiError, errorText } from '@/lib/http'
@@ -129,29 +129,16 @@ function LoginPage() {
           <img alt="FirstGear" height={450} src="/logo.webp" width={480} />
         </Link>
         <div className="login-brand-copy">
-          <p className="login-eyebrow"><span /> DRIVING SCHOOL WORKSPACE</p>
-          <h1 id="login-brand-title">Run your driving school, <em>not spreadsheets.</em></h1>
-          <p>One clear view of learners, lessons, vehicles, and the people who keep every journey moving.</p>
+          <h1 id="login-brand-title">Your lessons, licence and payments in one place.</h1>
+          <p>Learners, parents and school staff all sign in here.</p>
         </div>
-        <div aria-hidden="true" className="login-brand-art">
-          <div className="login-road-line login-road-line--one" />
-          <div className="login-road-line login-road-line--two" />
-          <div className="login-road-node login-road-node--one"><Check /></div>
-          <div className="login-road-node login-road-node--two"><ArrowUpRight /></div>
-          <span className="login-brand-coordinate">18.5204° N&nbsp; 73.8567° E</span>
-        </div>
-        <p className="login-brand-footer">FIRSTGEAR · PUNE</p>
       </section>
 
       <section aria-labelledby="login-title" className="login-form-panel">
         <div className="login-form-wrap">
-          <div aria-label="Secure sign in" className="login-security-mark">
-            <ShieldCheck aria-hidden="true" />
-          </div>
-          <p className="login-eyebrow login-eyebrow--light">FIRSTGEAR WORKSPACE</p>
           {step === 'phone' ? (
             <>
-              <h2 id="login-title">Sign in to your account</h2>
+              <h2 id="login-title">Log in</h2>
               <p className="login-form-intro">Enter the mobile number registered with FirstGear and we&apos;ll send a one-time code.</p>
               <form className="login-form" onSubmit={sendOtp}>
                 <label className="login-label" htmlFor="login-phone">Mobile number</label>
@@ -178,7 +165,7 @@ function LoginPage() {
                 </div>
                 {errorMessage && <p className="login-error" role="alert">{errorMessage}</p>}
                 <button className="login-submit" disabled={busy} type="submit">
-                  Send OTP <ArrowRight aria-hidden="true" />
+                  Send code
                 </button>
               </form>
 
@@ -188,7 +175,7 @@ function LoginPage() {
               <button className="login-back-button" onClick={changePhone} type="button">
                 <ArrowLeft aria-hidden="true" /> Change number
               </button>
-              <h2 id="login-title">Enter your verification code</h2>
+              <h2 id="login-title">Enter your code</h2>
               <p className="login-form-intro">
                 If <strong>+91 {phone}</strong> is registered, a 6-digit code is on its way. It works for 5 minutes.
               </p>
@@ -211,7 +198,7 @@ function LoginPage() {
                 </div>
                 {errorMessage && <p className="login-error" role="alert">{errorMessage}</p>}
                 <button className="login-submit" disabled={busy || otp.some((digit) => !digit)} type="submit">
-                  Verify and continue <ArrowRight aria-hidden="true" />
+                  Log in
                 </button>
               </form>
               <div className="login-resend-row">
@@ -220,14 +207,14 @@ function LoginPage() {
                 ) : (
                   <span>Didn&apos;t get a code?</span>
                 )}
-                <button disabled={busy || resendSeconds > 0} onClick={() => { void requestOtp() }} type="button">Resend OTP</button>
+                <button disabled={busy || resendSeconds > 0} onClick={() => { void requestOtp() }} type="button">Resend code</button>
               </div>
 
             </>
           )}
           <div className="login-form-footer">
             <Link to="/">Back to FirstGear</Link>
-            <span>Secure, one-time sign-in</span>
+            <Link to="/enrol">New here? Enrol</Link>
           </div>
         </div>
       </section>

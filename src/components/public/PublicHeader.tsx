@@ -1,13 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowRight, ChevronDown, Menu, X } from 'lucide-react'
+import { ChevronDown, Menu, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { site } from '@/content/site'
+import { roleBasePaths } from '@/lib/roles'
+import { useRoleStore } from '@/stores/roleStore'
 import BrandMark from './BrandMark'
 
 export default function PublicHeader({ homeMotion = false }: { homeMotion?: boolean }) {
   const [coursesOpen, setCoursesOpen] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [isScrolled, setIsScrolled] = useState(false)
+  const activeRole = useRoleStore((state) => state.activeRole)
+  const account = activeRole
+    ? { to: roleBasePaths[activeRole], label: site.navigation.account }
+    : { to: '/login', label: site.navigation.login }
   const coursesMenu = useRef<HTMLDivElement>(null)
   useEffect(() => {
     function handlePointerDown(event: PointerEvent) {
@@ -72,7 +78,6 @@ export default function PublicHeader({ homeMotion = false }: { homeMotion?: bool
                       <strong>{course.title}</strong>
                       <small>{course.description}</small>
                     </span>
-                    <ArrowRight aria-hidden="true" className="size-4" />
                   </Link>
                 ))}
               </div>
@@ -83,6 +88,7 @@ export default function PublicHeader({ homeMotion = false }: { homeMotion?: bool
         </nav>
 
         <div className="public-header-actions">
+          <Link className="public-nav-link public-login-link" to={account.to}>{account.label}</Link>
           <Link className="public-enrol-button" to="/enrol">{site.navigation.enrol}</Link>
           <button
             aria-controls="public-mobile-drawer"
@@ -100,7 +106,7 @@ export default function PublicHeader({ homeMotion = false }: { homeMotion?: bool
       {mobileOpen && (
         <nav aria-label={site.navigation.mobileLabel} className="public-mobile-drawer" id="public-mobile-drawer">
           <Link className="public-mobile-all-courses" onClick={() => setMobileOpen(false)} to="/courses">
-            {site.navigation.allCourses} <ArrowRight aria-hidden="true" className="size-4" />
+            {site.navigation.allCourses}
           </Link>
           {site.courses.map((course) => (
             <Link

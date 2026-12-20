@@ -43,15 +43,6 @@
   letter-spacing: -0.05em;
 }
 
-.role-sidebar-label {
-  margin: 0 0 0.65rem;
-  padding-inline: 0.65rem;
-  color: #898c92;
-  font-size: 0.63rem;
-  font-weight: 800;
-  letter-spacing: 0.13em;
-}
-
 .role-sidebar nav {
   display: grid;
   gap: 0.3rem;
@@ -86,30 +77,6 @@
   background: #fff5bf;
   color: #18181a;
   font-weight: 750;
-}
-
-.role-nav-chevron {
-  width: 0.9rem !important;
-  height: 0.9rem !important;
-  margin-left: auto;
-}
-
-.role-sidebar-footer {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  margin-top: auto;
-  border-top: 1px solid #ececef;
-  padding: 1rem 0.5rem 0.25rem;
-  color: #74777d;
-  font-size: 0.7rem;
-}
-
-.role-live-dot {
-  width: 0.45rem;
-  height: 0.45rem;
-  border-radius: 50%;
-  background: #2a9d68;
 }
 
 .role-workspace {
@@ -202,7 +169,7 @@
   background: #d8392e;
   padding-inline: 0.15rem;
   color: white;
-  font-size: 0.55rem;
+  font-size: 0.75rem;
   font-weight: 800;
 }
 
@@ -236,7 +203,7 @@
 
 .role-profile small {
   color: #777a80;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
 }
 
 .role-compact-nav {
@@ -265,10 +232,8 @@
 .role-eyebrow {
   margin: 0;
   color: #777a80;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 800;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
 }
 
 .role-page-heading h1,
@@ -292,9 +257,8 @@
   background: #fff9d9;
   padding: 0.45rem 0.7rem;
   color: #6d5b00;
-  font-size: 0.61rem;
+  font-size: 0.75rem;
   font-weight: 800;
-  letter-spacing: 0.09em;
 }
 
 .role-metrics-grid {
@@ -330,7 +294,7 @@
 
 .role-metric-card > small {
   color: #898c92;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
 }
 
 .role-query-state,
@@ -392,7 +356,7 @@
   margin-left: auto;
   color: #a0a2a8;
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: 0.65rem;
+  font-size: 0.75rem;
 }
 
 .role-empty-state {
@@ -441,10 +405,8 @@
 
 .role-mobile-role {
   color: #858991;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
 }
 
 .role-shell--mobile-app .role-topbar-title strong {
@@ -522,7 +484,7 @@
   gap: 0.25rem;
   border-radius: 0.75rem;
   color: #74777d;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   font-weight: 650;
   text-decoration: none;
 }
@@ -564,9 +526,8 @@
 
 .dev-role-switcher > label > span {
   color: #ffdd00;
-  font-size: 0.58rem;
+  font-size: 0.75rem;
   font-weight: 850;
-  letter-spacing: 0.1em;
 }
 
 .dev-role-switcher select {
@@ -576,7 +537,7 @@
   background: #2d2e31;
   padding: 0.4rem 1.5rem 0.4rem 0.65rem;
   color: white;
-  font: 600 0.7rem/1.2 var(--font-family-body);
+  font: 600 0.75rem/1.2 var(--font-family-body);
 }
 
 .dev-role-switcher select:focus-visible {
@@ -590,8 +551,8 @@
   background: #2d2e31;
   padding: 0.42rem 0.65rem;
   color: #fff;
-  font: 700 0.65rem/1.2 var(--font-family-body);
-  cursor: pointer;
+  font: 700 0.75rem/1.2 var(--font-family-body);
+  cursor: var(--cursor-link);
 }
 
 .dev-access-toggle:focus-visible,
@@ -615,7 +576,7 @@
   background: #18181a;
   color: #f5f5f5;
   box-shadow: 0 16px 40px rgb(0 0 0 / 0.32);
-  font: 500 0.72rem/1.45 var(--font-family-body);
+  font: 500 0.75rem/1.45 var(--font-family-body);
 }
 
 .dev-access-panel > header {
@@ -635,7 +596,7 @@
   border: 0;
   background: transparent;
   color: inherit;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .dev-access-list {
@@ -665,8 +626,7 @@
 
 .dev-access-list strong {
   color: #ffdd00;
-  font-size: 0.62rem;
-  text-transform: uppercase;
+  font-size: 0.75rem;
 }
 
 .dev-access-list ul {
@@ -707,7 +667,7 @@
   padding: 0.18rem 0.42rem;
   color: #8d6a32;
   background: #fff8e9;
-  font-size: 0.58rem;
+  font-size: 0.75rem;
   font-weight: 750;
   line-height: 1.2;
   white-space: nowrap;
@@ -748,9 +708,7 @@
     padding: 0.65rem;
   }
 
-  .role-sidebar > .role-brand,
-  .role-sidebar-label,
-  .role-sidebar-footer {
+  .role-sidebar > .role-brand {
     display: none;
   }
 
@@ -776,10 +734,6 @@
   .role-nav-link > svg {
     width: 0.95rem;
     height: 0.95rem;
-  }
-
-  .role-nav-chevron {
-    display: none;
   }
 
   .role-page {

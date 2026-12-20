@@ -1,9 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import {
   ArrowLeft,
-  ArrowRight,
   Bike,
   CarFront,
   Check,
@@ -11,6 +10,7 @@ import {
   ShieldCheck,
   UserRound,
 } from 'lucide-react'
+import { courseCopy } from '@/config/coursePackages'
 import { enrolmentPricing } from '@/config/enrolmentPricing'
 import { site } from '@/content/site'
 import { api } from '@/lib/api'
@@ -46,9 +46,12 @@ function StepProgress({ step }: { step: EnrolStep }) {
 
 function EnrolPage() {
   const { data: allCourses, error: coursesError, refetch } = useCourses()
-  const [category, setCategory] = useState<CourseCategory>('beginner')
-  const [vehicle, setVehicle] = useState<VehicleSelection>('bike')
-  const [selectedCourseId, setSelectedCourseId] = useState('two-wheeler')
+  const [params] = useSearchParams()
+  // The course the visitor pressed Enrol on.
+  const wanted = courseCopy.find((course) => course.slug === params.get('course')) ?? courseCopy[0]
+  const [category, setCategory] = useState<CourseCategory>(wanted.category)
+  const [vehicle, setVehicle] = useState<VehicleSelection>(wanted.vehicle)
+  const [selectedCourseId, setSelectedCourseId] = useState(wanted.slug)
   const [step, setStep] = useState<EnrolStep>(1)
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
@@ -136,7 +139,6 @@ function EnrolPage() {
     <div className="enrol-page" data-step={step}>
       <div className="enrol-container">
         <header className="enrol-heading">
-          <p className="enrol-eyebrow">{site.enrol.eyebrow}</p>
           <h1>{heading}</h1>
           <p>{description}</p>
         </header>
@@ -144,11 +146,10 @@ function EnrolPage() {
         {send.isSuccess ? (
           <section aria-label={site.enrol.confirmationLabel} className="enrol-success-card">
             <span className="enrol-success-icon"><CheckCircle2 size={26} /></span>
-            <p className="enrol-eyebrow">{site.enrol.successEyebrow}</p>
             <h2>{site.enrol.thanks}, {name.split(' ')[0]}.</h2>
             <p>{selectedCourse?.name}: {site.enrol.requestWithTeam} {site.enrol.arrangeNextStep}</p>
-            <div className="enrol-payment-note"><ShieldCheck size={17} /><span><strong>{site.enrol.payAtDesk}</strong> · {site.enrol.noOnlinePayment}</span></div>
-            <Link className="enrol-button enrol-button--primary" to="/">{site.enrol.backHome} <ArrowRight size={17} /></Link>
+            <div className="enrol-payment-note"><ShieldCheck size={17} /><span><strong>{site.enrol.payAtDesk}.</strong> {site.enrol.noOnlinePayment}</span></div>
+            <Link className="enrol-button enrol-button--primary" to="/">{site.enrol.backHome}</Link>
           </section>
         ) : (
           <>
@@ -199,13 +200,13 @@ function EnrolPage() {
                         })}
                       </div>
                     </fieldset>
-                    <div className="enrol-card-actions"><button className="enrol-button enrol-button--primary" type="submit">{site.enrol.continue} <ArrowRight size={17} /></button></div>
+                    <div className="enrol-card-actions"><button className="enrol-button enrol-button--primary" type="submit">{site.enrol.continue}</button></div>
                   </form>
                 )}
 
                 {step === 2 && (
                   <form className="enrol-details-form" onSubmit={continueToReview}>
-                    <div className="enrol-selected-course"><span>{vehicle === 'bike' ? <Bike size={17} /> : <CarFront size={17} />}</span><div><small>{site.enrol.selectedCourse}</small><strong>{selectedCourse?.name} · {vehicleLabel}</strong></div></div>
+                    <div className="enrol-selected-course"><span>{vehicle === 'bike' ? <Bike size={17} /> : <CarFront size={17} />}</span><div><small>{site.enrol.selectedCourse}</small><strong>{selectedCourse?.name} ({vehicleLabel})</strong></div></div>
                     <label className="enrol-form-field">{site.enrol.name}<input autoComplete="name" autoFocus maxLength={200} onChange={(event) => setName(event.target.value)} placeholder={site.enrol.fullName} required value={name} /></label>
                     <label className="enrol-form-field">{site.enrol.phone}<div className="enrol-phone-field"><span>+91</span><input autoComplete="tel-national" inputMode="numeric" maxLength={10} onChange={(event) => { setPhone(event.target.value.replace(/\D/g, '').slice(0, 10)); setFormError('') }} placeholder={site.enrol.phonePlaceholder} required value={phone} /></div></label>
                     <label className="enrol-form-field">{site.enrol.llStatus}<select onChange={(event) => setLicenceStatus(event.target.value as LicenceStatus)} value={licenceStatus}>{site.enrol.licenceOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
@@ -214,7 +215,7 @@ function EnrolPage() {
                     {formError && <p className="enrol-form-error" role="alert">{formError}</p>}
                     <div className="enrol-card-actions">
                       <button className="enrol-button enrol-button--back" onClick={() => setStep(1)} type="button"><ArrowLeft size={16} /> {site.enrol.back}</button>
-                      <button className="enrol-button enrol-button--primary" type="submit">{site.enrol.requestReview} <ArrowRight size={17} /></button>
+                      <button className="enrol-button enrol-button--primary" type="submit">{site.enrol.requestReview}</button>
                     </div>
                   </form>
                 )}
@@ -225,16 +226,16 @@ function EnrolPage() {
                     <dl className="enrol-review-list">
                       <div><dt>{site.enrol.reviewFields.name}</dt><dd>{name}</dd></div>
                       <div><dt>{site.enrol.reviewFields.phone}</dt><dd>+91 {phone}</dd></div>
-                      <div><dt>{site.enrol.reviewFields.course}</dt><dd>{selectedCourse?.name} · {vehicleLabel}</dd></div>
+                      <div><dt>{site.enrol.reviewFields.course}</dt><dd>{selectedCourse?.name} ({vehicleLabel})</dd></div>
                       <div><dt>{site.enrol.reviewFields.llStatus}</dt><dd>{licenceStatus}</dd></div>
                       <div><dt>{site.enrol.reviewFields.pickup}</dt><dd>{pickupLocation}</dd></div>
                       <div><dt>{site.enrol.reviewFields.instructor}</dt><dd>{womanInstructor ? site.enrol.reviewFields.womanInstructor : site.enrol.reviewFields.anyInstructor}</dd></div>
                     </dl>
-                    <div className="enrol-payment-note"><ShieldCheck size={17} /><span><strong>{site.enrol.payAtDesk}</strong> · {site.enrol.paymentNote}</span></div>
+                    <div className="enrol-payment-note"><ShieldCheck size={17} /><span><strong>{site.enrol.payAtDesk}.</strong> {site.enrol.paymentNote}</span></div>
                     {send.error && <p className="enrol-form-error" role="alert">{send.error.message}</p>}
                     <div className="enrol-card-actions">
                       <button className="enrol-button enrol-button--back" onClick={() => setStep(2)} type="button"><ArrowLeft size={16} /> {site.enrol.back}</button>
-                      <button className="enrol-button enrol-button--primary" disabled={send.isPending} onClick={() => send.mutate()} type="button">{send.isPending ? site.enrol.sending : site.enrol.sendRequest} <ArrowRight size={17} /></button>
+                      <button className="enrol-button enrol-button--primary" disabled={send.isPending} onClick={() => send.mutate()} type="button">{send.isPending ? site.enrol.sending : site.enrol.sendRequest}</button>
                     </div>
                   </div>
                 )}
@@ -244,9 +245,9 @@ function EnrolPage() {
                 <header className="enrol-summary-header">
                   <div><p>{site.enrol.summaryEyebrow}</p><h2>{selectedCourse?.name ?? site.enrol.courseLegend}</h2><small>{category === 'beginner' ? site.enrol.beginnerPackage : site.enrol.refresherPackage}</small></div>
                 </header>
-                <ol className="enrol-inclusion-list">
-                  {selectedCourse?.inclusions.map((item, index) => <li key={`${selectedCourse?.slug}-${item}`}><span>{index + 1}</span><p>{item}</p></li>)}
-                </ol>
+                <ul className="enrol-inclusion-list">
+                  {selectedCourse?.inclusions.map((item) => <li key={item}><Check aria-hidden="true" size={16} /><p>{item}</p></li>)}
+                </ul>
                 <div className="enrol-summary-included-note"><Check size={15} /><span>{site.enrol.inclusionNote}</span></div>
                 <div className="enrol-price-breakdown">
                   <div><span>{site.enrol.schoolFee}</span><strong>{formatCurrency(schoolFee)}</strong></div>
@@ -256,11 +257,11 @@ function EnrolPage() {
                   {category === 'beginner' && governmentFee === 0 && <small className="enrol-government-note">*{site.enrol.governmentNote}</small>}
                 </div>
                 {step === 1 ? (
-                  <button className="enrol-button enrol-button--primary enrol-summary-continue" onClick={() => { setFormError(''); setStep(2) }} type="button">{site.enrol.continue} <ArrowRight size={17} /></button>
+                  <button className="enrol-button enrol-button--primary enrol-summary-continue" onClick={() => { setFormError(''); setStep(2) }} type="button">{site.enrol.continue}</button>
                 ) : (
                   <p className="enrol-summary-footnote">{site.enrol.halfOnJoining}</p>
                 )}
-                <Link className="enrol-browse-link" to="/courses">{site.enrol.browseCourses} <ArrowRight size={14} /></Link>
+                <Link className="enrol-browse-link" to="/courses">{site.enrol.browseCourses}</Link>
               </aside>
             </div>
           </>

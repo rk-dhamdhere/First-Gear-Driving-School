@@ -16,6 +16,8 @@ only has `http://localhost:5173` and `http://localhost:3000`.
 `VITE_API_BASE_URL` sets the backend address, without `/api/v1`. The default is
 `http://localhost:8000`.
 
+`VITE_DEV_TOOLS=true` shows the page-state switcher on workspace pages in the dev server. It is off by default.
+
 Check a change with `npm test`, `npm run lint` and `npm run build`.
 
 ## Sign in
@@ -65,6 +67,16 @@ docker compose exec backend python -m app.services.auth +910000000101
 
 Live map positions are simulated. Start them with
 `docker compose exec backend python -m app.simulate_gps`.
+
+## Shared UI
+
+- `src/components/ui` holds the shadcn components, coloured by `src/styles/tokens.css`. Run
+  `npx shadcn@latest add <name>` for more, then check that the files landed in `src` and
+  import `cn` from `@/lib/utils`.
+- Use `Modal` for pop-ups and `SelectField` for staff dropdowns (both in
+  `src/components/shared`). Learner and public pages keep the phone's own dropdown.
+- The site cursor is `--cursor-arrow` and `--cursor-link` in `src/index.css`. Use these, not the
+  browser's own. `src/lib/clickWaves.ts` draws the waves on a click.
 
 ## Calendar
 

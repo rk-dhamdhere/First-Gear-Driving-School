@@ -457,6 +457,8 @@ npm run dev
 | PostgreSQL | `localhost:5433` |
 | MinIO (documents) | `localhost:9000` |
 
+To put a free demo online, follow [`docs/DEMO_HOSTING.md`](docs/DEMO_HOSTING.md).
+
 ---
 
 ## 🌿 Branching & Migrations

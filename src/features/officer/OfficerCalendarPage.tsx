@@ -32,6 +32,8 @@ import { api, isLesson } from '@/lib/api'
 import { ApiError, errorText } from '@/lib/http'
 import { addDays, mondayOf, prettyDate, prettyDateTime, prettyTime, schoolDate, schoolTime, toInstant, weekday } from '@/lib/time'
 import type { Booking, Instructor, Learner, LessonStatus, ShiftType, Slot, VehicleType } from '@/types/domain'
+import { SelectField } from '@/components/shared/SelectField'
+import { Modal, ModalTitle } from '@/components/shared/Modal'
 import '@/styles/officer-calendar.css'
 import '@/styles/officer-screens.css'
 
@@ -154,16 +156,14 @@ function ShiftEditorDialog({ instructor, date, onClose }: { instructor: Instruct
   const isPending = saveWeek.isPending || blockDay.isPending
 
   return (
-    <section className="calendar-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
-      <form className="calendar-shift-dialog" role="dialog" aria-modal="true" aria-labelledby="shift-editor-title" onSubmit={(event) => { event.preventDefault(); saveWeek.mutate() }}>
+    <Modal asChild onClose={onClose} overlayClassName="calendar-modal-backdrop">
+      <form className="calendar-shift-dialog" onSubmit={(event) => { event.preventDefault(); saveWeek.mutate() }}>
         <header className="calendar-dialog-header">
-          <div><p className="calendar-dialog-eyebrow">Every week</p><h2 id="shift-editor-title">{instructor.name}</h2></div>
+          <div><ModalTitle>{instructor.name}</ModalTitle></div>
           <button type="button" className="calendar-dialog-close" aria-label="Close shift editor" onClick={onClose}><X size={18} /></button>
         </header>
         <label className="calendar-form-field">Shift
-          <select value={shiftType} onChange={(event) => setShiftType(event.target.value as ShiftType)}>
-            {Object.entries(shiftLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
+          <SelectField onValueChange={setShiftType} options={Object.entries(shiftLabels) as [ShiftType, string][]} value={shiftType} />
         </label>
         <fieldset className="calendar-choice-group">
           <legend>Weekly off days</legend>
@@ -180,7 +180,7 @@ function ShiftEditorDialog({ instructor, date, onClose }: { instructor: Instruct
           <button type="submit" className="calendar-primary-button" disabled={isPending}><Pencil size={15} /> Save weekly shift</button>
         </footer>
       </form>
-    </section>
+    </Modal>
   )
 }
 
@@ -196,7 +196,6 @@ function ShiftsPanel({ instructors }: { instructors: Instructor[] }) {
     <section className="calendar-shifts-page">
       <header className="calendar-shifts-heading">
         <div>
-          <p className="calendar-dialog-eyebrow">Team availability</p>
           <h2>Shifts</h2>
           <p>Lessons can only be booked inside an instructor’s shift. RTO duty is booked per learner on the RTO page.</p>
         </div>
@@ -325,7 +324,6 @@ function OfficerCalendarPage() {
           </button>
         ) : undefined}
         description="Schedule lessons across vehicles, instructors, and simulators."
-        eyebrow="Officer workspace"
         title="Calendar"
       />
 
@@ -374,29 +372,15 @@ function OfficerCalendarPage() {
         <span className="calendar-filter-label"><SlidersHorizontal size={15} /> Filters</span>
         <label>
           <span className="sr-only">Vehicle type</span>
-          <select value={vehicleTypeFilter} onChange={(event) => setVehicleTypeFilter(event.target.value as 'all' | VehicleType)}>
-            <option value="all">All vehicle types</option>
-            <option value="CAR">Cars</option>
-            <option value="SCOOTER">Scooters</option>
-          </select>
+          <SelectField onValueChange={setVehicleTypeFilter} options={[['all', 'All vehicle types'], ['CAR', 'Cars'], ['SCOOTER', 'Scooters']]} value={vehicleTypeFilter} />
         </label>
         <label>
           <span className="sr-only">Time of day</span>
-          <select value={shift} onChange={(event) => setShift(event.target.value as typeof shift)}>
-            <option value="all">All day</option>
-            <option value="morning">Morning · before noon</option>
-            <option value="afternoon">Afternoon · 12–5 PM</option>
-            <option value="evening">Evening · after 5 PM</option>
-          </select>
+          <SelectField onValueChange={setShift} options={[['all', 'All day'], ['morning', 'Morning, before noon'], ['afternoon', 'Afternoon, 12 to 5 PM'], ['evening', 'Evening, after 5 PM']]} value={shift} />
         </label>
         <label>
           <span className="sr-only">Lesson status</span>
-          <select value={lessonStatusFilter} onChange={(event) => setLessonStatusFilter(event.target.value as 'all' | LessonStatus)}>
-            <option value="all">All lesson statuses</option>
-            <option value="BOOKED">Booked</option>
-            <option value="IN_PROGRESS">In progress</option>
-            <option value="COMPLETED">Completed</option>
-          </select>
+          <SelectField onValueChange={setLessonStatusFilter} options={[['all', 'All lesson statuses'], ['BOOKED', 'Booked'], ['IN_PROGRESS', 'In progress'], ['COMPLETED', 'Completed']]} value={lessonStatusFilter} />
         </label>
         <button type="button" className={`calendar-filter-chip ${womenOnly ? 'is-active' : ''}`} aria-pressed={womenOnly} onClick={() => setWomenOnly((current) => !current)}>
           <UserRound size={15} /> Woman instructor
@@ -499,21 +483,16 @@ function BookingDialog({ seed, learners, onSimulator, onBooked, onClose }: {
   const [learnerId, setLearnerId] = useState('')
   const record = useQuery({ queryKey: ['learner-record', learnerId], queryFn: () => api.getLearnerRecord(learnerId), enabled: Boolean(learnerId) })
   return (
-    <div className="learner-action-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
-      <section aria-labelledby="calendar-booking-title" aria-modal="true" className="learner-action-dialog" role="dialog">
-        <header><span className="learner-action-dialog-icon"><CalendarDays size={18} /></span><button aria-label="Close booking dialog" className="learners-icon-button" onClick={onClose} type="button"><X size={18} /></button></header>
-        <h2 id="calendar-booking-title">{onSimulator ? 'Book a simulator session' : 'Book a lesson'}</h2>
-        <label className="calendar-form-field">Learner
-          <select autoFocus onChange={(event) => setLearnerId(event.target.value)} value={learnerId}>
-            <option value="">Choose a learner</option>
-            {choices.map((learner) => <option key={learner.id} value={learner.id}>{learner.name}{learner.status === 'ENROLLED' ? '' : ' · trial lesson'}</option>)}
-          </select>
-        </label>
-        {record.isFetching && !record.data && <LoadingSkeleton lines={3} />}
-        {record.error && <p className="calendar-dialog-error" role="alert">{record.error.message}</p>}
-        {record.data && <BookLessonForm key={record.data.id} learner={record.data} onBooked={onBooked} onCancel={onClose} onSimulator={onSimulator} seed={seed} />}
-      </section>
-    </div>
+    <Modal className="learner-action-dialog" onClose={onClose} overlayClassName="learner-action-overlay">
+      <header><span className="learner-action-dialog-icon"><CalendarDays size={18} /></span><button aria-label="Close booking dialog" className="learners-icon-button" onClick={onClose} type="button"><X size={18} /></button></header>
+      <ModalTitle>{onSimulator ? 'Book a simulator session' : 'Book a lesson'}</ModalTitle>
+      <label className="calendar-form-field">Learner
+        <SelectField onValueChange={setLearnerId} options={choices.map((learner) => [learner.id, learner.status === 'ENROLLED' ? learner.name : `${learner.name} (trial lesson)`] as const)} placeholder="Choose a learner" value={learnerId} />
+      </label>
+      {record.isFetching && !record.data && <LoadingSkeleton lines={3} />}
+      {record.error && <p className="calendar-dialog-error" role="alert">{record.error.message}</p>}
+      {record.data && <BookLessonForm key={record.data.id} learner={record.data} onBooked={onBooked} onCancel={onClose} onSimulator={onSimulator} seed={seed} />}
+    </Modal>
   )
 }
 
@@ -553,42 +532,40 @@ function BookingDrawer({ booking, title, vehicle, instructor, onClose, onDone }:
   const error = run.error ?? session.error ?? preview.error
 
   return (
-    <section className="calendar-drawer-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
-      <aside className="calendar-lesson-drawer" role="dialog" aria-modal="true" aria-labelledby="calendar-lesson-title">
-        <header className="calendar-drawer-header">
-          <div><p className="calendar-dialog-eyebrow">Booking details</p><h2 id="calendar-lesson-title">{title}</h2></div>
-          <button type="button" className="calendar-dialog-close" aria-label="Close booking details" onClick={onClose}><X size={18} /></button>
-        </header>
-        {lesson && <div className="calendar-lesson-status"><LessonStatusBadge status={lesson.status} /></div>}
-        <div className="calendar-drawer-time"><CalendarDays size={18} /><div><strong>{prettyDate(booking.date, { dateStyle: 'full' })}</strong><span>{prettyTime(booking.startTime)} – {prettyTime(schoolTime(booking.endAt))}</span></div></div>
-        <div className="calendar-drawer-details">
-          <div><Car size={17} /><span>{booking.simulatorId ? 'Simulator' : 'Vehicle'}</span><strong>{vehicle}</strong></div>
-          {!booking.simulatorId && <div><UserRound size={17} /><span>Instructor</span><strong>{instructor}</strong></div>}
-          {lesson && <div><MapPin size={17} /><span>Pick-up</span><strong>{lesson.pickupMode === 'HOME' ? lesson.pickupAddress ?? 'Home' : 'FirstGear school'}</strong></div>}
-          <div><Clock3 size={17} /><span>Turnaround</span><strong>{booking.bufferMinutes} minutes</strong></div>
-        </div>
-        {error && <p className="calendar-dialog-error" role="alert">{error.message}</p>}
-        {action ? (
-          <form onSubmit={(event) => { event.preventDefault(); run.mutate(action) }}>
-            {action === 'cancel' && preview.data && <div className="calendar-cancellation-notice">{preview.data.message}</div>}
-            {action === 'cancel' && Boolean(preview.data?.quota_deduction) && <label className="calendar-offday-toggle"><input type="checkbox" checked={deduct} onChange={(event) => setDeduct(event.target.checked)} /><span><strong>Use up one lesson</strong><small>Leave this off to let the learner keep the lesson.</small></span></label>}
-            <label className="calendar-form-field">Reason
-              <textarea autoFocus required value={reason} onChange={(event) => setReason(event.target.value)} rows={3} maxLength={300} placeholder="Kept in the audit trail" />
-            </label>
-            <div className="calendar-drawer-actions">
-              <button type="button" className="calendar-secondary-button" onClick={() => setAction(null)}>Back</button>
-              <button type="submit" className="calendar-danger-button" disabled={run.isPending || !reason.trim()}>{actionLabels[action]}</button>
-            </div>
-          </form>
-        ) : (
+    <Modal className="calendar-lesson-drawer" onClose={onClose} overlayClassName="calendar-drawer-backdrop">
+      <header className="calendar-drawer-header">
+        <div><ModalTitle>{title}</ModalTitle></div>
+        <button type="button" className="calendar-dialog-close" aria-label="Close booking details" onClick={onClose}><X size={18} /></button>
+      </header>
+      {lesson && <div className="calendar-lesson-status"><LessonStatusBadge status={lesson.status} /></div>}
+      <div className="calendar-drawer-time"><CalendarDays size={18} /><div><strong>{prettyDate(booking.date, { dateStyle: 'full' })}</strong><span>{prettyTime(booking.startTime)} – {prettyTime(schoolTime(booking.endAt))}</span></div></div>
+      <div className="calendar-drawer-details">
+        <div><Car size={17} /><span>{booking.simulatorId ? 'Simulator' : 'Vehicle'}</span><strong>{vehicle}</strong></div>
+        {!booking.simulatorId && <div><UserRound size={17} /><span>Instructor</span><strong>{instructor}</strong></div>}
+        {lesson && <div><MapPin size={17} /><span>Pick-up</span><strong>{lesson.pickupMode === 'HOME' ? lesson.pickupAddress ?? 'Home' : 'FirstGear school'}</strong></div>}
+        <div><Clock3 size={17} /><span>Turnaround</span><strong>{booking.bufferMinutes} minutes</strong></div>
+      </div>
+      {error && <p className="calendar-dialog-error" role="alert">{error.message}</p>}
+      {action ? (
+        <form onSubmit={(event) => { event.preventDefault(); run.mutate(action) }}>
+          {action === 'cancel' && preview.data && <div className="calendar-cancellation-notice">{preview.data.message}</div>}
+          {action === 'cancel' && Boolean(preview.data?.quota_deduction) && <label className="calendar-offday-toggle"><input type="checkbox" checked={deduct} onChange={(event) => setDeduct(event.target.checked)} /><span><strong>Use up one lesson</strong><small>Leave this off to let the learner keep the lesson.</small></span></label>}
+          <label className="calendar-form-field">Reason
+            <textarea autoFocus required value={reason} onChange={(event) => setReason(event.target.value)} rows={3} maxLength={300} placeholder="Kept in the audit trail" />
+          </label>
           <div className="calendar-drawer-actions">
-            <button type="button" className="calendar-secondary-button" onClick={onClose}>Done</button>
-            {booking.kind === 'SIMULATOR' && (['start', 'complete'] as const).map((step) => <button type="button" className="calendar-primary-button" disabled={session.isPending} key={step} onClick={() => session.mutate(step)}>{step === 'start' ? 'Start session' : 'Complete session'}</button>)}
-            {actions.map((name) => <button type="button" key={name} className="calendar-danger-button" onClick={() => setAction(name)}>{actionLabels[name]}</button>)}
+            <button type="button" className="calendar-secondary-button" onClick={() => setAction(null)}>Back</button>
+            <button type="submit" className="calendar-danger-button" disabled={run.isPending || !reason.trim()}>{actionLabels[action]}</button>
           </div>
-        )}
-      </aside>
-    </section>
+        </form>
+      ) : (
+        <div className="calendar-drawer-actions">
+          <button type="button" className="calendar-secondary-button" onClick={onClose}>Done</button>
+          {booking.kind === 'SIMULATOR' && (['start', 'complete'] as const).map((step) => <button type="button" className="calendar-primary-button" disabled={session.isPending} key={step} onClick={() => session.mutate(step)}>{step === 'start' ? 'Start session' : 'Complete session'}</button>)}
+          {actions.map((name) => <button type="button" key={name} className="calendar-danger-button" onClick={() => setAction(name)}>{actionLabels[name]}</button>)}
+        </div>
+      )}
+    </Modal>
   )
 }
 

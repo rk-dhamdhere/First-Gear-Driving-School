@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { Download, History, Search } from 'lucide-react'
+import { SelectField } from '@/components/shared/SelectField'
 import { api } from '@/lib/api'
 import { saveFile } from '@/lib/http'
 import { prettyDate, schoolDate } from '@/lib/time'
@@ -56,7 +57,6 @@ export default function OwnerAuditPage() {
     <main className="owner-audit-page">
       <header className="owner-audit-heading">
         <div>
-          <p>OWNER WORKSPACE / GOVERNANCE</p>
           <h1>Audit log</h1>
           <span>Append-only record of important workspace changes.</span>
         </div>
@@ -69,8 +69,8 @@ export default function OwnerAuditPage() {
 
       <section aria-label="Audit trail filters" className="owner-audit-filters">
         <label className="owner-audit-search"><Search size={15} /><input aria-label="Filter by entity" onChange={(event) => setSearch(event.target.value)} placeholder="Search entity or ID" value={search} /></label>
-        <label>Actor<select aria-label="Filter by actor" onChange={(event) => setActorFilter(event.target.value)} value={actorFilter}><option value="all">All actors</option>{actors.map((actor) => <option key={actor} value={actor}>{actor}</option>)}</select></label>
-        <label>Action<select aria-label="Filter by action" onChange={(event) => setActionFilter(event.target.value)} value={actionFilter}><option value="all">All actions</option>{actions.map((action) => <option key={action} value={action}>{action}</option>)}</select></label>
+        <label>Actor<SelectField aria-label="Filter by actor" onValueChange={setActorFilter} options={[['all', 'All actors'], ...actors.map((actor) => [actor, actor] as const)]} value={actorFilter} /></label>
+        <label>Action<SelectField aria-label="Filter by action" onValueChange={setActionFilter} options={[['all', 'All actions'], ...actions.map((action) => [action, action] as const)]} value={actionFilter} /></label>
         <span className="owner-audit-result-count">{filtered.length} shown · {entries.length} of {total} loaded</span>
       </section>
 

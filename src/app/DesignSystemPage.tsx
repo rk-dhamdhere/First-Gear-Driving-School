@@ -132,7 +132,6 @@ function DesignSystemPage() {
     <main className="w1-design-system">
       <div className="w1-ds-container w1-ds-stack">
         <PageHeader
-          eyebrow="Design system"
           title="Shared components"
           description="Reusable controls, data displays, and screen states."
           actions={

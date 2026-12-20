@@ -148,7 +148,7 @@
   outline-offset: 1px;
 }
 
-.role-shell .role-main :is([class*="-card"], [class*="-panel"]):not([class*="live-map"]):not([class*="notification"]):not([class*="alert"]) {
+.role-shell .role-main :is([class$="-card"], [class*="-card "], [class*="-card--"], [class$="-panel"], [class*="-panel "], [class*="-panel--"]):not([class*="live-map"]):not([class*="notification"]):not([class*="alert"]) {
   border-color: var(--role-line);
   border-radius: 1.25rem;
   background-color: var(--role-paper);
@@ -156,13 +156,12 @@
   box-shadow: 0 3px 14px rgb(24 24 26 / 0.035);
 }
 
-.role-shell .role-main :is([class*="-card"], [class*="-panel"]):not([class*="live-map"]):not([class*="notification"]):not([class*="alert"]) :is(h1, h2, h3, h4, strong) {
+.role-shell .role-main :is([class$="-card"], [class*="-card "], [class*="-card--"], [class$="-panel"], [class*="-panel "], [class*="-panel--"]):not([class*="live-map"]):not([class*="notification"]):not([class*="alert"]) :is(h1, h2, h3, h4, strong) {
   color: var(--role-ink);
 }
 
 .role-shell .role-main :is([class*="-eyebrow"], [class*="-section-label"], [class*="-overline"]) {
   color: var(--role-muted);
-  letter-spacing: 0.12em;
 }
 
 .role-shell .role-main :is(button[class*="primary"], button[class*="submit"], button[class*="save"], button[class*="confirm"]) {
@@ -399,14 +398,11 @@
 }
 
 .enquiry-search,
-.enquiry-filters select,
 .enquiry-archive-toggle,
 .calendar-toolbar,
 .calendar-filter-bar,
 .calendar-mini-month,
 .owner-filter-bar,
-.owner-period-control,
-.owner-date-range,
 .learners-search,
 .learners-filter-bar {
   border-color: var(--role-line);
@@ -602,16 +598,6 @@
   border-color: #e5c7c3;
   color: #8d3932;
   background: #fbefed;
-}
-
-.role-shell .notification-panel .notification-tabs button.is-active {
-  border-color: var(--role-ink);
-  color: var(--role-ink);
-  background: var(--role-highlight);
-}
-
-.role-shell .notification-panel .notification-tabs button.is-active > span {
-  color: var(--role-ink);
 }
 
 .learner-progress-ring {
@@ -906,4 +892,9 @@
     min-width: 0;
     overflow-x: clip;
   }
+}
+
+/* Tailwind resets headings to normal weight; pages with their own heading style still win. */
+.role-shell :where(h1, h2, h3, h4) {
+  font-weight: 700;
 }

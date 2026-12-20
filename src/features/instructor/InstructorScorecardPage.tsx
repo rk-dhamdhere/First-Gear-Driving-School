@@ -57,14 +57,14 @@ export default function InstructorScorecardPage() {
   return (
     <main className="instructor-scorecard-page">
       <header className="instructor-scorecard-heading">
-        <div><p className="instructor-scorecard-eyebrow">LESSON RECORD</p><h1>Lesson scorecard</h1><p>{prettyDate(lesson.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })} · {prettyTime(lesson.startTime)}</p></div>
+        <div><h1>Lesson scorecard</h1><p>{prettyDate(lesson.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })} · {prettyTime(lesson.startTime)}</p></div>
         <LessonStatusBadge status={lesson.status} />
       </header>
 
       <section className="instructor-scorecard-lesson">
         <div className="instructor-scorecard-learner">
           <span className="instructor-scorecard-avatar">{initials(name)}</span>
-          <div><small>LEARNER</small><strong>{name}</strong><span>{learner?.area} · {lesson.lessonType === 'TRIAL' ? 'Trial lesson' : 'Enrolled'}</span></div>
+          <div><small>Learner</small><strong>{name}</strong><span>{learner?.area} · {lesson.lessonType === 'TRIAL' ? 'Trial lesson' : 'Enrolled'}</span></div>
         </div>
         <div className="instructor-scorecard-vehicle">
           <span className="instructor-scorecard-vehicle-icon">{vehicle?.type === 'SCOOTER' ? '2W' : 'CAR'}</span><div><strong>{vehicle?.model}</strong><small>{vehicle?.registration}</small></div>
@@ -123,7 +123,7 @@ function ScorecardForm({ lesson, name, saved }: {
 
   return <form className="instructor-scorecard-form" onSubmit={submitScorecard}>
     <section className="instructor-skills-card" aria-labelledby="instructor-skills-title">
-      <header><div><p className="instructor-scorecard-eyebrow">PRACTICE ASSESSMENT</p><h2 id="instructor-skills-title">Driving skills</h2><p>Score the skills practised today. Leave out the rest.</p></div><span className="instructor-skills-count">{ratedCount} rated</span></header>
+      <header><div><h2 id="instructor-skills-title">Driving skills</h2><p>Score the skills practised today. Leave out the rest.</p></div><span className="instructor-skills-count">{ratedCount} rated</span></header>
       <div className="instructor-skills-list">{skills.map((skill) => (
         <article className="instructor-skill-row" key={skill.id}>
           <div><strong>{skill.label}</strong><small>{skill.detail}</small></div>

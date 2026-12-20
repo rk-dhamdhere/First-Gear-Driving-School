@@ -28,9 +28,8 @@
 .learner-payments-summary > p {
   margin: 0 0 0.35rem;
   color: #568064;
-  font-size: 0.57rem;
+  font-size: 0.75rem;
   font-weight: 800;
-  letter-spacing: 0.11em;
 }
 
 .learner-payments-heading h1 {
@@ -44,7 +43,7 @@
   display: block;
   margin-top: 0.3rem;
   color: #7a867f;
-  font-size: 0.67rem;
+  font-size: 0.75rem;
 }
 
 .learner-payments-secure {
@@ -53,7 +52,7 @@
   gap: 0.3rem;
   padding-bottom: 0.2rem;
   color: #66836c;
-  font-size: 0.57rem;
+  font-size: 0.75rem;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -90,9 +89,8 @@
 .learner-payments-course-status {
   padding: 0.33rem 0.5rem;
   border-radius: 999px;
-  font-size: 0.52rem;
+  font-size: 0.75rem;
   font-weight: 800;
-  letter-spacing: 0.04em;
 }
 
 .learner-payments-course-status.is-due {
@@ -127,7 +125,7 @@
 .learner-payments-balance span,
 .learner-payments-progress-label {
   color: #7b887e;
-  font-size: 0.58rem;
+  font-size: 0.75rem;
 }
 
 .learner-payments-balance strong {
@@ -174,9 +172,9 @@
   color: #fff;
   background: #315d43;
   font: inherit;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 750;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .learner-payments-pay-button {
@@ -195,8 +193,7 @@
   border-radius: 0.3rem;
   color: #315d43;
   background: #dcebdd;
-  font-size: 0.46rem;
-  letter-spacing: 0.05em;
+  font-size: 0.75rem;
 }
 
 .learner-payments-notice {
@@ -209,7 +206,7 @@
   border-radius: 0.55rem;
   color: #705b27;
   background: #fff8e7;
-  font-size: 0.58rem;
+  font-size: 0.75rem;
   line-height: 1.45;
 }
 
@@ -223,7 +220,7 @@
   border-radius: 0.4rem;
   color: inherit;
   background: transparent;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .learner-payments-history {
@@ -246,7 +243,7 @@
 .learner-payments-history > header p {
   margin: 0.2rem 0 0;
   color: #7e8981;
-  font-size: 0.6rem;
+  font-size: 0.75rem;
 }
 
 .learner-payments-history > header > span {
@@ -257,7 +254,7 @@
   border-radius: 50%;
   color: #3f714c;
   background: #edf6ef;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   font-weight: 800;
 }
 
@@ -299,7 +296,7 @@
 
 .learner-payment-copy > strong {
   color: #34483a;
-  font-size: 0.73rem;
+  font-size: 0.75rem;
 }
 
 .learner-payment-copy > span {
@@ -307,13 +304,13 @@
   align-items: center;
   gap: 0.22rem;
   color: #718076;
-  font-size: 0.57rem;
+  font-size: 0.75rem;
 }
 
 .learner-payment-copy > small {
   overflow: hidden;
   color: #9aa39c;
-  font-size: 0.51rem;
+  font-size: 0.75rem;
   text-overflow: ellipsis;
 }
 
@@ -328,7 +325,7 @@
   border-radius: 999px;
   color: #426d4c;
   background: #edf6ef;
-  font-size: 0.5rem;
+  font-size: 0.75rem;
   font-weight: 750;
 }
 
@@ -352,9 +349,9 @@
   color: #477653;
   background: transparent;
   font: inherit;
-  font-size: 0.55rem;
+  font-size: 0.75rem;
   font-weight: 750;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .learner-payments-empty {
@@ -371,13 +368,13 @@
 
 .learner-payments-empty strong {
   color: #425748;
-  font-size: 0.67rem;
+  font-size: 0.75rem;
 }
 
 .learner-payments-empty p {
   margin: 0;
   color: #7f8a82;
-  font-size: 0.58rem;
+  font-size: 0.75rem;
 }
 
 .learner-payments-modal-backdrop {
@@ -412,9 +409,8 @@
 .learner-payments-receipt-dialog-header p {
   margin: 0 0 0.2rem;
   color: #568064;
-  font-size: 0.52rem;
+  font-size: 0.75rem;
   font-weight: 800;
-  letter-spacing: 0.1em;
 }
 
 .learner-payments-receipt-dialog-header h2 {
@@ -458,14 +454,13 @@
 
 .learner-payments-invoice-brand strong {
   color: #2f4737;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
 }
 
 .learner-payments-invoice-brand small,
 .learner-payments-invoice-meta small {
   color: #7c8980;
-  font-size: 0.48rem;
-  letter-spacing: 0.06em;
+  font-size: 0.75rem;
 }
 
 .learner-payments-invoice-number {
@@ -475,7 +470,7 @@
 }
 
 .learner-payments-invoice-number strong {
-  font-size: 0.55rem;
+  font-size: 0.75rem;
 }
 
 .learner-payments-invoice-meta {
@@ -496,12 +491,12 @@
 
 .learner-payments-invoice-meta strong {
   color: #394d3e;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
 }
 
 .learner-payments-invoice-meta span {
   color: #748077;
-  font-size: 0.54rem;
+  font-size: 0.75rem;
 }
 
 .learner-payments-invoice-line {
@@ -511,7 +506,7 @@
   padding: 0.55rem 0;
   border-top: 1px solid #edf0ed;
   color: #4f5f53;
-  font-size: 0.59rem;
+  font-size: 0.75rem;
 }
 
 .learner-payments-invoice-line > span {
@@ -521,20 +516,19 @@
 
 .learner-payments-invoice-line small {
   color: #879188;
-  font-size: 0.49rem;
+  font-size: 0.75rem;
 }
 
 .learner-payments-invoice-line strong {
   color: #35493a;
-  font-size: 0.61rem;
+  font-size: 0.75rem;
   white-space: nowrap;
 }
 
 .learner-payments-invoice-line--head {
   color: #829087;
-  font-size: 0.51rem;
+  font-size: 0.75rem;
   font-weight: 750;
-  text-transform: uppercase;
 }
 
 .learner-payments-invoice-total {
@@ -545,7 +539,7 @@
   padding: 0.7rem 0 0;
   border-top: 1px solid #dfe7e0;
   color: #405447;
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 750;
 }
 
@@ -557,7 +551,7 @@
 .learner-payments-invoice-note {
   margin: 0.75rem 0 0;
   color: #8a7760;
-  font-size: 0.49rem;
+  font-size: 0.75rem;
   line-height: 1.5;
 }
 
@@ -576,9 +570,9 @@
   color: #536258;
   background: #fff;
   font: inherit;
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 700;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .learner-payments-download-button {
@@ -597,7 +591,7 @@
   }
 
   .learner-payments-secure {
-    font-size: 0.51rem;
+    font-size: 0.75rem;
   }
 
   .learner-payment-row {
@@ -605,7 +599,7 @@
   }
 
   .learner-payment-row-actions button {
-    font-size: 0.5rem;
+    font-size: 0.75rem;
   }
 }
 
@@ -659,7 +653,6 @@
   color: var(--w1-ink-2);
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.08em;
 }
 
 .learner-payments-heading h1 {

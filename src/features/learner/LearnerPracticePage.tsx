@@ -25,6 +25,7 @@ import { addDays, prettyDate, prettyTime, schoolDate, schoolTime } from '@/lib/t
 import { useRoleStore } from '@/stores/roleStore'
 import { useLearnerPortalStore } from '@/stores/learnerPortalStore'
 import type { Slot } from '@/types/domain'
+import { Modal, ModalTitle } from '@/components/shared/Modal'
 import '@/styles/learner-practice.css'
 
 type PracticeTab = 'quiz' | 'simulator'
@@ -266,7 +267,7 @@ export default function LearnerPracticePage() {
   return (
     <main className="learner-practice-page">
       <header className="learner-practice-heading">
-        <div><p>ROAD SIGNS AND RULES</p><h1>Practice</h1><span>Answer one question at a time.</span></div>
+        <div><h1>Practice</h1><span>Answer one question at a time.</span></div>
       </header>
       {book.error && <ConflictBanner actionLabel="Dismiss" description={errorText(book.error)} onAction={() => book.reset()} title={book.error instanceof ApiError && book.error.status === 409 ? 'That did not fit the schedule' : 'Could not book the simulator'} />}
 
@@ -305,7 +306,7 @@ export default function LearnerPracticePage() {
                 <span className="learner-practice-question-count">{questionIndex + 1}/{activeQuiz.questions.length}</span>
               </header>
               <div className="learner-practice-progress-track" role="progressbar" aria-label="Quiz progress" aria-valuenow={questionIndex + 1} aria-valuemin={0} aria-valuemax={activeQuiz.questions.length}><i style={{ width: `${((questionIndex + 1) / activeQuiz.questions.length) * 100}%` }} /></div>
-              <p className="learner-practice-topic-label">{category === 'signs' ? 'ROAD SIGN' : 'ROAD RULE'}</p>
+              <p className="learner-practice-topic-label">{category === 'signs' ? 'Road sign' : 'Road rule'}</p>
               <h2>{currentQuestion.prompt}</h2>
               <div className="learner-practice-answer-grid">
                 {currentQuestion.options.map((option) => {
@@ -343,7 +344,6 @@ export default function LearnerPracticePage() {
           {quizResult && (
             <div className="learner-practice-result-screen">
               <span className="learner-practice-result-medal"><Award size={27} /></span>
-              <p>QUIZ COMPLETE</p>
               <h2>{quizResult.score === quizResult.total ? 'Perfect road reading!' : 'Good practice!'}</h2>
               <strong>{quizResult.score} <small>/ {quizResult.total}</small></strong>
               <span>{quizResult.title} · quick practice, not saved.</span>
@@ -359,7 +359,7 @@ export default function LearnerPracticePage() {
           {required > 0 ? (
             <>
               <div className="learner-practice-simulator-heading">
-                <div><p>SIMULATOR PRACTICE</p><h2>Sessions that build confidence</h2><span>{learner.course?.name ?? 'This course'} includes {required} simulator sessions.</span></div>
+                <div><h2>Sessions that build confidence</h2><span>{learner.course?.name ?? 'This course'} includes {required} simulator sessions.</span></div>
                 <span className="learner-practice-session-count">{simulatorCompletedCount}/{required}</span>
               </div>
               <div className="learner-practice-session-tracker" aria-label={`${simulatorCompletedCount} of ${required} sessions completed`}>
@@ -422,18 +422,16 @@ export default function LearnerPracticePage() {
       )}
 
       {pendingSimulatorSlot && (
-        <div className="learner-practice-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setPendingSimulatorSlot(null) }}>
-          <section aria-label="Confirm simulator booking" aria-modal="true" className="learner-practice-sheet" role="dialog">
-            <header><div><p>SIMULATOR BOOKING</p><h2>Confirm session {simulatorSessionsUsed + 1} of {required}</h2></div><button aria-label="Close simulator confirmation" onClick={() => setPendingSimulatorSlot(null)} type="button"><X size={18} /></button></header>
-            <div className="learner-practice-booking-summary">
-              <div><CalendarDays size={16} /><span>{prettyDate(pendingSimulatorSlot.start_at, longDate)}</span></div>
-              <div><Clock3 size={16} /><span>{prettyTime(schoolTime(pendingSimulatorSlot.start_at))} – {prettyTime(schoolTime(pendingSimulatorSlot.end_at))}</span></div>
-              <div><RotateCcw size={16} /><span>{simulatorName(pendingSimulatorSlot.simulator_id)}</span></div>
-            </div>
-            <p className="learner-practice-confirm-note">This books one of your included simulator sessions.</p>
-            <button className="learner-practice-next" disabled={book.isPending} onClick={() => book.mutate(pendingSimulatorSlot)} type="button">Confirm booking <Check size={16} /></button>
-          </section>
-        </div>
+        <Modal aria-label="Confirm simulator booking" className="learner-practice-sheet" onClose={() => setPendingSimulatorSlot(null)} overlayClassName="learner-practice-overlay">
+          <header><div><ModalTitle>Confirm session {simulatorSessionsUsed + 1} of {required}</ModalTitle></div><button aria-label="Close simulator confirmation" onClick={() => setPendingSimulatorSlot(null)} type="button"><X size={18} /></button></header>
+          <div className="learner-practice-booking-summary">
+            <div><CalendarDays size={16} /><span>{prettyDate(pendingSimulatorSlot.start_at, longDate)}</span></div>
+            <div><Clock3 size={16} /><span>{prettyTime(schoolTime(pendingSimulatorSlot.start_at))} – {prettyTime(schoolTime(pendingSimulatorSlot.end_at))}</span></div>
+            <div><RotateCcw size={16} /><span>{simulatorName(pendingSimulatorSlot.simulator_id)}</span></div>
+          </div>
+          <p className="learner-practice-confirm-note">This books one of your included simulator sessions.</p>
+          <button className="learner-practice-next" disabled={book.isPending} onClick={() => book.mutate(pendingSimulatorSlot)} type="button">Confirm booking <Check size={16} /></button>
+        </Modal>
       )}
     </main>
   )

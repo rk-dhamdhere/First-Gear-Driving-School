@@ -37,7 +37,7 @@
   border-radius: 0.7rem;
   padding: 0.65rem 0.95rem;
   font: 700 0.8rem/1 var(--font-family-body);
-  cursor: pointer;
+  cursor: var(--cursor-link);
   transition: background 150ms ease, transform 150ms ease;
 }
 
@@ -111,24 +111,12 @@
   gap: 0.35rem;
   margin-right: 0.15rem;
   color: #73767d;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 650;
 }
 
 .enquiry-filters label {
   position: relative;
-}
-
-.enquiry-filters select {
-  min-height: 2.55rem;
-  appearance: none;
-  border: 1px solid #e1e2e4;
-  border-radius: 0.65rem;
-  background: white;
-  padding: 0.55rem 1.75rem 0.55rem 0.7rem;
-  color: #45484e;
-  font: 600 0.72rem/1.2 var(--font-family-body);
-  cursor: pointer;
 }
 
 .enquiry-filters label > svg {
@@ -150,9 +138,9 @@
   background: white;
   padding: 0.5rem 0.7rem;
   color: #54575e;
-  font: 650 0.73rem/1 var(--font-family-body);
+  font: 650 0.75rem/1 var(--font-family-body);
   white-space: nowrap;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .enquiry-archive-toggle.is-active {
@@ -171,7 +159,7 @@
   background: #eeeff1;
   padding-inline: 0.25rem;
   color: #666971;
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 750;
 }
 
@@ -231,11 +219,6 @@
   background: white;
   padding: 0.75rem;
   box-shadow: 0 2px 6px rgb(24 24 26 / 0.035);
-  cursor: grab;
-}
-
-.enquiry-card:active {
-  cursor: grabbing;
 }
 
 .enquiry-card-top {
@@ -254,7 +237,7 @@
   border-radius: 50%;
   background: #fff4bf;
   color: #5c4d00;
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 800;
 }
 
@@ -275,7 +258,7 @@
   display: block;
   margin-top: 0.15rem;
   color: #858991;
-  font-size: 0.64rem;
+  font-size: 0.75rem;
 }
 
 .enquiry-card-tags {
@@ -295,7 +278,7 @@
   gap: 0.25rem;
   border-radius: 999px;
   padding: 0.25rem 0.45rem;
-  font-size: 0.59rem;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1;
   white-space: nowrap;
@@ -338,7 +321,7 @@
   gap: 0.42rem;
   margin-top: 0.75rem;
   color: #666971;
-  font-size: 0.66rem;
+  font-size: 0.75rem;
 }
 
 .enquiry-card-details > span,
@@ -363,7 +346,7 @@
   border-top: 1px solid #f0f0f1;
   padding-top: 0.6rem;
   color: #777a80;
-  font-size: 0.59rem;
+  font-size: 0.75rem;
 }
 
 .enquiry-card-footer > span:last-child {
@@ -381,7 +364,7 @@
   background: #f6f6f7;
   padding: 0.45rem;
   color: #696c73;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   line-height: 1.4;
 }
 
@@ -395,8 +378,8 @@
   background: #e8f5ed;
   padding: 0.35rem 0.4rem;
   color: #28714b;
-  font: 700 0.58rem/1 var(--font-family-body);
-  cursor: pointer;
+  font: 700 0.75rem/1 var(--font-family-body);
+  cursor: var(--cursor-link);
 }
 
 .enquiry-empty-column,
@@ -411,7 +394,7 @@
   border-radius: 0.65rem;
   padding: 1rem;
   color: #90939a;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   text-align: center;
 }
 
@@ -429,9 +412,9 @@
   border: 0;
   background: transparent;
   color: #655600;
-  font: 700 0.68rem/1.3 var(--font-family-body);
+  font: 700 0.75rem/1.3 var(--font-family-body);
   text-decoration: underline;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .enquiry-overlay {
@@ -481,7 +464,7 @@
   border-radius: 0.55rem;
   background: transparent;
   color: #70737a;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .enquiry-icon-button:hover {
@@ -504,7 +487,6 @@
 }
 
 .enquiry-form input,
-.enquiry-form select,
 .enquiry-reason-dialog textarea {
   width: 100%;
   min-height: 2.75rem;
@@ -517,10 +499,19 @@
 }
 
 .enquiry-form input:focus,
-.enquiry-form select:focus,
 .enquiry-reason-dialog textarea:focus {
   border-color: #d1b400;
   outline: 2px solid rgb(255 221 0 / 0.2);
+}
+
+.enquiry-form > label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+}
+
+.enquiry-form input[type="checkbox"] {
+  width: 1rem;
+  min-height: 1rem;
 }
 
 .enquiry-form-row {
@@ -539,7 +530,7 @@
 .enquiry-form-error {
   margin: -0.55rem 0 0;
   color: #b52e2e;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
 }
 
 .enquiry-overlay--center {
@@ -681,4 +672,9 @@
   .enquiry-reason-dialog {
     animation: none;
   }
+}
+
+.enquiry-paused-tag {
+  padding-inline: 0;
+  white-space: normal;
 }

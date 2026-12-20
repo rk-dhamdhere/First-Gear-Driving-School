@@ -19,6 +19,7 @@ import { prettyDate } from '@/lib/time'
 import type { Invoice, Payment } from '@/types/domain'
 import { useLearnerPortalStore } from '@/stores/learnerPortalStore'
 import { useRoleStore } from '@/stores/roleStore'
+import { Modal, ModalTitle } from '@/components/shared/Modal'
 import '@/styles/learner-payments.css'
 
 const currency = new Intl.NumberFormat('en-IN', {
@@ -89,7 +90,6 @@ export default function LearnerPaymentsPage() {
     <main className="learner-payments-page">
       <header className="learner-payments-heading">
         <div>
-          <p>YOUR ACCOUNT</p>
           <h1>Payments</h1>
           <span>{courseName} · {learner.name}</span>
         </div>
@@ -99,9 +99,9 @@ export default function LearnerPaymentsPage() {
       <section className="learner-payments-summary" aria-label="Course fee summary">
         <div className="learner-payments-summary-top">
           <span className="learner-payments-summary-icon"><ReceiptText size={19} /></span>
-          <span className={`learner-payments-course-status${balance > 0 ? ' is-due' : ' is-clear'}`}>{balance > 0 ? 'BALANCE DUE' : 'ALL CLEAR'}</span>
+          <span className={`learner-payments-course-status${balance > 0 ? ' is-due' : ' is-clear'}`}>{balance > 0 ? 'Balance due' : 'All paid'}</span>
         </div>
-        <p>TOTAL DUE SO FAR</p>
+        <p>Total due so far</p>
         <h2>{currency.format(billed)}</h2>
         <div className="learner-payments-balance">
           <div><span>Paid</span><strong>{currency.format(paid)}</strong></div>
@@ -170,42 +170,40 @@ export default function LearnerPaymentsPage() {
       )}
 
       {(receipt || invoice) && (
-        <div className="learner-payments-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) close() }}>
-          <section aria-labelledby="learner-receipt-title" aria-modal="true" className="learner-payments-receipt-dialog" role="dialog">
-            <header className="learner-payments-receipt-dialog-header">
-              <div><p>{receipt ? 'PAYMENT RECEIPT' : 'TAX INVOICE'}</p><h2 id="learner-receipt-title">{receipt ? 'Receipt' : 'Invoice'} details</h2></div>
-              <button aria-label="Close" onClick={close} type="button"><X size={18} /></button>
+        <Modal className="learner-payments-receipt-dialog" onClose={close} overlayClassName="learner-payments-modal-backdrop">
+          <header className="learner-payments-receipt-dialog-header">
+            <div><ModalTitle>{receipt ? 'Receipt' : 'Invoice'} details</ModalTitle></div>
+            <button aria-label="Close" onClick={close} type="button"><X size={18} /></button>
+          </header>
+          <article className="learner-payments-invoice">
+            <header className="learner-payments-invoice-brand">
+              <span>FG</span>
+              <div><strong>FirstGear Driving School</strong><small>{receipt ? 'Payment receipt' : 'GST tax invoice'}</small></div>
+              <div className="learner-payments-invoice-number"><small>{receipt ? 'Receipt no.' : 'Invoice no.'}</small><strong>{receipt ? paymentReference(receipt) : invoice?.invoice_number}</strong></div>
             </header>
-            <article className="learner-payments-invoice">
-              <header className="learner-payments-invoice-brand">
-                <span>FG</span>
-                <div><strong>FirstGear Driving School</strong><small>{receipt ? 'PAYMENT RECEIPT' : 'GST TAX INVOICE'}</small></div>
-                <div className="learner-payments-invoice-number"><small>{receipt ? 'RECEIPT NO.' : 'INVOICE NO.'}</small><strong>{receipt ? paymentReference(receipt) : invoice?.invoice_number}</strong></div>
-              </header>
-              <div className="learner-payments-invoice-meta">
-                <div><small>BILL TO</small><strong>{learner.name}</strong><span>{courseName}</span></div>
-                {receipt
-                  ? <div><small>PAYMENT DATE</small><strong>{prettyDate(receipt.paid_at)}</strong><span>{modeLabels[receipt.method]}</span></div>
-                  : invoice && <div><small>INVOICE DATE</small><strong>{prettyDate(invoice.issued_at)}</strong></div>}
-              </div>
-              <div className="learner-payments-invoice-lines">
-                <div className="learner-payments-invoice-line learner-payments-invoice-line--head"><span>Description</span><span>Amount</span></div>
-                {receipt && <div className="learner-payments-invoice-line"><span>Payment received</span><strong>{exact.format(Number(receipt.amount))}</strong></div>}
-                {receipt?.adjustments.map((item) => <div className="learner-payments-invoice-line" key={item.id}><span>Adjustment <small>{item.reason}</small></span><strong>{exact.format(Number(item.amount))}</strong></div>)}
-                {invoice && <>
-                  <div className="learner-payments-invoice-line"><span>School fee <small>Before GST</small></span><strong>{exact.format(Number(invoice.school_fee_amount))}</strong></div>
-                  <div className="learner-payments-invoice-line"><span>GST on school fee</span><strong>{exact.format(Number(invoice.gst_amount))}</strong></div>
-                  <div className="learner-payments-invoice-line"><span>Government licence fee <small>No GST</small></span><strong>{exact.format(Number(invoice.govt_licence_fee_amount))}</strong></div>
-                </>}
-              </div>
-              <div className="learner-payments-invoice-total"><span>{receipt ? 'Amount received' : 'Invoice total'}</span><strong>{exact.format(receipt ? netAmount(receipt) : Number(invoice?.total_amount))}</strong></div>
-            </article>
-            <footer className="learner-payments-receipt-actions">
-              <button className="learner-payments-close-button" onClick={close} type="button">Close</button>
-              <button className="learner-payments-download-button" onClick={() => window.print()} type="button"><Download size={15} /> Download / print PDF</button>
-            </footer>
-          </section>
-        </div>
+            <div className="learner-payments-invoice-meta">
+              <div><small>Bill to</small><strong>{learner.name}</strong><span>{courseName}</span></div>
+              {receipt
+                ? <div><small>Payment date</small><strong>{prettyDate(receipt.paid_at)}</strong><span>{modeLabels[receipt.method]}</span></div>
+                : invoice && <div><small>Invoice date</small><strong>{prettyDate(invoice.issued_at)}</strong></div>}
+            </div>
+            <div className="learner-payments-invoice-lines">
+              <div className="learner-payments-invoice-line learner-payments-invoice-line--head"><span>Description</span><span>Amount</span></div>
+              {receipt && <div className="learner-payments-invoice-line"><span>Payment received</span><strong>{exact.format(Number(receipt.amount))}</strong></div>}
+              {receipt?.adjustments.map((item) => <div className="learner-payments-invoice-line" key={item.id}><span>Adjustment <small>{item.reason}</small></span><strong>{exact.format(Number(item.amount))}</strong></div>)}
+              {invoice && <>
+                <div className="learner-payments-invoice-line"><span>School fee <small>Before GST</small></span><strong>{exact.format(Number(invoice.school_fee_amount))}</strong></div>
+                <div className="learner-payments-invoice-line"><span>GST on school fee</span><strong>{exact.format(Number(invoice.gst_amount))}</strong></div>
+                <div className="learner-payments-invoice-line"><span>Government licence fee <small>No GST</small></span><strong>{exact.format(Number(invoice.govt_licence_fee_amount))}</strong></div>
+              </>}
+            </div>
+            <div className="learner-payments-invoice-total"><span>{receipt ? 'Amount received' : 'Invoice total'}</span><strong>{exact.format(receipt ? netAmount(receipt) : Number(invoice?.total_amount))}</strong></div>
+          </article>
+          <footer className="learner-payments-receipt-actions">
+            <button className="learner-payments-close-button" onClick={close} type="button">Close</button>
+            <button className="learner-payments-download-button" onClick={() => window.print()} type="button"><Download size={15} /> Download / print PDF</button>
+          </footer>
+        </Modal>
       )}
     </main>
   )

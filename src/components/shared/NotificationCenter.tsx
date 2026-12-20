@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, Bell, Check, CheckCheck, ShieldAlert, X } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { api } from '@/lib/api'
 import type { DemoRole } from '@/lib/roles'
 import { prettyDateTime } from '@/lib/time'
@@ -70,15 +72,6 @@ export default function NotificationCenter() {
     return true
   })
 
-  useEffect(() => {
-    if (!open) return undefined
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') setOpen(false)
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [open])
-
   function openDestination(notification: Notification) {
     if (!notification.read_at) markAsRead.mutate(notification.id)
     const destination = destinationFor(notification, activeRole)
@@ -87,23 +80,17 @@ export default function NotificationCenter() {
   }
 
   return (
-    <div className="notification-center">
-      <button
-        aria-expanded={open}
+    <Popover onOpenChange={setOpen} open={open}>
+      <PopoverTrigger
         aria-label={`Notifications, ${unreadCount} unread`}
         className="role-notification-button"
-        onClick={() => setOpen((current) => !current)}
-        type="button"
       >
         <Bell aria-hidden="true" />
         {unreadCount > 0 && <span aria-hidden="true">{unreadCount}</span>}
-      </button>
-      {open && (
-        <div className="notification-center-scrim" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false) }}>
-          <section aria-label="Notifications" className="notification-panel" role="dialog">
+      </PopoverTrigger>
+          <PopoverContent align="end" aria-label="Notifications" className="notification-panel" collisionPadding={12} sideOffset={10}>
             <header className="notification-panel-header">
               <div>
-                <p>WORKSPACE UPDATES</p>
                 <h2>Notifications <span>{notifications.length}</span></h2>
               </div>
               <div className="notification-panel-header-actions">
@@ -117,23 +104,11 @@ export default function NotificationCenter() {
             </header>
 
             {error && <p className="notification-empty" role="alert">{error.message}</p>}
-            <div aria-label="Notification filters" className="notification-tabs" role="tablist">
-              {tabs.map((tab) => (
-                <button
-                  aria-selected={activeTab === tab.id}
-                  className={activeTab === tab.id ? 'is-active' : ''}
-                  id={`notification-tab-${tab.id}`}
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  role="tab"
-                  type="button"
-                >
-                  {tab.label}<span>{counts[tab.id]}</span>
-                </button>
-              ))}
-            </div>
-
-            <div aria-labelledby={`notification-tab-${activeTab}`} className="notification-list" role="tabpanel">
+            <Tabs className="min-h-0 gap-0" onValueChange={(value) => setActiveTab(value as NotificationTab)} value={activeTab}>
+            <TabsList aria-label="Notification filters" className="mx-4 mb-3">
+              {tabs.map((tab) => <TabsTrigger key={tab.id} value={tab.id}>{tab.label} <span className="text-muted-foreground">{counts[tab.id]}</span></TabsTrigger>)}
+            </TabsList>
+            <TabsContent className="notification-list" value={activeTab}>
               {filteredNotifications.length ? filteredNotifications.map((notification) => {
                 const Icon = severityIcons[notification.severity]
                 return (
@@ -141,7 +116,7 @@ export default function NotificationCenter() {
                     <span className={`notification-item-icon notification-item-icon--${severityStyles[notification.severity]}`}><Icon aria-hidden="true" size={16} /></span>
                     <div className="notification-item-content">
                       <div className="notification-item-meta">
-                        <span>{notification.category.replaceAll('_', ' ').toUpperCase()}</span>
+                        <span>{notification.category.charAt(0) + notification.category.slice(1).toLowerCase().replaceAll('_', ' ')}</span>
                         <time>{prettyDateTime(notification.created_at)}</time>
                       </div>
                       <button className="notification-item-title" onClick={() => openDestination(notification)} type="button">
@@ -168,10 +143,9 @@ export default function NotificationCenter() {
                   <p>{activeTab === 'needs-action' ? 'There are no items waiting for action.' : 'New workspace updates will appear here.'}</p>
                 </div>
               )}
-            </div>
-          </section>
-        </div>
-      )}
-    </div>
+            </TabsContent>
+            </Tabs>
+          </PopoverContent>
+    </Popover>
   )
 }

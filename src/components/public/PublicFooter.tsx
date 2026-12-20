@@ -1,4 +1,3 @@
-import { Mail } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { site } from '@/content/site'
@@ -37,16 +36,12 @@ export default function PublicFooter({ tone }: PublicFooterProps) {
         </FooterColumn>
 
         <FooterColumn heading={site.footer.contact}>
-          <Link to={site.contact.formHref}>
-            <Mail aria-hidden="true" />
-            {site.footer.contactForm}
-          </Link>
+          <Link to={site.contact.formHref}>{site.footer.contactForm}</Link>
         </FooterColumn>
       </div>
 
       <div className="public-footer-bottom">
         <span>© {site.brand.copyrightYear} {site.brand.copyright}</span>
-        <span>{site.footer.madeForTheRoad}</span>
       </div>
     </footer>
   )

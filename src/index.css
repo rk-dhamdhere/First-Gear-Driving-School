@@ -1,10 +1,51 @@
 @import url("https://fonts.googleapis.com/css2?family=Overpass:wght@400;500;600;700;800;900&display=swap");
 @import "tailwindcss";
+@import "tw-animate-css";
 @import "./styles/tokens.css";
 @import "./styles/shared-components.css";
 @config "../tailwind.config.cjs";
 
 @custom-variant dark (&:where(.dark, .dark *));
+
+/* The pointer: dark arrow with a white outline, and a thin dark edge so it shows on white. It turns yellow over anything you can click. */
+:root {
+  --cursor-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 24 24'%3E%3Cpath d='M4.037 4.688a.495.495 0 0 1 .651-.651l16 6.5a.5.5 0 0 1-.063.947l-6.124 1.58a2 2 0 0 0-1.438 1.435l-1.579 6.126a.5.5 0 0 1-.947.063z' stroke='%2318181a' stroke-width='3.6' stroke-linejoin='round'/%3E%3Cpath d='M4.037 4.688a.495.495 0 0 1 .651-.651l16 6.5a.5.5 0 0 1-.063.947l-6.124 1.58a2 2 0 0 0-1.438 1.435l-1.579 6.126a.5.5 0 0 1-.947.063z' fill='%2318181a' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") 4 4, auto;
+  --cursor-link: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 24 24'%3E%3Cpath d='M4.037 4.688a.495.495 0 0 1 .651-.651l16 6.5a.5.5 0 0 1-.063.947l-6.124 1.58a2 2 0 0 0-1.438 1.435l-1.579 6.126a.5.5 0 0 1-.947.063z' fill='%23ffdd00' stroke='%2318181a' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") 4 4, pointer;
+}
+
+@layer base {
+  html {
+    cursor: var(--cursor-arrow);
+  }
+
+  a[href],
+  button:not(:disabled),
+  summary,
+  select,
+  label:has(input[type="checkbox"], input[type="radio"]),
+  input:is([type="checkbox"], [type="radio"], [type="file"], [type="range"]) {
+    cursor: var(--cursor-link);
+  }
+}
+
+/* The calendar and the map bring their own cursors. */
+.fc .fc-event.fc-event-draggable,
+.fc .fc-event[href] {
+  cursor: var(--cursor-link);
+}
+
+.leaflet-container.leaflet-grab,
+.leaflet-dragging .leaflet-container.leaflet-grab {
+  cursor: var(--cursor-arrow);
+}
+
+.leaflet-container .leaflet-interactive {
+  cursor: var(--cursor-link);
+}
+
+.leaflet-container .leaflet-control {
+  cursor: var(--cursor-arrow);
+}
 
 * {
   box-sizing: border-box;

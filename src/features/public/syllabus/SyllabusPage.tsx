@@ -1,6 +1,6 @@
-import { ArrowLeft, ArrowRight } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
-import { drivingSyllabus, syllabusDrillCount } from '@/data/drivingSyllabus'
+import { drivingSyllabus } from '@/data/drivingSyllabus'
 import { site } from '@/content/site'
 import '@/styles/public-inner.css'
 
@@ -11,10 +11,9 @@ function SyllabusPage() {
   if (slug && !chapter) {
     return (
       <div className="inner-page inner-syllabus-page">
-        <p className="w1-eyebrow">{site.syllabus.eyebrow}</p>
         <h1>{site.syllabus.chapterNotFound}</h1>
         <Link className="w1-button w1-button--primary" to="/syllabus">
-          {site.syllabus.allChapters} <ArrowRight aria-hidden="true" />
+          {site.syllabus.allChapters}
         </Link>
       </div>
     )
@@ -27,7 +26,6 @@ function SyllabusPage() {
           <ArrowLeft aria-hidden="true" /> {site.syllabus.fullSyllabus}
         </Link>
         <header className="inner-page-header">
-          <p className="w1-eyebrow">{site.syllabus.eyebrow} · {chapter.number} · {chapter.drills.length} {site.syllabus.drills}</p>
           <h1>{chapter.title}</h1>
           <p>{chapter.description}</p>
         </header>
@@ -38,7 +36,7 @@ function SyllabusPage() {
           </ol>
         </section>
         <Link className="w1-button w1-button--primary" to="/courses">
-          {site.syllabus.findCourse} <ArrowRight aria-hidden="true" />
+          {site.syllabus.findCourse}
         </Link>
       </div>
     )
@@ -47,7 +45,6 @@ function SyllabusPage() {
   return (
     <div className="inner-page inner-syllabus-page">
       <header className="inner-page-header">
-        <p className="w1-eyebrow">{site.syllabus.eyebrow} · {drivingSyllabus.length} {site.syllabus.chapters} · {syllabusDrillCount} {site.syllabus.drills}</p>
         <h1>{site.innerPages.syllabus.title}</h1>
         <p>{site.innerPages.syllabus.description}</p>
       </header>

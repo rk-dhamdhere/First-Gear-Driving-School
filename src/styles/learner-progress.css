@@ -30,9 +30,8 @@
 .learner-progress-readiness header > div > p {
   margin: 0 0 0.35rem;
   color: #568064;
-  font-size: 0.57rem;
+  font-size: 0.75rem;
   font-weight: 800;
-  letter-spacing: 0.11em;
 }
 
 .learner-progress-heading h1 {
@@ -46,7 +45,7 @@
   display: block;
   margin-top: 0.3rem;
   color: #7a867f;
-  font-size: 0.67rem;
+  font-size: 0.75rem;
 }
 
 .learner-progress-learner-name {
@@ -54,7 +53,7 @@
   overflow: hidden;
   padding-bottom: 0.15rem;
   color: #607066;
-  font-size: 0.61rem;
+  font-size: 0.75rem;
   font-weight: 750;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -94,7 +93,7 @@
   display: block;
   margin-top: 0.25rem;
   color: #7c8880;
-  font-size: 0.59rem;
+  font-size: 0.75rem;
 }
 
 .learner-progress-track {
@@ -152,7 +151,7 @@
 .learner-progress-ll-card header > div > p,
 .learner-progress-readiness header > div > p {
   margin-bottom: 0.15rem;
-  font-size: 0.51rem;
+  font-size: 0.75rem;
 }
 
 .learner-progress-ll-card header h2,
@@ -169,7 +168,7 @@
   border-radius: 999px;
   color: #426d4c;
   background: #edf6ef;
-  font-size: 0.53rem;
+  font-size: 0.75rem;
   font-weight: 800;
 }
 
@@ -180,11 +179,11 @@
 }
 
 .learner-progress-readiness-badge strong {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
 }
 
 .learner-progress-readiness-badge small {
-  font-size: 0.48rem;
+  font-size: 0.75rem;
   font-weight: 750;
 }
 
@@ -226,13 +225,13 @@
 
 .learner-progress-ll-dates span {
   color: #849087;
-  font-size: 0.51rem;
+  font-size: 0.75rem;
 }
 
 .learner-progress-ll-dates strong {
   overflow-wrap: anywhere;
   color: #3e5043;
-  font-size: 0.57rem;
+  font-size: 0.75rem;
 }
 
 .learner-progress-readiness-inputs {
@@ -250,7 +249,7 @@
   border-radius: 0.58rem;
   color: #78847b;
   background: #f7f9f7;
-  font-size: 0.58rem;
+  font-size: 0.75rem;
 }
 
 .learner-progress-readiness-inputs > div > svg {
@@ -259,7 +258,7 @@
 
 .learner-progress-readiness-inputs > div > strong {
   color: #46564a;
-  font-size: 0.56rem;
+  font-size: 0.75rem;
   font-weight: 700;
   text-align: right;
 }
@@ -272,7 +271,7 @@
 
 .learner-progress-missing > strong {
   color: #59695d;
-  font-size: 0.59rem;
+  font-size: 0.75rem;
 }
 
 .learner-progress-missing ul {
@@ -290,13 +289,13 @@
   border-radius: 999px;
   color: #80621d;
   background: #fffaf0;
-  font-size: 0.53rem;
+  font-size: 0.75rem;
 }
 
 .learner-progress-missing p {
   margin: 0.35rem 0 0;
   color: #708076;
-  font-size: 0.57rem;
+  font-size: 0.75rem;
 }
 
 .learner-progress-advisory-note {
@@ -305,7 +304,7 @@
   gap: 0.35rem;
   margin: 0.7rem 0 0;
   color: #887341;
-  font-size: 0.53rem;
+  font-size: 0.75rem;
   line-height: 1.45;
 }
 
@@ -329,7 +328,7 @@
 .learner-progress-feed > header p {
   margin: 0.2rem 0 0;
   color: #7e8981;
-  font-size: 0.6rem;
+  font-size: 0.75rem;
 }
 
 .learner-progress-feed > header > span {
@@ -340,7 +339,7 @@
   border-radius: 50%;
   color: #3f714c;
   background: #edf6ef;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   font-weight: 800;
 }
 
@@ -376,13 +375,13 @@
   align-items: center;
   gap: 0.3rem;
   color: #426f4d;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   font-weight: 750;
 }
 
 .learner-progress-lesson-card > header strong {
   color: #77847a;
-  font-size: 0.57rem;
+  font-size: 0.75rem;
   font-weight: 650;
 }
 
@@ -394,7 +393,7 @@
 .learner-progress-skills > strong,
 .learner-progress-public-note > strong {
   color: #5a685e;
-  font-size: 0.58rem;
+  font-size: 0.75rem;
 }
 
 .learner-progress-skills ul {
@@ -415,7 +414,7 @@
   border-radius: 999px;
   color: #536258;
   background: #fff;
-  font-size: 0.54rem;
+  font-size: 0.75rem;
 }
 
 .learner-progress-skill-rating {
@@ -423,7 +422,7 @@
   align-items: center;
   gap: 0.15rem;
   color: #a27426;
-  font-size: 0.52rem;
+  font-size: 0.75rem;
   font-weight: 800;
 }
 
@@ -431,7 +430,7 @@
 .learner-progress-public-note > p {
   margin: 0.3rem 0 0;
   color: #6d7a70;
-  font-size: 0.6rem;
+  font-size: 0.75rem;
   line-height: 1.5;
 }
 
@@ -459,13 +458,13 @@
 
 .learner-progress-empty strong {
   color: #425748;
-  font-size: 0.67rem;
+  font-size: 0.75rem;
 }
 
 .learner-progress-empty p {
   margin: 0;
   color: #7f8a82;
-  font-size: 0.58rem;
+  font-size: 0.75rem;
 }
 
 .learner-progress-privacy {
@@ -474,7 +473,7 @@
   gap: 0.35rem;
   margin: 0.65rem 0 0;
   color: #7b887e;
-  font-size: 0.54rem;
+  font-size: 0.75rem;
   line-height: 1.4;
 }
 
@@ -500,7 +499,7 @@
 .learner-progress-parent-note p {
   margin: 0.35rem 0 0;
   color: #758179;
-  font-size: 0.67rem;
+  font-size: 0.75rem;
 }
 
 @media (max-width: 390px) {
@@ -536,7 +535,6 @@
   color: var(--w1-ink-2);
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.08em;
 }
 
 .learner-progress-heading h1 {
@@ -687,4 +685,9 @@
   .learner-progress-readiness-badge {
     padding-inline: 0.38rem;
   }
+}
+
+.learner-progress-learner-name {
+  max-width: none;
+  flex-shrink: 0;
 }

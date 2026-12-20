@@ -19,6 +19,7 @@ import { addDays, prettyDate, prettyDateTime, schoolDate } from '@/lib/time'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { PageQueryState } from '@/components/shared/PageQueryState'
 import type { FleetVehicle } from '@/types/domain'
+import { Modal, ModalTitle } from '@/components/shared/Modal'
 import '@/styles/instructor-pretrip.css'
 
 type CheckId = 'tyres' | 'brakes' | 'lights' | 'fuel' | 'pedals' | 'documents'
@@ -69,13 +70,13 @@ export default function InstructorPreTripPage() {
   return (
     <main className="instructor-pretrip-page">
       <header className="instructor-pretrip-heading">
-        <div><p className="instructor-pretrip-eyebrow">VEHICLE SAFETY</p><h1>Pre-trip check</h1><p>{prettyDate(today, { weekday: 'long', day: 'numeric', month: 'short' })} · 30-second walk-around</p></div>
+        <div><h1>Pre-trip check</h1><p>{prettyDate(today, { weekday: 'long', day: 'numeric', month: 'short' })} · 30-second walk-around</p></div>
         <button type="button" className="instructor-breakdown-trigger" onClick={() => setSosOpen(true)}>Breakdown SOS</button>
       </header>
 
       <section className="instructor-pretrip-vehicle" aria-label="Next training vehicle">
         <span className="instructor-pretrip-car-icon"><span>{vehicle.type === 'CAR' ? 'CAR' : '2W'}</span></span>
-        <div><small>YOUR NEXT VEHICLE · {prettyDateTime(next.startAt)}</small><strong>{vehicle.model}</strong><span>{vehicle.registration} · {vehicle.name}</span></div>
+        <div><small>Your next vehicle, {prettyDateTime(next.startAt)}</small><strong>{vehicle.model}</strong><span>{vehicle.registration} · {vehicle.name}</span></div>
         <span className="instructor-pretrip-status"><i />{vehicle.status === 'ACTIVE' ? 'Active' : 'In maintenance'}</span>
       </section>
 
@@ -86,7 +87,6 @@ export default function InstructorPreTripPage() {
 
       {finished ? <section className="instructor-pretrip-success" role="status">
         <span className="instructor-pretrip-success-icon"><CheckCircle2 size={26} /></span>
-        <p className="instructor-pretrip-eyebrow">CHECK COMPLETE</p>
         <h2>You&apos;re ready to drive</h2>
         <p>All six safety checks are done for {vehicle.registration}. This is a reminder for you only: it is not saved or sent to the office.</p>
         <button type="button" onClick={() => { setFinished(false); setChecked([]) }}>Run check again</button>
@@ -120,36 +120,32 @@ function BreakdownSheet({ vehicle, onClose }: { vehicle: FleetVehicle; onClose: 
     }),
   })
 
-  return <div className="instructor-sos-backdrop" onKeyDown={(event) => { if (event.key === 'Escape') onClose() }} onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
-    <section className="instructor-sos-sheet" role="dialog" aria-modal="true" aria-labelledby="instructor-sos-title">
-      <header className="instructor-sos-header">
-        <span className="instructor-sos-brand"><Siren size={19} />FIRSTGEAR ASSIST</span>
-        <button type="button" aria-label="Close Breakdown SOS" autoFocus onClick={onClose}><X size={19} /></button>
-      </header>
-      {report.isSuccess ? <div className="instructor-sos-status">
-        <span className="instructor-sos-wait-icon"><Clock3 size={25} /></span>
-        <p className="instructor-pretrip-eyebrow">SOS SENT</p>
-        <h1 id="instructor-sos-title">The office has been alerted</h1>
-        <p>Keep everyone in a safe place. If the office moves your lessons to another vehicle, your schedule shows it.</p>
-        <button type="button" className="instructor-sos-done" onClick={onClose}>Done</button>
-      </div> : <form className="instructor-sos-content" onSubmit={(event) => { event.preventDefault(); report.mutate() }}>
-        <span className="instructor-sos-alert-icon"><AlertTriangle size={25} /></span>
-        <p className="instructor-pretrip-eyebrow">BREAKDOWN SOS</p>
-        <h1 id="instructor-sos-title">Report a breakdown</h1>
-        <p className="instructor-sos-intro">Choose the issue and alert the office. If anyone is in immediate danger, call local emergency services first.</p>
-        <fieldset className="instructor-sos-reasons">
-          <legend>What happened?</legend>
-          {breakdownReasons.map((reason) => <label className={`instructor-sos-reason${reasonId === reason.id ? ' is-selected' : ''}`} key={reason.id}>
-            <input type="radio" name="breakdown-reason" value={reason.id} checked={reasonId === reason.id} onChange={() => setReasonId(reason.id)} />
-            <span><strong>{reason.label}</strong><small>{reason.detail}</small></span>
-            <i />
-          </label>)}
-        </fieldset>
-        <label className="instructor-note-field">Where are you?<input value={location} onChange={(event) => setLocation(event.target.value)} maxLength={500} placeholder="Road or landmark" /></label>
-        {report.error && <p role="alert">{report.error.message}</p>}
-        <button type="submit" className="instructor-sos-send" disabled={!reasonId || report.isPending}><Siren size={17} />Send Breakdown SOS</button>
-        <p className="instructor-sos-safety-note">Vehicle: {vehicle.model} · {vehicle.registration}</p>
-      </form>}
-    </section>
-  </div>
+  return <Modal className="instructor-sos-sheet" onClose={onClose} overlayClassName="instructor-sos-backdrop">
+    <header className="instructor-sos-header">
+      <span className="instructor-sos-brand"><Siren size={19} />Breakdown help</span>
+      <button type="button" aria-label="Close Breakdown SOS" autoFocus onClick={onClose}><X size={19} /></button>
+    </header>
+    {report.isSuccess ? <div className="instructor-sos-status">
+      <span className="instructor-sos-wait-icon"><Clock3 size={25} /></span>
+      <ModalTitle asChild><h1>The office has been alerted</h1></ModalTitle>
+      <p>Keep everyone in a safe place. If the office moves your lessons to another vehicle, your schedule shows it.</p>
+      <button type="button" className="instructor-sos-done" onClick={onClose}>Done</button>
+    </div> : <form className="instructor-sos-content" onSubmit={(event) => { event.preventDefault(); report.mutate() }}>
+      <span className="instructor-sos-alert-icon"><AlertTriangle size={25} /></span>
+      <ModalTitle asChild><h1>Report a breakdown</h1></ModalTitle>
+      <p className="instructor-sos-intro">Choose the issue and alert the office. If anyone is in immediate danger, call local emergency services first.</p>
+      <fieldset className="instructor-sos-reasons">
+        <legend>What happened?</legend>
+        {breakdownReasons.map((reason) => <label className={`instructor-sos-reason${reasonId === reason.id ? ' is-selected' : ''}`} key={reason.id}>
+          <input type="radio" name="breakdown-reason" value={reason.id} checked={reasonId === reason.id} onChange={() => setReasonId(reason.id)} />
+          <span><strong>{reason.label}</strong><small>{reason.detail}</small></span>
+          <i />
+        </label>)}
+      </fieldset>
+      <label className="instructor-note-field">Where are you?<input value={location} onChange={(event) => setLocation(event.target.value)} maxLength={500} placeholder="Road or landmark" /></label>
+      {report.error && <p role="alert">{report.error.message}</p>}
+      <button type="submit" className="instructor-sos-send" disabled={!reasonId || report.isPending}><Siren size={17} />Send Breakdown SOS</button>
+      <p className="instructor-sos-safety-note">Vehicle: {vehicle.model} · {vehicle.registration}</p>
+    </form>}
+  </Modal>
 }

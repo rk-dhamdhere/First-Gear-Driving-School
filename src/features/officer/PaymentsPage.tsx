@@ -17,6 +17,8 @@ import { PageHeader } from '@/components/shared/PageHeader'
 import { PageQueryState } from '@/components/shared/PageQueryState'
 import { prettyDate, schoolDate } from '@/lib/time'
 import type { Invoice, LearnerRecord, Payment, PaymentMethod } from '@/types/domain'
+import { SelectField } from '@/components/shared/SelectField'
+import { Modal, ModalTitle } from '@/components/shared/Modal'
 import '@/styles/officer-payments.css'
 import '@/styles/officer-screens.css'
 
@@ -160,7 +162,6 @@ export default function PaymentsPage() {
           <Can action="payment.record"><button type="button" className="payments-primary-button" disabled={!learners.length} onClick={openPaymentDialog}><Plus size={16} /> Record payment</button></Can>
         </>}
         description="Collections, balances, refunds, and invoices."
-        eyebrow="Officer workspace"
         title="Payments"
       />
 
@@ -208,14 +209,12 @@ export default function PaymentsPage() {
 
       {paymentOpen && (
         <Can action="payment.record">
-        <div className="payments-modal-backdrop payments-modal-backdrop--drawer" onMouseDown={(event) => { if (event.target === event.currentTarget) setPaymentOpen(false) }}>
-          <form className="payments-dialog payments-dialog--drawer" role="dialog" aria-modal="true" aria-labelledby="record-payment-title" onSubmit={(event) => { event.preventDefault(); if (selectedLearner) pay.mutate(selectedLearner) }}>
-            <DialogHeader eyebrow="New collection" title="Record payment" subtitle="Record a full, partial, or split-tender payment." onClose={() => setPaymentOpen(false)} />
+        <Modal asChild onClose={() => setPaymentOpen(false)} overlayClassName="payments-modal-backdrop payments-modal-backdrop--drawer">
+          <form className="payments-dialog payments-dialog--drawer" onSubmit={(event) => { event.preventDefault(); if (selectedLearner) pay.mutate(selectedLearner) }}>
+            <DialogHeader title="Record payment" subtitle="Record a full, partial, or split-tender payment." onClose={() => setPaymentOpen(false)} />
             {pay.error && <p className="payments-form-error" role="alert">{pay.error.message}</p>}
             <label className="payments-field">Learner
-              <select required value={selectedLearnerId} onChange={(event) => setSelectedLearnerId(event.target.value)}>
-                {learners.map((learner) => <option key={learner.id} value={learner.id}>{learner.name} · {learner.course?.name ?? 'Course'}</option>)}
-              </select>
+              <SelectField onValueChange={setSelectedLearnerId} options={learners.map((learner) => [learner.id, `${learner.name} · ${learner.course?.name ?? 'Course'}`] as const)} required value={selectedLearnerId} />
             </label>
             <div className="payments-balance-preview">
               <span>Current balance</span><strong>{currency.format(balanceOf(selectedLearner))}</strong>
@@ -226,9 +225,7 @@ export default function PaymentsPage() {
               {tenders.map((tender, index) => (
                 <div className="payments-tender-row" key={tender.id}>
                   <label className="payments-field">Mode
-                    <select value={tender.mode} onChange={(event) => setTenders((current) => current.map((item) => item.id === tender.id ? { ...item, mode: event.target.value as PaymentMethod } : item))}>
-                      <option value="CASH">Cash</option><option value="CARD">Card</option><option value="UPI">UPI</option>
-                    </select>
+                    <SelectField onValueChange={(mode) => setTenders((current) => current.map((item) => item.id === tender.id ? { ...item, mode } : item))} options={[['CASH', 'Cash'], ['CARD', 'Card'], ['UPI', 'UPI']]} value={tender.mode} />
                   </label>
                   <label className="payments-field">Amount
                     <input type="number" min="0.01" step="0.01" required value={tender.amount} placeholder="₹ amount" onChange={(event) => setTenders((current) => current.map((item) => item.id === tender.id ? { ...item, amount: event.target.value } : item))} />
@@ -243,15 +240,15 @@ export default function PaymentsPage() {
             {tenderTotal > balanceOf(selectedLearner) && <p className="payments-form-error" role="alert">Total exceeds the learner’s outstanding balance.</p>}
             <footer className="payments-dialog-actions"><button type="button" className="payments-secondary-button" onClick={() => setPaymentOpen(false)}>Cancel</button><button type="submit" className="payments-primary-button" disabled={!selectedLearner || pay.isPending || tenderTotal <= 0 || tenderTotal > balanceOf(selectedLearner)}><Check size={15} /> Save payment · {currency.format(tenderTotal)}</button></footer>
           </form>
-        </div>
+        </Modal>
         </Can>
       )}
 
       {refundEntry && (
         <Can action="payment.reverseViaAdjustment">
-        <div className="payments-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setRefundEntry(null) }}>
-          <form className="payments-dialog payments-dialog--compact" role="dialog" aria-modal="true" aria-labelledby="refund-title" onSubmit={(event) => { event.preventDefault(); refund.mutate(refundEntry) }}>
-            <DialogHeader eyebrow="Linked adjustment" title="Reverse via adjustment" subtitle={`New adjustment linked to ${refundEntry.reference}. Original payment remains unchanged in the ledger.`} onClose={() => setRefundEntry(null)} />
+        <Modal asChild onClose={() => setRefundEntry(null)} overlayClassName="payments-modal-backdrop">
+          <form className="payments-dialog payments-dialog--compact" onSubmit={(event) => { event.preventDefault(); refund.mutate(refundEntry) }}>
+            <DialogHeader title="Reverse via adjustment" subtitle={`New adjustment linked to ${refundEntry.reference}. Original payment remains unchanged in the ledger.`} onClose={() => setRefundEntry(null)} />
             <div className="payments-linked-source"><Undo2 size={16} /><div><strong>{refundEntry.learner.name}</strong><span>Original {currency.format(refundEntry.amount)} · {modeLabels[refundEntry.payment.method]}</span></div></div>
             <label className="payments-field">Refund amount
               <input type="number" min="0.01" max={refundRemaining} step="0.01" required value={refundAmount} onChange={(event) => setRefundAmount(event.target.value)} />
@@ -263,26 +260,22 @@ export default function PaymentsPage() {
             <p className="payments-refund-limit">Available to refund: {currency.format(refundRemaining)}</p>
             <footer className="payments-dialog-actions"><button type="button" className="payments-secondary-button" onClick={() => setRefundEntry(null)}>Cancel</button><button type="submit" className="payments-primary-button payments-refund-submit" disabled={refund.isPending || !Number(refundAmount) || Number(refundAmount) > refundRemaining || !refundReason.trim()}><Undo2 size={15} /> Create adjustment</button></footer>
           </form>
-        </div>
+        </Modal>
         </Can>
       )}
 
       {invoiceLearner && (
         <Can action="payment.invoice.gst.view">
-        <div className="payments-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setInvoiceLearner(null) }}>
-          <form className="payments-dialog payments-invoice-dialog" role="dialog" aria-modal="true" aria-labelledby="invoice-title" onSubmit={(event) => { event.preventDefault(); issue.mutate(invoiceLearner) }}>
-            <DialogHeader eyebrow="Tax invoice" title="GST invoice" subtitle="The server works out GST on the school fee and gives the invoice its number. The government licence fee is separate and not taxed." onClose={() => setInvoiceLearner(null)} />
+        <Modal asChild onClose={() => setInvoiceLearner(null)} overlayClassName="payments-modal-backdrop">
+          <form className="payments-dialog payments-invoice-dialog" onSubmit={(event) => { event.preventDefault(); issue.mutate(invoiceLearner) }}>
+            <DialogHeader title="GST invoice" subtitle="The server works out GST on the school fee and gives the invoice its number. The government licence fee is separate and not taxed." onClose={() => setInvoiceLearner(null)} />
             <div className="payments-invoice-layout">
               <fieldset className="payments-invoice-controls" disabled={Boolean(issue.data)}>
                 <label className="payments-field">Learner
-                  <select value={invoiceLearner.id} onChange={(event) => openInvoice(learners.find((item) => item.id === event.target.value))}>
-                    {learners.map((learner) => <option key={learner.id} value={learner.id}>{learner.name}</option>)}
-                  </select>
+                  <SelectField onValueChange={(id) => openInvoice(learners.find((item) => item.id === id))} options={learners.map((learner) => [learner.id, learner.name] as const)} value={invoiceLearner.id} />
                 </label>
                 <label className="payments-field">Invoice for
-                  <select value={invoiceKind} onChange={(event) => setInvoiceKind(event.target.value as Invoice['kind'])}>
-                    <option value="COURSE">Course, up to the agreed price</option><option value="EXTRA">Extra lessons</option>
-                  </select>
+                  <SelectField onValueChange={setInvoiceKind} options={[['COURSE', 'Course, up to the agreed price'], ['EXTRA', 'Extra lessons']]} value={invoiceKind} />
                 </label>
                 <label className="payments-field">School fee
                   <input type="number" min="0" step="0.01" value={schoolFee} onChange={(event) => setSchoolFee(event.target.value)} />
@@ -294,7 +287,7 @@ export default function PaymentsPage() {
               <article className="payments-invoice-preview" aria-label="Invoice">
                 <div className="payments-invoice-brand"><span>FG</span><div><strong>FirstGear Driving School</strong><small>Tax invoice</small></div></div>
                 <div className="payments-invoice-number"><span>Invoice</span><strong>{issue.data?.invoice_number ?? 'Not issued yet'}</strong></div>
-                <div className="payments-invoice-customer"><small>BILL TO</small><strong>{invoiceLearner.name}</strong><span>{invoiceLearner.course?.name}</span></div>
+                <div className="payments-invoice-customer"><small>Bill to</small><strong>{invoiceLearner.name}</strong><span>{invoiceLearner.course?.name}</span></div>
                 <div className="payments-invoice-lines">
                   <div className="payments-invoice-line payments-invoice-line--head"><span>Description</span><span>Amount</span></div>
                   <div className="payments-invoice-line"><span>School fee</span><strong>{currency.format(Number(issue.data?.school_fee_amount ?? schoolFee) || 0)}</strong></div>
@@ -309,7 +302,7 @@ export default function PaymentsPage() {
             {issue.data && <p className="payments-invoice-notice" role="status">Invoice {issue.data.invoice_number} issued. It now shows on the learner’s account.</p>}
             <footer className="payments-dialog-actions"><button type="button" className="payments-secondary-button" onClick={() => setInvoiceLearner(null)}>Close</button>{!issue.data && <button type="submit" className="payments-primary-button" disabled={issue.isPending || !(Number(schoolFee) + Number(licenceFee))}><ReceiptText size={15} /> Issue invoice</button>}</footer>
           </form>
-        </div>
+        </Modal>
         </Can>
       )}
     </main>
@@ -326,6 +319,6 @@ function ModeIcon({ mode }: { mode: PaymentMethod }) {
   return <WalletCards aria-hidden="true" size={14} />
 }
 
-function DialogHeader({ eyebrow, title, subtitle, onClose }: { eyebrow: string; title: string; subtitle: string; onClose: () => void }) {
-  return <header className="payments-dialog-header"><div><p className="payments-eyebrow">{eyebrow}</p><h2 id={title === 'Reverse via adjustment' ? 'refund-title' : title === 'GST invoice' ? 'invoice-title' : 'record-payment-title'}>{title}</h2><p>{subtitle}</p></div><button type="button" aria-label={`Close ${title}`} onClick={onClose}><X size={18} /></button></header>
+function DialogHeader({ title, subtitle, onClose }: { title: string; subtitle: string; onClose: () => void }) {
+  return <header className="payments-dialog-header"><div><ModalTitle>{title}</ModalTitle><p>{subtitle}</p></div><button type="button" aria-label={`Close ${title}`} onClick={onClose}><X size={18} /></button></header>
 }

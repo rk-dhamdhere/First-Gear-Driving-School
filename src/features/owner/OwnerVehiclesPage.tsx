@@ -6,6 +6,7 @@ import { prettyDate, prettyDateTime } from '@/lib/time'
 import { PageQueryState } from '@/components/shared/PageQueryState'
 import { EmptyState } from '@/components/shared/EmptyState'
 import type { Breakdown, FleetVehicle, VehicleHealth } from '@/types/domain'
+import { Modal, ModalTitle } from '@/components/shared/Modal'
 import '@/styles/owner-vehicles.css'
 import '@/styles/owner-workspace.css'
 
@@ -54,7 +55,7 @@ export default function OwnerVehiclesPage() {
   return (
     <main className="owner-vehicles-page">
       <header className="owner-vehicles-heading">
-        <div><p className="owner-vehicles-eyebrow">OWNER WORKSPACE / FLEET</p><h1>Vehicles</h1><p>Distance, running cost, breakdowns and health across the fleet.</p></div>
+        <div><h1>Vehicles</h1><p>Distance, running cost, breakdowns and health across the fleet.</p></div>
         <span className="owner-vehicles-data-note">{prettyDate(from)} – {prettyDate(to)}</span>
       </header>
 
@@ -95,37 +96,35 @@ function VehicleDetailDrawer({ record: { vehicle, health, runningCost, breakdown
   const costs = [{ name: 'Fuel', value: Number(health.fuel_cost) }, { name: 'Service', value: Number(health.maintenance_cost) }]
 
   return (
-    <div className="owner-vehicle-drawer-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
-      <aside className="owner-vehicle-drawer" role="dialog" aria-modal="true" aria-labelledby="owner-vehicle-drawer-title">
-        <header className="owner-vehicle-drawer-header">
-          <div><p className="owner-vehicles-eyebrow">VEHICLE DETAIL</p><h2 id="owner-vehicle-drawer-title">{vehicle.registration}</h2><p>{vehicle.model} · {vehicle.name}</p></div>
-          <button type="button" aria-label="Close vehicle details" onClick={onClose}><X size={18} /></button>
-        </header>
-        {breakdowns.length > 1 && <div className="owner-repeat-alert"><AlertTriangle size={15} /><span><strong>Repeat breakdowns</strong> · {breakdowns.length} recorded</span></div>}
-        {health.missing_inputs.length > 0 && <section className="owner-missing-data-warning" aria-label="Missing data warnings"><h3><AlertTriangle size={14} /> No score until this is recorded</h3><ul>{health.missing_inputs.map((item) => <li key={item}>{item.replaceAll('_', ' ')}</li>)}</ul></section>}
+    <Modal className="owner-vehicle-drawer" onClose={onClose} overlayClassName="owner-vehicle-drawer-backdrop">
+      <header className="owner-vehicle-drawer-header">
+        <div><ModalTitle>{vehicle.registration}</ModalTitle><p>{vehicle.model} · {vehicle.name}</p></div>
+        <button type="button" aria-label="Close vehicle details" onClick={onClose}><X size={18} /></button>
+      </header>
+      {breakdowns.length > 1 && <div className="owner-repeat-alert"><AlertTriangle size={15} /><span><strong>Repeat breakdowns</strong> · {breakdowns.length} recorded</span></div>}
+      {health.missing_inputs.length > 0 && <section className="owner-missing-data-warning" aria-label="Missing data warnings"><h3><AlertTriangle size={14} /> No score until this is recorded</h3><ul>{health.missing_inputs.map((item) => <li key={item}>{item.replaceAll('_', ' ')}</li>)}</ul></section>}
 
-        <section className="owner-vehicle-detail-stats">
-          <div><span>Running cost</span><strong>{currency.format(runningCost)}</strong></div>
-          <div><span>Distance</span><strong>{health.distance_km ? `${health.distance_km.toLocaleString('en-IN')} km` : 'N/A'}</strong></div>
-          <div><span>Cost / km</span><strong>{health.cost_per_km ? `₹${health.cost_per_km}` : 'N/A'}</strong></div>
-        </section>
+      <section className="owner-vehicle-detail-stats">
+        <div><span>Running cost</span><strong>{currency.format(runningCost)}</strong></div>
+        <div><span>Distance</span><strong>{health.distance_km ? `${health.distance_km.toLocaleString('en-IN')} km` : 'N/A'}</strong></div>
+        <div><span>Cost / km</span><strong>{health.cost_per_km ? `₹${health.cost_per_km}` : 'N/A'}</strong></div>
+      </section>
 
-        {runningCost > 0 && <section className="owner-vehicle-detail-section owner-cost-breakdown">
-          <header><div><h3>Cost breakdown</h3><p>From the fuel and service logs</p></div><span>{currency.format(runningCost)}</span></header>
-          <div className="owner-cost-legend">{costs.map((item) => <div key={item.name}><span>{item.name}</span><strong>{currency.format(item.value)}</strong></div>)}</div>
-        </section>}
+      {runningCost > 0 && <section className="owner-vehicle-detail-section owner-cost-breakdown">
+        <header><div><h3>Cost breakdown</h3><p>From the fuel and service logs</p></div><span>{currency.format(runningCost)}</span></header>
+        <div className="owner-cost-legend">{costs.map((item) => <div key={item.name}><span>{item.name}</span><strong>{currency.format(item.value)}</strong></div>)}</div>
+      </section>}
 
-        <section className="owner-vehicle-detail-section owner-breakdown-history">
-          <header><div><h3>Breakdown history</h3><p>Since {prettyDate(health.window_start)}</p></div><span className={breakdowns.length > 1 ? 'owner-history-count is-repeat' : 'owner-history-count'}>{breakdowns.length}</span></header>
-          {breakdowns.length ? <ol>{breakdowns.map((event) => <li key={event.id}><span className={`owner-history-dot owner-history-dot--${event.resolved_at ? 'resolved' : 'open'}`} /><div><strong>{event.description}</strong><p>{event.location && `${event.location} · `}{prettyDateTime(event.occurred_at)}</p><small>{event.resolved_at ? 'Repaired' : 'Still open'}</small></div></li>)}</ol>
-            : <div className="owner-history-empty"><Check size={15} />No breakdowns recorded for this vehicle.</div>}
-        </section>
+      <section className="owner-vehicle-detail-section owner-breakdown-history">
+        <header><div><h3>Breakdown history</h3><p>Since {prettyDate(health.window_start)}</p></div><span className={breakdowns.length > 1 ? 'owner-history-count is-repeat' : 'owner-history-count'}>{breakdowns.length}</span></header>
+        {breakdowns.length ? <ol>{breakdowns.map((event) => <li key={event.id}><span className={`owner-history-dot owner-history-dot--${event.resolved_at ? 'resolved' : 'open'}`} /><div><strong>{event.description}</strong><p>{event.location && `${event.location} · `}{prettyDateTime(event.occurred_at)}</p><small>{event.resolved_at ? 'Repaired' : 'Still open'}</small></div></li>)}</ol>
+          : <div className="owner-history-empty"><Check size={15} />No breakdowns recorded for this vehicle.</div>}
+      </section>
 
-        <section className="owner-vehicle-detail-section owner-score-inputs">
-          <header><div><h3>Health score</h3><p>Starts at 100. Points come off for the reasons below.</p></div><HealthBadge score={health.health_score} /></header>
-          {health.deductions.length ? <ul>{health.deductions.map((item) => <li key={item.reason}>{item.reason.replaceAll('_', ' ')}: −{item.points}</li>)}</ul> : <p>No deductions.</p>}
-        </section>
-      </aside>
-    </div>
+      <section className="owner-vehicle-detail-section owner-score-inputs">
+        <header><div><h3>Health score</h3><p>Starts at 100. Points come off for the reasons below.</p></div><HealthBadge score={health.health_score} /></header>
+        {health.deductions.length ? <ul>{health.deductions.map((item) => <li key={item.reason}>{item.reason.replaceAll('_', ' ')}: −{item.points}</li>)}</ul> : <p>No deductions.</p>}
+      </section>
+    </Modal>
   )
 }

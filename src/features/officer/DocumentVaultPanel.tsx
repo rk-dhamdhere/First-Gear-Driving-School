@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { api } from '@/lib/api'
 import { prettyDate } from '@/lib/time'
+import { Modal, ModalTitle } from '@/components/shared/Modal'
 import type { DocumentType, LearnerDocument } from '@/types/domain'
 
 const documentKinds: { type: DocumentType; kind: string; icon: typeof Eye; description: string }[] = [
@@ -76,16 +77,14 @@ export function DocumentVaultPanel({ learner }: { learner: { id: string; name: s
       </div>
 
       {rejecting && (
-        <div className="vault-modal-overlay vault-modal-overlay--nested" onMouseDown={(event) => { if (event.target === event.currentTarget) setRejecting(null) }}>
-          <section aria-labelledby="vault-reject-title" aria-modal="true" className="vault-reject-modal" role="dialog">
-            <header><span className="vault-reject-icon"><AlertCircle size={18} /></span><button aria-label="Close rejection dialog" className="learners-icon-button" onClick={() => setRejecting(null)} type="button"><X size={18} /></button></header>
-            <h2 id="vault-reject-title">Reject {rejecting.kind.toLowerCase()}?</h2>
-            <p>The document will be marked for re-verification. Write down what is wrong. The reason is kept in the audit trail.</p>
-            <label htmlFor="vault-reject-reason">Reason for rejection</label>
-            <textarea autoFocus id="vault-reject-reason" onChange={(event) => setRejectReason(event.target.value)} placeholder="e.g. The address is not readable" value={rejectReason} />
-            <div className="vault-reject-footer"><button className="learners-secondary-button" onClick={() => setRejecting(null)} type="button">Cancel</button><button className="learners-primary-button" disabled={rejectReason.trim().length < 3 || reject.isPending} onClick={() => reject.mutate(rejecting.id)} type="button">Reject document</button></div>
-          </section>
-        </div>
+        <Modal className="vault-reject-modal" onClose={() => setRejecting(null)} overlayClassName="vault-modal-overlay vault-modal-overlay--nested">
+          <header><span className="vault-reject-icon"><AlertCircle size={18} /></span><button aria-label="Close rejection dialog" className="learners-icon-button" onClick={() => setRejecting(null)} type="button"><X size={18} /></button></header>
+          <ModalTitle>Reject {rejecting.kind.toLowerCase()}?</ModalTitle>
+          <p>The document will be marked for re-verification. Write down what is wrong. The reason is kept in the audit trail.</p>
+          <label htmlFor="vault-reject-reason">Reason for rejection</label>
+          <textarea autoFocus id="vault-reject-reason" onChange={(event) => setRejectReason(event.target.value)} placeholder="e.g. The address is not readable" value={rejectReason} />
+          <div className="vault-reject-footer"><button className="learners-secondary-button" onClick={() => setRejecting(null)} type="button">Cancel</button><button className="learners-primary-button" disabled={rejectReason.trim().length < 3 || reject.isPending} onClick={() => reject.mutate(rejecting.id)} type="button">Reject document</button></div>
+        </Modal>
       )}
     </div>
   )

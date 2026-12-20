@@ -23,7 +23,6 @@ function ContactPage() {
   return (
     <div className="inner-page inner-contact-page">
       <header className="inner-page-header">
-        <p className="w1-eyebrow">Contact · Pune</p>
         <h1>{copy.title}</h1>
         <p>{copy.description}</p>
       </header>

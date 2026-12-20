@@ -8,10 +8,8 @@
 
 .learner-profile-switcher > span {
   color: #777a80;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .learner-profile-switcher select {
@@ -23,7 +21,7 @@
   font: inherit;
   font-size: 0.75rem;
   font-weight: 700;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .learner-consent-banner {
@@ -45,7 +43,7 @@
 
 .learner-consent-banner p {
   margin: 0.2rem 0 0;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   line-height: 1.5;
 }
 
@@ -58,9 +56,9 @@
   color: white;
   background: #315d43;
   font: inherit;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 750;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .learner-portal-page {
@@ -89,9 +87,8 @@
 .learner-portal-eyebrow {
   margin: 0 0 0.45rem;
   color: #548064;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   font-weight: 800;
-  letter-spacing: 0.12em;
 }
 
 .learner-portal-heading h1 {
@@ -144,9 +141,8 @@
 
 .learner-portal-profile-copy > span {
   color: #829087;
-  font-size: 0.55rem;
+  font-size: 0.75rem;
   font-weight: 800;
-  letter-spacing: 0.1em;
 }
 
 .learner-portal-profile-copy h2 {
@@ -160,7 +156,7 @@
 .learner-portal-profile-copy p {
   margin: 0;
   color: #7a877f;
-  font-size: 0.67rem;
+  font-size: 0.75rem;
 }
 
 .learner-portal-profile-status {
@@ -172,7 +168,7 @@
   border-radius: 999px;
   color: #39744c;
   background: #eff8f1;
-  font-size: 0.59rem;
+  font-size: 0.75rem;
   font-weight: 750;
 }
 
@@ -212,7 +208,7 @@
 .learner-portal-metrics small {
   overflow: hidden;
   color: #7a877f;
-  font-size: 0.58rem;
+  font-size: 0.75rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -247,7 +243,7 @@
   display: flex;
   align-items: center;
   gap: 0.45rem;
-  font-size: 0.73rem;
+  font-size: 0.75rem;
   font-weight: 750;
 }
 
@@ -280,7 +276,7 @@
 .learner-portal-lessons > header p {
   margin: 0.45rem 0 0;
   color: #7b8880;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
 }
 
 .learner-portal-lessons > header {
@@ -307,12 +303,12 @@
 }
 
 .learner-portal-lesson strong {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
 }
 
 .learner-portal-lesson span {
   color: #79867f;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
 }
 
 .learner-portal-empty {
@@ -320,7 +316,7 @@
   padding: 0.85rem 0 0.2rem;
   border-top: 1px solid #edf0ee;
   color: #79867f;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
 }
 
 .learner-portal-privacy {
@@ -341,14 +337,14 @@
 
 .learner-portal-privacy p {
   margin: 0;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   line-height: 1.5;
 }
 
 .learner-portal-parent-phone {
   margin: -0.4rem 0 0;
   color: #8a948e;
-  font-size: 0.58rem;
+  font-size: 0.75rem;
   text-align: center;
 }
 
@@ -377,9 +373,8 @@
 .learner-passport-card > header p {
   margin: 0 0 0.2rem;
   color: #568064;
-  font-size: 0.52rem;
+  font-size: 0.75rem;
   font-weight: 800;
-  letter-spacing: 0.1em;
 }
 
 .learner-passport-card h2 {
@@ -394,7 +389,7 @@
 .learner-passport-permission {
   margin: 0;
   color: #748178;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   line-height: 1.5;
 }
 
@@ -407,12 +402,12 @@
   padding: 0.55rem 0.65rem;
   color: #69766d;
   background: #f7f9f7;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
 }
 
 .learner-passport-status strong {
   color: #55655a;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
 }
 
 .learner-passport-status strong.is-active {
@@ -429,7 +424,7 @@
   align-items: flex-start;
   gap: 0.5rem;
   color: #526357;
-  font-size: 0.63rem;
+  font-size: 0.75rem;
   line-height: 1.45;
 }
 
@@ -447,7 +442,7 @@
   padding: 0.55rem;
   color: #44574a;
   background: #f4f7f4;
-  font-size: 0.57rem;
+  font-size: 0.75rem;
 }
 
 .learner-passport-actions {
@@ -464,9 +459,9 @@
   color: #fff;
   background: #4a8059;
   font: inherit;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   font-weight: 750;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .learner-passport-actions button.is-secondary {
@@ -490,7 +485,7 @@
 
   .learner-profile-switcher select {
     max-width: 8rem;
-    font-size: 0.66rem;
+    font-size: 0.75rem;
   }
 
   .learner-consent-banner {
@@ -552,7 +547,6 @@
   color: var(--w1-ink-2);
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.08em;
 }
 
 .learner-portal-heading h1 {

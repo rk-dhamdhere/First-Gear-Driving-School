@@ -49,14 +49,6 @@
   font-size: 13px;
 }
 
-.payments-eyebrow {
-  margin: 0;
-  color: #718078;
-  font-size: 10px;
-  font-weight: 750;
-  letter-spacing: 0.13em;
-}
-
 .payments-heading-actions {
   gap: 8px;
 }
@@ -72,9 +64,9 @@
   border: 1px solid transparent;
   border-radius: 7px;
   font-family: inherit;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 680;
-  cursor: pointer;
+  cursor: var(--cursor-link);
   white-space: nowrap;
 }
 
@@ -112,7 +104,7 @@
   border-radius: 8px;
   color: #286545;
   background: #f2faf4;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .payments-notice span {
@@ -128,7 +120,7 @@
   border-radius: 6px;
   color: #5c7e68;
   background: transparent;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .payments-summary {
@@ -175,7 +167,7 @@
 .payments-summary-card p {
   margin: 0 0 4px;
   color: #758179;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 620;
 }
 
@@ -191,7 +183,7 @@
   display: block;
   margin-top: 4px;
   color: #89958e;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .payments-table-panel {
@@ -222,7 +214,7 @@
 .payments-table-header p {
   margin: 4px 0 0;
   color: #849088;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .payments-search {
@@ -249,7 +241,7 @@
   color: #34473d;
   background: transparent;
   font-family: inherit;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .payments-search input::placeholder {
@@ -272,7 +264,7 @@
   border-bottom: 1px solid #e8edea;
   color: #78857d;
   background: #f8faf8;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
   text-align: left;
   white-space: nowrap;
@@ -282,7 +274,7 @@
   padding: 11px 12px;
   border-bottom: 1px solid #eff2f0;
   color: #536159;
-  font-size: 10px;
+  font-size: 12px;
   white-space: nowrap;
 }
 
@@ -293,7 +285,7 @@
 .payments-table td strong {
   display: block;
   color: #34463c;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 650;
 }
 
@@ -301,7 +293,7 @@
   display: block;
   margin-top: 3px;
   color: #859188;
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .payments-mode {
@@ -315,7 +307,7 @@
 
 .payments-reference {
   color: #537865 !important;
-  font-size: 9px !important;
+  font-size: 12px !important;
   font-variant-numeric: tabular-nums;
 }
 
@@ -325,7 +317,7 @@
   border-radius: 20px;
   color: #66736c;
   background: #edf0ee;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 700;
   text-transform: capitalize;
 }
@@ -362,9 +354,9 @@
   color: #a64b42;
   background: #fff8f6;
   font-family: inherit;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 650;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .payments-row-action:hover {
@@ -374,7 +366,7 @@
 .payments-linked-label,
 .payments-no-action {
   color: #94a098;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .payments-empty {
@@ -446,7 +438,7 @@
   max-width: 430px;
   margin: 0;
   color: #748179;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.45;
 }
 
@@ -460,7 +452,7 @@
   border-radius: 7px;
   color: #5e6d64;
   background: transparent;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .payments-dialog-header > button:hover {
@@ -474,12 +466,11 @@
   gap: 6px;
   margin-bottom: 13px;
   color: #3e5046;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 650;
 }
 
-.payments-field input,
-.payments-field select {
+.payments-field input {
   width: 100%;
   height: 39px;
   padding: 0 10px;
@@ -489,12 +480,11 @@
   color: #34473d;
   background: #fff;
   font-family: inherit;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 450;
 }
 
-.payments-field input:focus,
-.payments-field select:focus {
+.payments-field input:focus {
   border-color: #4a9671;
   box-shadow: 0 0 0 3px #25835e1c;
 }
@@ -502,7 +492,7 @@
 .payments-optional {
   margin-left: 4px;
   color: #89958e;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 450;
 }
 
@@ -520,7 +510,7 @@
 
 .payments-balance-preview span {
   flex: 1;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .payments-balance-preview strong {
@@ -531,14 +521,14 @@
 .payments-balance-preview small {
   width: 100%;
   color: #6f8377;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .payments-tenders-header {
   justify-content: space-between;
   margin: 0 0 8px;
   color: #46584d;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .payments-add-tender {
@@ -550,9 +540,9 @@
   color: #2d7651;
   background: transparent;
   font-family: inherit;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 650;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .payments-tender-list {
@@ -584,7 +574,7 @@
   border-radius: 5px;
   color: #a35b52;
   background: transparent;
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .payments-remove-tender:hover {
@@ -594,7 +584,7 @@
 .payments-form-error {
   margin: -3px 0 12px;
   color: #a3453b;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .payments-dialog-actions {
@@ -622,13 +612,13 @@
 
 .payments-linked-source strong {
   color: #405669;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .payments-linked-source span,
 .payments-refund-limit {
   color: #7e8d98;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .payments-refund-limit {
@@ -677,7 +667,7 @@
   border-radius: 8px;
   color: #fff;
   background: #177a58;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
 }
 
@@ -689,16 +679,15 @@
 
 .payments-invoice-brand strong {
   color: #27392e;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .payments-invoice-brand small,
 .payments-invoice-number span,
 .payments-invoice-customer small {
   color: #849088;
-  font-size: 7px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.1em;
 }
 
 .payments-invoice-number {
@@ -709,7 +698,7 @@
 
 .payments-invoice-number strong {
   color: #486454;
-  font-size: 9px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -719,12 +708,12 @@
 
 .payments-invoice-customer strong {
   color: #2f4036;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .payments-invoice-customer span {
   color: #78857d;
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .payments-invoice-lines {
@@ -738,26 +727,25 @@
   gap: 12px;
   border-bottom: 1px solid #edf0ee;
   color: #5c6a62;
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .payments-invoice-line strong {
   color: #36493e;
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .payments-invoice-line small {
   display: block;
   margin-top: 2px;
   color: #8d9991;
-  font-size: 7px;
+  font-size: 12px;
 }
 
 .payments-invoice-line--head {
   color: #859189;
-  font-size: 7px;
+  font-size: 12px;
   font-weight: 700;
-  text-transform: uppercase;
 }
 
 .payments-invoice-total {
@@ -765,7 +753,7 @@
   gap: 10px;
   margin-top: 12px;
   color: #43574b;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -777,14 +765,14 @@
 .payments-invoice-footnote {
   margin: 13px 0 0;
   color: #87938c;
-  font-size: 7px;
+  font-size: 12px;
   line-height: 1.45;
 }
 
 .payments-invoice-notice {
   margin: 12px 0 0;
   color: #2c704b;
-  font-size: 9px;
+  font-size: 12px;
   text-align: right;
 }
 
@@ -836,4 +824,14 @@
   .payments-dialog {
     padding: 18px;
   }
+}
+
+/* Long notes wrap, so the action stays on screen at 1280px. */
+.role-shell .payments-table {
+  min-width: 900px;
+}
+
+.role-shell .payments-table .payments-reference {
+  max-width: 160px;
+  white-space: normal;
 }

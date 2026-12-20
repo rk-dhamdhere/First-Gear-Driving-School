@@ -1,4 +1,3 @@
-import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Accordion } from '@/components/design-system/components'
 import { site } from '@/content/site'
@@ -10,7 +9,6 @@ function FAQPage() {
   return (
     <div className="inner-page inner-faq-page">
       <header className="inner-page-header">
-        <p className="w1-eyebrow">FAQ</p>
         <h1>{copy.title}</h1>
         <p>{copy.description}</p>
       </header>
@@ -32,7 +30,7 @@ function FAQPage() {
         ))}
       </div>
       <Link className="w1-button w1-button--primary" to="/contact">
-        Contact FirstGear <ArrowRight aria-hidden="true" />
+        Contact FirstGear
       </Link>
     </div>
   )

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 import { ConflictBanner } from '@/components/shared/ConflictBanner'
+import { SelectField } from '@/components/shared/SelectField'
 import { api } from '@/lib/api'
 import { ApiError, errorText } from '@/lib/http'
 import { prettyDateTime, prettyTime, schoolDate, schoolTime } from '@/lib/time'
@@ -53,16 +54,20 @@ export function BookLessonForm({ learner, seed = {}, onSimulator = false, onBook
       {error && <ConflictBanner description={errorText(error)} title={error instanceof ApiError && error.status === 409 ? 'This time cannot be booked' : 'Could not book'} />}
       <div className="learner-action-form-row">
         <label>Date<input min={schoolDate()} onChange={(event) => { setDate(event.target.value); setStart('') }} required type="date" value={date} /></label>
-        {!onSimulator && <label>Pick-up<select onChange={(event) => { setPickup(event.target.value as PickupMode); setStart('') }} value={pickup}><option value="SCHOOL">FirstGear school</option>{canPickUp && <option value="HOME">Home</option>}</select></label>}
+        {!onSimulator && <label>Pick-up<SelectField onValueChange={(value) => { setPickup(value); setStart('') }} options={[['SCHOOL', 'FirstGear school'], ...(canPickUp ? [['HOME', 'Home']] as const : [])]} value={pickup} /></label>}
       </div>
-      {!onSimulator && <label>Instructor<select onChange={(event) => { setInstructorId(event.target.value); setStart('') }} value={instructorId}>
-        <option value="">Any free instructor</option>
-        {instructors.data?.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-      </select></label>}
-      <label>Start time<select onChange={(event) => setStart(event.target.value)} required value={slot?.start_at ?? ''}>
-        <option value="">{slots.isFetching ? 'Checking free times…' : slots.data?.length ? 'Choose a free time' : 'No free times on this day'}</option>
-        {slots.data?.map((item) => <option key={item.start_at} value={item.start_at}>{[prettyTime(schoolTime(item.start_at)), ...(onSimulator ? [nameOf(simulators.data, item.simulator_id)] : [nameOf(instructors.data, item.instructor_id), nameOf(vehicles.data, item.vehicle_id)])].join(' · ')}</option>)}
-      </select></label>
+      {!onSimulator && <label>Instructor<SelectField
+        onValueChange={(value) => { setInstructorId(value); setStart('') }}
+        options={[['', 'Any free instructor'], ...(instructors.data ?? []).map((item) => [item.id, item.name] as const)]}
+        value={instructorId}
+      /></label>}
+      <label>Start time<SelectField
+        onValueChange={setStart}
+        options={(slots.data ?? []).map((item) => [item.start_at, [prettyTime(schoolTime(item.start_at)), ...(onSimulator ? [nameOf(simulators.data, item.simulator_id)] : [nameOf(instructors.data, item.instructor_id), nameOf(vehicles.data, item.vehicle_id)])].join(' · ')] as const)}
+        placeholder={slots.isFetching ? 'Checking free times…' : slots.data?.length ? 'Choose a free time' : 'No free times on this day'}
+        required
+        value={slot?.start_at ?? ''}
+      /></label>
       {onSimulator && !enrollmentId && <p role="alert">Simulator sessions need an active course.</p>}
       {enrollmentId && !onSimulator && <label className="learner-action-check"><input checked={extra} onChange={(event) => setExtra(event.target.checked)} type="checkbox" /> Extra lesson, charged on top of the course</label>}
       <div className="learner-action-dialog-footer">

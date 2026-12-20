@@ -19,7 +19,7 @@ function toCourse(copy: CourseCopy, item: Package) {
     priceAmount: item.price,
     price: rupees.format(item.price),
     durationLabel,
-    detail: `${durationLabel} · ${item.detail}`,
+    detail: `${durationLabel}: ${item.detail}`,
     lessonCount: item.lessonQuota,
     lessonDurationMinutes: item.durationMinutes,
     simulatorDetails,

@@ -9,6 +9,7 @@ import {
   Plus,
   Wrench,
 } from 'lucide-react'
+import { SelectField } from '@/components/shared/SelectField'
 import { api } from '@/lib/api'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { PageQueryState } from '@/components/shared/PageQueryState'
@@ -57,7 +58,7 @@ export default function FleetPage() {
   const reviewFines = fines.filter((fine) => !fine.instructor_id).length
   const openBreakdowns = data.breakdowns.filter((item) => !item.resolved_at)
   const nameOf = (vehicleId: string) => vehicleById.get(vehicleId)?.registration ?? 'Unknown vehicle'
-  const vehicleOptions = <><option value="">Select a vehicle</option>{vehicles.map((vehicle) => <option key={vehicle.id} value={vehicle.id}>{vehicle.registration} · {vehicle.model}</option>)}</>
+  const vehicleSelect = <SelectField name="vehicle" options={vehicles.map((vehicle) => [vehicle.id, `${vehicle.registration} · ${vehicle.model}`] as const)} placeholder="Select a vehicle" required />
 
   function submitForm(event: FormEvent<HTMLFormElement>, message: string, send: (form: FormData) => Promise<unknown>) {
     event.preventDefault()
@@ -88,7 +89,7 @@ export default function FleetPage() {
 
   return (
     <main className="officer-fleet-page">
-      <PageHeader description="Vehicles, compliance papers, service, fuel, and fines." eyebrow="Officer workspace" title="Fleet" />
+      <PageHeader description="Vehicles, compliance papers, service, fuel, and fines." title="Fleet" />
 
       {notice && <div className="fleet-notice" role="status"><Check size={16} /><span>{notice}</span><button aria-label="Dismiss update" type="button" onClick={() => setNotice('')}>×</button></div>}
 
@@ -133,7 +134,7 @@ export default function FleetPage() {
           </section>
           <form className="fleet-form-panel" onSubmit={recordService}>
             <h2><Wrench size={17} /> Add service record</h2>
-            <label className="fleet-field">Vehicle<select name="vehicle" required>{vehicleOptions}</select></label>
+            <label className="fleet-field">Vehicle{vehicleSelect}</label>
             <div className="fleet-form-grid"><label className="fleet-field">Service date<input defaultValue={today} max={today} name="date" required type="date" /></label><label className="fleet-field">Odometer (km)<input min="0" name="odometer" required type="number" /></label></div>
             <label className="fleet-field">Service / repair<input name="description" placeholder="e.g. Brake inspection, front pads checked" required /></label>
             <label className="fleet-field">Cost (₹)<input defaultValue="0" min="0" name="cost" required step="0.01" type="number" /></label>
@@ -153,7 +154,7 @@ export default function FleetPage() {
           </section>
           <form className="fleet-form-panel" onSubmit={recordFuel}>
             <h2><Fuel size={17} /> Add fuel entry</h2>
-            <label className="fleet-field">Vehicle<select name="vehicle" required>{vehicleOptions}</select></label>
+            <label className="fleet-field">Vehicle{vehicleSelect}</label>
             <div className="fleet-form-grid"><label className="fleet-field">Fuel date<input defaultValue={today} max={today} name="date" required type="date" /></label><label className="fleet-field">Time<input defaultValue={openedAt} name="time" required type="time" /></label></div>
             <label className="fleet-field">Odometer (km)<input min="0" name="odometer" required type="number" /></label>
             <div className="fleet-form-grid"><label className="fleet-field">Litres<input min="0.01" name="litres" placeholder="0.0" required step="0.01" type="number" /></label><label className="fleet-field">Total cost (₹)<input min="0.01" name="cost" placeholder="0" required step="0.01" type="number" /></label></div>
@@ -180,7 +181,7 @@ export default function FleetPage() {
           </section>
           <form className="fleet-form-panel fleet-fine-form" onSubmit={recordFine}>
             <h2><ClipboardList size={17} /> Add fine</h2>
-            <label className="fleet-field">Vehicle<select name="vehicle" required>{vehicleOptions}</select></label>
+            <label className="fleet-field">Vehicle{vehicleSelect}</label>
             <label className="fleet-field">Challan number<input name="challan" required /></label>
             <div className="fleet-form-grid"><label className="fleet-field">Fine date<input defaultValue={today} max={today} name="date" required type="date" /></label><label className="fleet-field">Time<input defaultValue="09:00" name="time" required type="time" /></label></div>
             <label className="fleet-field">Reason<input name="description" placeholder="e.g. Parking notice" required /></label>

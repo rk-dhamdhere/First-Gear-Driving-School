@@ -24,6 +24,7 @@ import { addDays, mondayOf, prettyDate, prettyTime, schoolDate, schoolTime, toIn
 import { useLearnerPortalStore } from '@/stores/learnerPortalStore'
 import { useRoleStore } from '@/stores/roleStore'
 import type { Instructor, Lesson, PickupMode, Slot } from '@/types/domain'
+import { Modal, ModalTitle } from '@/components/shared/Modal'
 import '@/styles/learner-book.css'
 
 const trialMinutes = 30
@@ -219,7 +220,6 @@ export default function LearnerBookPage() {
     <main className="learner-book-page">
       <header className="learner-book-heading">
         <div>
-          <p>LESSON SCHEDULING</p>
           <h1>Book a lesson</h1>
           <span>Choose an open time that works for you.</span>
         </div>
@@ -233,7 +233,7 @@ export default function LearnerBookPage() {
 
       <section className="learner-book-course" aria-label="Course and vehicle">
         <span><CarFront size={17} /></span>
-        <div><small>BOOKING FOR</small><strong>{dataQuery.data.courseName ?? 'Trial lesson'}</strong></div>
+        <div><small>Booking for</small><strong>{dataQuery.data.courseName ?? 'Trial lesson'}</strong></div>
         <b>{learner.vehicle === 'SCOOTER' ? 'Scooter' : 'Car'} · {duration} min</b>
       </section>
 
@@ -374,47 +374,43 @@ export default function LearnerBookPage() {
       </section>
 
       {selectedSlot && (
-        <div className="learner-book-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedSlot(null) }}>
-          <section aria-label="Confirm lesson" aria-modal="true" className="learner-book-sheet" role="dialog">
-            <header><div><p>CONFIRM YOUR LESSON</p><h2>{prettyDate(selectedSlot.start_at, longDate)}</h2></div><button aria-label="Close confirmation" onClick={() => setSelectedSlot(null)} type="button"><X size={18} /></button></header>
-            <div className="learner-book-summary">
-              <div><Clock3 size={17} /><span><small>TIME &amp; DURATION</small><strong>{prettyTime(schoolTime(selectedSlot.start_at))} · {duration} minutes</strong></span></div>
-              <div><UserRound size={17} /><span><small>INSTRUCTOR</small><strong>{instructorName(selectedSlot.instructor_id)}</strong></span></div>
-              <div><CarFront size={17} /><span><small>VEHICLE</small><strong>{vehicles.find((item) => item.id === selectedSlot.vehicle_id)?.model ?? 'School vehicle'}</strong></span></div>
-              <div><MapPin size={17} /><span><small>PICK-UP</small><strong>{pickup === 'HOME' ? `Home · ${learner.area}` : 'FirstGear school'}</strong></span></div>
-            </div>
-            <p className="learner-book-quota-note"><Check size={16} /> No quota is used now. One lesson counts after it is completed.</p>
-            <button className="learner-book-confirm" disabled={busy} onClick={() => run(() => book.mutate(selectedSlot))} type="button">Confirm booking</button>
-          </section>
-        </div>
+        <Modal aria-label="Confirm lesson" className="learner-book-sheet" onClose={() => setSelectedSlot(null)} overlayClassName="learner-book-overlay">
+          <header><div><ModalTitle>{prettyDate(selectedSlot.start_at, longDate)}</ModalTitle></div><button aria-label="Close confirmation" onClick={() => setSelectedSlot(null)} type="button"><X size={18} /></button></header>
+          <div className="learner-book-summary">
+            <div><Clock3 size={17} /><span><small>Time and duration</small><strong>{prettyTime(schoolTime(selectedSlot.start_at))} · {duration} minutes</strong></span></div>
+            <div><UserRound size={17} /><span><small>Instructor</small><strong>{instructorName(selectedSlot.instructor_id)}</strong></span></div>
+            <div><CarFront size={17} /><span><small>Vehicle</small><strong>{vehicles.find((item) => item.id === selectedSlot.vehicle_id)?.model ?? 'School vehicle'}</strong></span></div>
+            <div><MapPin size={17} /><span><small>Pick-up</small><strong>{pickup === 'HOME' ? `Home · ${learner.area}` : 'FirstGear school'}</strong></span></div>
+          </div>
+          <p className="learner-book-quota-note"><Check size={16} /> No quota is used now. One lesson counts after it is completed.</p>
+          <button className="learner-book-confirm" disabled={busy} onClick={() => run(() => book.mutate(selectedSlot))} type="button">Confirm booking</button>
+        </Modal>
       )}
 
       {manageTarget && (
-        <div className="learner-book-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setManageTarget(null) }}>
-          <section aria-label="Reschedule or cancel lesson" aria-modal="true" className="learner-book-sheet" role="dialog">
-            <header><div><p>MANAGE LESSON</p><h2>{prettyDate(manageTarget.date, longDate)} · {prettyTime(manageTarget.startTime)}</h2></div><button aria-label="Close lesson management" onClick={() => setManageTarget(null)} type="button"><X size={18} /></button></header>
-            {failure && <p className="learner-book-empty" role="alert">{errorText(failure)}</p>}
-            <div className={`learner-book-cutoff${cancelPreview.data?.quota_deduction ? ' is-warning' : ''}`}>
-              <AlertTriangle size={17} />
-              <p>{cancelPreview.data?.message ?? cancelPreview.error?.message ?? 'Checking the cancellation rules…'}</p>
-            </div>
-            <div className="learner-book-reschedule">
-              <label>Move to another day <input min={today} onChange={(event) => { setRescheduleDate(event.target.value); setRescheduleStart('') }} type="date" value={rescheduleDate} /></label>
-              <label htmlFor="learner-reschedule-slot">New start time</label>
-              <select id="learner-reschedule-slot" onChange={(event) => setRescheduleStart(event.target.value)} value={rescheduleStart}>
-                <option value="">{rescheduleQuery.isFetching ? 'Checking open times…' : rescheduleQuery.data?.length ? 'Choose a time' : 'No open times on this day'}</option>
-                {rescheduleQuery.data?.map((slot) => <option key={slot.start_at} value={slot.start_at}>{prettyTime(schoolTime(slot.start_at))} · {instructorName(slot.instructor_id)}</option>)}
-              </select>
-              <button className="learner-book-confirm" disabled={busy || !rescheduleSlot} onClick={() => { if (rescheduleSlot) run(() => reschedule.mutate({ lesson: manageTarget, slot: rescheduleSlot })) }} type="button"><ArrowLeftRight size={16} /> Confirm reschedule</button>
-            </div>
-            <label className="learner-book-cancel-reason">
-              Cancellation reason
-              <textarea onChange={(event) => setCancelReason(event.target.value)} placeholder="Tell us why you need to cancel" value={cancelReason} />
-            </label>
-            <button className="learner-book-cancel" disabled={busy || !cancelReason.trim()} onClick={() => run(() => cancel.mutate(manageTarget))} type="button">Cancel lesson{cancelPreview.data?.quota_deduction ? ' · 1 lesson quota' : ''}</button>
-            <p className="learner-book-manage-footnote">Your cancellation is recorded with its time, reason, and quota impact.</p>
-          </section>
-        </div>
+        <Modal aria-label="Reschedule or cancel lesson" className="learner-book-sheet" onClose={() => setManageTarget(null)} overlayClassName="learner-book-overlay">
+          <header><div><ModalTitle>{prettyDate(manageTarget.date, longDate)} · {prettyTime(manageTarget.startTime)}</ModalTitle></div><button aria-label="Close lesson management" onClick={() => setManageTarget(null)} type="button"><X size={18} /></button></header>
+          {failure && <p className="learner-book-empty" role="alert">{errorText(failure)}</p>}
+          <div className={`learner-book-cutoff${cancelPreview.data?.quota_deduction ? ' is-warning' : ''}`}>
+            <AlertTriangle size={17} />
+            <p>{cancelPreview.data?.message ?? cancelPreview.error?.message ?? 'Checking the cancellation rules…'}</p>
+          </div>
+          <div className="learner-book-reschedule">
+            <label>Move to another day <input min={today} onChange={(event) => { setRescheduleDate(event.target.value); setRescheduleStart('') }} type="date" value={rescheduleDate} /></label>
+            <label htmlFor="learner-reschedule-slot">New start time</label>
+            <select id="learner-reschedule-slot" onChange={(event) => setRescheduleStart(event.target.value)} value={rescheduleStart}>
+              <option value="">{rescheduleQuery.isFetching ? 'Checking open times…' : rescheduleQuery.data?.length ? 'Choose a time' : 'No open times on this day'}</option>
+              {rescheduleQuery.data?.map((slot) => <option key={slot.start_at} value={slot.start_at}>{prettyTime(schoolTime(slot.start_at))} · {instructorName(slot.instructor_id)}</option>)}
+            </select>
+            <button className="learner-book-confirm" disabled={busy || !rescheduleSlot} onClick={() => { if (rescheduleSlot) run(() => reschedule.mutate({ lesson: manageTarget, slot: rescheduleSlot })) }} type="button"><ArrowLeftRight size={16} /> Confirm reschedule</button>
+          </div>
+          <label className="learner-book-cancel-reason">
+            Cancellation reason
+            <textarea onChange={(event) => setCancelReason(event.target.value)} placeholder="Tell us why you need to cancel" value={cancelReason} />
+          </label>
+          <button className="learner-book-cancel" disabled={busy || !cancelReason.trim()} onClick={() => run(() => cancel.mutate(manageTarget))} type="button">Cancel lesson{cancelPreview.data?.quota_deduction ? ' · 1 lesson quota' : ''}</button>
+          <p className="learner-book-manage-footnote">Your cancellation is recorded with its time, reason, and quota impact.</p>
+        </Modal>
       )}
     </main>
   )

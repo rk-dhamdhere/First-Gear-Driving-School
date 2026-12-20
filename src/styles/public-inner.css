@@ -27,10 +27,6 @@
   line-height: 1.5;
 }
 
-.inner-page-header .w1-eyebrow {
-  margin-bottom: var(--w1-space-4);
-}
-
 .inner-back-link {
   display: inline-flex;
   align-items: center;
@@ -95,6 +91,7 @@
 
 .inner-course-table {
   min-width: 760px;
+  table-layout: fixed;
 }
 
 .inner-course-table thead th,
@@ -170,6 +167,10 @@
 
 .inner-course-table thead th:nth-child(4) {
   text-align: right;
+}
+
+.inner-not-found .w1-button {
+  margin-top: var(--w1-space-24);
 }
 
 .inner-course-empty {
@@ -286,6 +287,7 @@
 }
 
 .inner-fact-list {
+  list-style: disc;
   display: grid;
   gap: var(--w1-space-12);
   margin: 0;
@@ -467,12 +469,6 @@
   line-height: 1.55;
 }
 
-.inner-page-note {
-  margin: var(--w1-space-24) 0 0;
-  color: var(--w1-ink-2);
-  font-size: var(--w1-font-size-13);
-}
-
 .inner-contact-layout {
   display: grid;
   grid-template-columns: minmax(220px, 0.7fr) minmax(0, 1.3fr);
@@ -566,9 +562,9 @@
   outline-offset: 2px;
 }
 
-.inner-form-field input:invalid:not(:placeholder-shown),
-.inner-form-field select:invalid,
-.inner-form-field textarea:invalid:not(:placeholder-shown) {
+.inner-form-field input:user-invalid,
+.inner-form-field select:user-invalid,
+.inner-form-field textarea:user-invalid {
   border-color: var(--w1-danger);
 }
 
@@ -608,7 +604,7 @@
   color: var(--w1-ink);
   font-size: var(--w1-font-size-16);
   font-weight: var(--w1-font-weight-bold);
-  cursor: pointer;
+  cursor: var(--cursor-link);
 }
 
 .inner-faq-accordion-list .fg-accordion p {
