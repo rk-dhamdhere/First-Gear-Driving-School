@@ -75,9 +75,8 @@ Live map positions are simulated. Start them with
   import `cn` from `@/lib/utils`.
 - Use `Modal` for pop-ups and `SelectField` for staff dropdowns (both in
   `src/components/shared`). Learner and public pages keep the phone's own dropdown.
-- The cursors are `--cursor-arrow`, `--cursor-link`, `--cursor-grab` and `--cursor-grabbing` in
-  `src/index.css`. Use these, not the browser's own. `src/lib/clickWaves.ts` draws the waves on
-  a click.
+- The site cursor is `--cursor-arrow` and `--cursor-link` in `src/index.css`. Use these, not the
+  browser's own. `src/lib/clickWaves.ts` draws the waves on a click.
 
 ## Calendar
 
