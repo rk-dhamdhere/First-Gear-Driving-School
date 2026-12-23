@@ -88,9 +88,21 @@ def test_code_is_filled_in_only_when_n8n_claims_it(
 
     claimed = outbox.claim(db, event.id)
 
-    assert (claimed.destination, claimed.template) == (phone, "login_code")
-    assert claimed.params == {"code": code}
-    assert verify(api, phone, claimed.params["code"]).status_code == 200
+    assert (claimed.channel, claimed.destination) == ("TELEGRAM", phone)
+    assert (claimed.template, claimed.params) == ("login_code", {"code": code})
+    assert verify(api, phone, code).status_code == 200
+
+
+def test_login_code_is_also_emailed(api: TestClient, db: Session) -> None:
+    user = add_user(db, UserRole.OFFICER)
+
+    code = ask_code(api, db, user.phone)
+
+    assert len(otp_events(db, user.phone)) == 1
+    (event,) = otp_events(db, user.email)
+    claimed = outbox.claim(db, event.id)
+    assert claimed.channel == "EMAIL"
+    assert claimed.body.startswith(f"{code} is your FirstGear login code.")
 
 
 def test_a_used_or_expired_code_is_not_sent(api: TestClient, db: Session) -> None:

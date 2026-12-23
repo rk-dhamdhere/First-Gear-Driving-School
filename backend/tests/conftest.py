@@ -87,15 +87,22 @@ def api(database: None) -> Iterator[TestClient]:
 
 
 def add_user(db: Session, role: UserRole) -> User:
-    user = User(full_name=f"Test {role}", phone=new_phone(), role=role)
+    phone = new_phone()
+    user = User(
+        full_name=f"Test {role}", phone=phone, email=f"{phone}@example.com", role=role
+    )
     db.add(user)
     db.commit()
     return user
 
 
 def add_learner(db: Session, user: User | None = None) -> Learner:
+    phone = new_phone()
     learner = Learner(
-        full_name="Asha", phone=new_phone(), user_id=user.id if user else None
+        full_name="Asha",
+        phone=phone,
+        email=f"{phone}@example.com",
+        user_id=user.id if user else None,
     )
     db.add(learner)
     db.commit()

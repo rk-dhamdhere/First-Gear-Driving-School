@@ -592,6 +592,31 @@
   font-weight: 650;
 }
 
+.learner-email-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.65rem;
+  margin-top: 0.9rem;
+}
+
+.learner-email-form label {
+  display: grid;
+  flex: 1;
+  gap: 0.25rem;
+  color: #878a91;
+  font-size: 0.75rem;
+}
+
+.learner-email-form input {
+  min-height: 2.4rem;
+  min-width: 0;
+  border: 1px solid #d9dbdf;
+  border-radius: 0.6rem;
+  padding: 0 0.7rem;
+  color: #303238;
+  font-size: 0.85rem;
+}
+
 .learner-next-step {
   display: flex;
   align-items: flex-start;

@@ -9,11 +9,11 @@
       "typeVersion": 1,
       "position": [
         -40,
-        -300
+        -340
       ],
       "parameters": {
-        "content": "## Sends every FirstGear message\nFastAPI decides what to send. **Claim message** hands each message out once, so a repeated webhook sends nothing.\n\nBefore use: pick the credentials, and replace YOUR_PHONE_NUMBER_ID in **Send on WhatsApp**.",
-        "height": 220,
+        "content": "## Sends every FirstGear message\nLogin codes go on Telegram and by email. Everything else goes by email.\n\nFastAPI decides what to send. **Claim message** hands each message out once, so a repeated webhook sends nothing.\n\nBefore use: pick the credentials, and replace YOUR_SENDER_EMAIL in **Send email**.",
+        "height": 260,
         "width": 420
       }
     },
@@ -134,22 +134,75 @@
       }
     },
     {
-      "id": "send-on-whatsapp",
-      "name": "Send on WhatsApp",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "id": "is-email",
+      "name": "Is email",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
       "position": [
         720,
         240
       ],
       "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "email",
+              "leftValue": "={{ $json.channel }}",
+              "rightValue": "EMAIL",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "send-email",
+      "name": "Send email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        960,
+        140
+      ],
+      "parameters": {
+        "fromEmail": "YOUR_SENDER_EMAIL",
+        "toEmail": "={{ $json.destination }}",
+        "subject": "={{ $json.template === 'login_code' ? 'Your FirstGear login code' : 'Message from FirstGear Driving School' }}",
+        "emailFormat": "text",
+        "text": "={{ $json.body }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "send-on-telegram",
+      "name": "Send on Telegram",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        340
+      ],
+      "parameters": {
         "method": "POST",
-        "url": "https://graph.facebook.com/v24.0/YOUR_PHONE_NUMBER_ID/messages",
-        "authentication": "predefinedCredentialType",
-        "nodeCredentialType": "whatsAppApi",
+        "url": "https://gatewayapi.telegram.org/sendVerificationMessage",
+        "authentication": "genericCredentialType",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ messaging_product: 'whatsapp', to: $json.destination, type: 'template', template: { name: $json.template, language: { code: 'en' }, components: $json.template === 'login_code' ? [{ type: 'body', parameters: [{ type: 'text', text: $json.params.code }] }, { type: 'button', sub_type: 'url', index: '0', parameters: [{ type: 'text', text: $json.params.code }] }] : [{ type: 'body', parameters: Object.entries($json.params).map(([name, text]) => ({ type: 'text', parameter_name: name, text })) }] } }) }}",
+        "jsonBody": "={{ JSON.stringify({ phone_number: $json.destination, code: $json.params.code, ttl: 300 }) }}",
         "options": {
           "timeout": 30000,
           "response": {
@@ -158,7 +211,8 @@
               "neverError": true
             }
           }
-        }
+        },
+        "genericAuthType": "httpBearerAuth"
       },
       "onError": "continueErrorOutput"
     },
@@ -168,7 +222,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        960,
+        1200,
         140
       ],
       "parameters": {
@@ -181,19 +235,19 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify($json.statusCode >= 200 && $json.statusCode < 300 ? { outcome: 'SENT' } : { outcome: 'FAILED', error: ('WhatsApp ' + $json.statusCode + ': ' + JSON.stringify($json.body)).slice(0, 2000) }) }}"
+        "jsonBody": "={{ JSON.stringify($json.messageId || $json.body?.ok === true ? { outcome: 'SENT' } : { outcome: 'FAILED', error: ('Telegram ' + $json.statusCode + ': ' + JSON.stringify($json.body)).slice(0, 2000) }) }}"
       },
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 5000
     },
     {
-      "id": "report-unknown",
-      "name": "Report unknown",
+      "id": "report-error",
+      "name": "Report error",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        960,
+        1200,
         340
       ],
       "parameters": {
@@ -206,7 +260,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ outcome: 'UNKNOWN', error: String($json.error?.message ?? $json.error ?? 'No answer from WhatsApp').slice(0, 2000) }) }}"
+        "jsonBody": "={{ JSON.stringify({ outcome: /ECONNREFUSED|ENOTFOUND|EAI_AGAIN|refused the connection|connection cannot be established|DNS server returned an error|Invalid login/.test(String($json.error?.message ?? $json.error)) ? 'FAILED' : 'UNKNOWN', error: String($json.error?.message ?? $json.error ?? 'No answer from the provider').slice(0, 2000) }) }}"
       },
       "retryOnFail": true,
       "maxTries": 3,
@@ -251,7 +305,7 @@
       "main": [
         [
           {
-            "node": "Send on WhatsApp",
+            "node": "Is email",
             "type": "main",
             "index": 0
           }
@@ -259,7 +313,25 @@
         []
       ]
     },
-    "Send on WhatsApp": {
+    "Is email": {
+      "main": [
+        [
+          {
+            "node": "Send email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send on Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send email": {
       "main": [
         [
           {
@@ -270,7 +342,25 @@
         ],
         [
           {
-            "node": "Report unknown",
+            "node": "Report error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send on Telegram": {
+      "main": [
+        [
+          {
+            "node": "Report result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report error",
             "type": "main",
             "index": 0
           }

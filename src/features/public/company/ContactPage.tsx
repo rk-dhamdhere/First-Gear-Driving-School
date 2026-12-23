@@ -10,6 +10,7 @@ function ContactPage() {
     mutationFn: (form: FormData) => api.sendEnquiry({
       full_name: String(form.get('name')),
       phone: `+91${String(form.get('phone'))}`,
+      email: String(form.get('email')).trim() || null,
       vehicle_pref: form.get('vehicle') as VehicleType,
     }),
   })
@@ -47,6 +48,10 @@ function ContactPage() {
           <label className="inner-form-field">
             <span>{copy.phone}</span>
             <input autoComplete="tel-national" inputMode="numeric" name="phone" pattern="[0-9]{10}" required title={site.enrol.invalidPhone} type="tel" />
+          </label>
+          <label className="inner-form-field">
+            <span>{copy.email}</span>
+            <input autoComplete="email" maxLength={320} name="email" type="email" />
           </label>
           <label className="inner-form-field">
             <span>{copy.vehicle}</span>

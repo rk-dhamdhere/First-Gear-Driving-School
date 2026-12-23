@@ -139,7 +139,7 @@ function LoginPage() {
           {step === 'phone' ? (
             <>
               <h2 id="login-title">Log in</h2>
-              <p className="login-form-intro">Enter the mobile number registered with FirstGear and we&apos;ll send a one-time code.</p>
+              <p className="login-form-intro">Enter the mobile number registered with FirstGear and we&apos;ll send a one-time code on Telegram and by email.</p>
               <form className="login-form" onSubmit={sendOtp}>
                 <label className="login-label" htmlFor="login-phone">Mobile number</label>
                 <div className="login-phone-input">
@@ -177,7 +177,7 @@ function LoginPage() {
               </button>
               <h2 id="login-title">Enter your code</h2>
               <p className="login-form-intro">
-                If <strong>+91 {phone}</strong> is registered, a 6-digit code is on its way. It works for 5 minutes.
+                If <strong>+91 {phone}</strong> is registered, a 6-digit code is on its way on Telegram and to your email. It works for 5 minutes.
               </p>
               <form className="login-form" onSubmit={verifyOtp}>
                 <div aria-label="6-digit OTP" className="login-otp-boxes" onPaste={pasteOtp} role="group">

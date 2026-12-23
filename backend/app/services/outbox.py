@@ -1,6 +1,7 @@
 """Outbox contract between FastAPI and n8n.
 
-1. notify() writes a message and its event in the caller's transaction.
+1. notify() writes each message and its event in the caller's transaction. Telegram and email
+   are separate events, so one can fail or be retried without repeating the other.
 2. dispatch_due() posts {event_id, event_type, idempotency_key} to the n8n webhook.
 3. n8n calls claim(). Only the first call gets the message, so replays send nothing.
 4. n8n sends the message and calls report().
@@ -15,7 +16,7 @@ from typing import Any
 from uuid import UUID
 
 import httpx
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -53,6 +54,8 @@ MESSAGE_EVENT = "notification.requested"
 MAX_ATTEMPTS = 5
 # Times the timeout, this stays under the 2-minute timeout of the n8n node that calls it.
 BATCH_SIZE = 20
+# In 24 hours, for a person who also gets their codes by email.
+TELEGRAM_CODES_PER_PERSON = 3
 WEBHOOK_TIMEOUT_SECONDS = 5
 # How long n8n has to report back after it claims an event.
 CLAIM_LEASE = timedelta(minutes=10)
@@ -71,15 +74,71 @@ def notify(
     key: str,
     **refs: UUID | str,
 ) -> Notification | None:
-    """Queue one WhatsApp message.
+    """Queue an email if the recipient has an address. A login code also goes on Telegram,
+    up to the daily caps.
 
-    Returns None if this key was queued before or the recipient switched it off.
+    Returns the first message queued, or None if there is no address, this key was queued
+    before or the recipient switched it off.
     """
     if preference := OPTIONAL.get(template):
         user_id = recipient.id if isinstance(recipient, User) else recipient.user_id
         chosen = db.get(NotificationPreference, user_id) if user_id else None
         if chosen and not getattr(chosen, preference):
             return None
+    telegram = email = None
+    if template == "login_code" and _telegram_allowed(db, recipient):
+        telegram = _queue(
+            db,
+            recipient,
+            NotificationChannel.TELEGRAM,
+            recipient.phone,
+            template,
+            params,
+            key,
+            refs,
+        )
+    if recipient.email:
+        email = _queue(
+            db,
+            recipient,
+            NotificationChannel.EMAIL,
+            recipient.email,
+            template,
+            params,
+            f"{key}:email",
+            refs,
+        )
+    return telegram or email
+
+
+def _telegram_allowed(db: Session, recipient: Learner | User) -> bool:
+    """Codes cost money, so someone asking for them again and again must not run up a bill."""
+    # shortcut: simultaneous requests can pass the cap by a few, lock here if that ever matters
+    total, own = db.execute(
+        select(
+            func.count(),
+            func.count().filter(Notification.destination == recipient.phone),
+        ).where(
+            Notification.channel == NotificationChannel.TELEGRAM,
+            Notification.created_at > func.now() - timedelta(days=1),
+        )
+    ).one()
+    if total >= settings.telegram_codes_per_day:
+        logger.warning("Daily Telegram cap reached: login codes go by email only.")
+        return False
+    return own < TELEGRAM_CODES_PER_PERSON or recipient.email is None
+
+
+def _queue(
+    db: Session,
+    recipient: Learner | User,
+    channel: NotificationChannel,
+    destination: str,
+    template: str,
+    params: dict[str, str],
+    key: str,
+    refs: dict[str, UUID | str],
+) -> Notification | None:
     event_id = db.scalar(
         insert(OutboxEvent)
         .values(
@@ -101,8 +160,8 @@ def notify(
         user_id=recipient.id if isinstance(recipient, User) else None,
         learner_id=recipient.id if isinstance(recipient, Learner) else None,
         outbox_event_id=event_id,
-        channel=NotificationChannel.WHATSAPP,
-        destination=recipient.phone,
+        channel=channel,
+        destination=destination,
         body=MESSAGES[template].format(**params),
         idempotency_key=key,
     )
@@ -243,21 +302,29 @@ def claim(db: Session, event_id: UUID, now: datetime | None = None) -> ClaimResp
     event = _locked_event(db, event_id)
     if event.status != OutboxStatus.PENDING or event.claimed_at is not None:
         return ClaimResponse(send=False)
-    if reason := _reason_not_to_send(db, event.payload, now):
+    notification = _notification(db, event)
+    reason = _reason_not_to_send(db, event.payload, now)
+    if notification.channel == NotificationChannel.WHATSAPP:
+        reason = "Not sent: WhatsApp is switched off."
+    if reason:
         _fail(db, event, reason)
         return ClaimResponse(send=False)
 
     event.claimed_at = now
     event.next_retry_at = now + CLAIM_LEASE
+    template = event.payload["template"]
     params = event.payload["params"]
     if otp_session_id := event.payload.get("otp_session_id"):
         # Worked out only now, so a usable code is never stored.
         params = {"code": otp_code(UUID(otp_session_id))}
     return ClaimResponse(
         send=True,
-        destination=_notification(db, event).destination,
-        template=event.payload["template"],
+        channel=notification.channel,
+        destination=notification.destination,
+        # Telegram only takes the code; email sends the text.
+        template=template,
         params=params,
+        body=MESSAGES[template].format(**params),
     )
 
 

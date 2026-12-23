@@ -27,7 +27,9 @@ class OutboxStatus(StrEnum):
 
 
 class NotificationChannel(StrEnum):
+    # Switched off: only old rows have it.
     WHATSAPP = "WHATSAPP"
+    TELEGRAM = "TELEGRAM"
     EMAIL = "EMAIL"
 
 

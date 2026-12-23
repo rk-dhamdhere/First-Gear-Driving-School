@@ -26,6 +26,8 @@ class User(Base):
     id: Mapped[UuidPk]
     full_name: Mapped[str] = mapped_column(String(200))
     phone: Mapped[str] = mapped_column(String(16), unique=True)
+    # For messages, not for login. A learner's address is on their learner record.
+    email: Mapped[str | None] = mapped_column(String(320))
     role: Mapped[UserRole] = mapped_column(Enum(UserRole, name="user_role"))
     is_active: Mapped[bool] = mapped_column(server_default=text("true"))
     created_at: Mapped[CreatedAt]

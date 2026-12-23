@@ -3,12 +3,13 @@ from uuid import UUID
 
 from pydantic import BaseModel
 
-from app.schemas.common import Name, OrmModel, Phone
+from app.schemas.common import Email, Name, OrmModel, Phone
 
 
 class ParentCreate(BaseModel):
     full_name: Name
     phone: Phone
+    email: Email | None = None
 
 
 class ParentLinkOut(OrmModel):

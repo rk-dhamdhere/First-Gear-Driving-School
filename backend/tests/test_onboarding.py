@@ -64,7 +64,9 @@ def test_enquiry_becomes_enrolled_without_re_entering_details(
     api: TestClient, db: Session, officer: dict[str, str]
 ) -> None:
     created = api.post(
-        LEARNERS, json={"full_name": " Asha ", "phone": new_phone()}, headers=officer
+        LEARNERS,
+        json={"full_name": " Asha ", "phone": new_phone(), "email": "a@example.com"},
+        headers=officer,
     )
     learner = created.json()
     url = f"{LEARNERS}/{learner['id']}"
@@ -195,6 +197,7 @@ def test_learner_login_is_created_once_and_needs_a_free_phone(
 ) -> None:
     learner, sibling = add_learner(db), add_learner(db)
     sibling.phone = learner.phone
+    learner.email = None
     db.commit()
 
     def give_login(to: Learner, body: dict[str, str]) -> int:
@@ -202,6 +205,10 @@ def test_learner_login_is_created_once_and_needs_a_free_phone(
             f"{LEARNERS}/{to.id}/login", json=body, headers=officer
         ).status_code
 
+    # Login codes need somewhere to go.
+    assert give_login(learner, {}) == 409
+    learner.email = "asha@example.com"
+    db.commit()
     assert give_login(learner, {}) == 201
     assert give_login(learner, {"phone": new_phone()}) == 409
     assert give_login(sibling, {}) == 409
@@ -209,6 +216,15 @@ def test_learner_login_is_created_once_and_needs_a_free_phone(
     login = db.scalars(select(User).where(User.phone == learner.phone)).one()
     mine = api.get(LEARNERS, headers=auth(login)).json()
     assert [row["id"] for row in mine] == [str(learner.id)]
+
+    assert login.email == "asha@example.com"
+    for email, status in (("new@example.com", 200), (None, 409)):
+        response = api.patch(
+            f"{LEARNERS}/{learner.id}", json={"email": email}, headers=officer
+        )
+        assert response.status_code == status
+        db.refresh(login)
+        assert login.email == "new@example.com"
 
 
 def test_document_upload_is_signed_then_reviewed_once(

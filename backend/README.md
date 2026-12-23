@@ -258,7 +258,7 @@ docker compose exec backend python -m pytest
 
 ## Logging in locally
 
-Without WhatsApp, print the code instead. The seed adds an owner (`+910000000101`) and an officer (`+910000000102`) in development. Request a code with `POST /api/v1/auth/otp/request`, print it, then send it to `POST /api/v1/auth/otp/verify`:
+Without Telegram or email set up, print the code instead. The seed adds an owner (`+910000000101`) and an officer (`+910000000102`) in development. Request a code with `POST /api/v1/auth/otp/request`, print it, then send it to `POST /api/v1/auth/otp/verify`:
 
 ```powershell
 docker compose exec backend python -m app.services.auth +910000000101

@@ -5,7 +5,7 @@ from uuid import UUID
 from pydantic import BaseModel, StringConstraints
 
 from app.models.onboarding import LearnerStatus, VehicleType
-from app.schemas.common import Name, OrmModel, Phone
+from app.schemas.common import Email, Name, OrmModel, Phone
 
 Address = Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)]
 
@@ -13,6 +13,7 @@ Address = Annotated[str, StringConstraints(strip_whitespace=True, max_length=500
 class LearnerCreate(BaseModel):
     full_name: Name
     phone: Phone
+    email: Email | None = None
     vehicle_pref: VehicleType | None = None
     wants_woman_instructor: bool = False
     pickup_location: Address | None = None
@@ -25,6 +26,7 @@ class LearnerUpdate(BaseModel):
 
     full_name: Name = None
     phone: Phone = None
+    email: Email | None = None
     vehicle_pref: VehicleType | None = None
     wants_woman_instructor: bool = None
     pickup_location: Address | None = None
@@ -37,6 +39,7 @@ class LearnerOut(OrmModel):
     user_id: UUID | None
     full_name: str
     phone: str
+    email: str | None
     status: LearnerStatus
     vehicle_pref: VehicleType | None
     wants_woman_instructor: bool
