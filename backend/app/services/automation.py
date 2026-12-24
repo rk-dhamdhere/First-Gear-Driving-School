@@ -69,7 +69,7 @@ def slot_text(value: datetime) -> str:
 
 
 def _param(value: str) -> str:
-    """WhatsApp rejects line breaks and long texts in a template parameter."""
+    """One line, and not too long."""
     return shorten(value, 600, placeholder="...")
 
 

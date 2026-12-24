@@ -65,7 +65,7 @@ Core requirements ship on `main`. Agreed enhancements are isolated on `feature/*
 | :--- | :--- | :--- |
 | **Enquiries & onboarding** | Unified `learners` profile from first contact; one-click trial → enrollment; one-time document vault and phone e-signature; instant search | 3-step n8n follow-ups (Day 1 / Week 1 / Week 2), auto-pause on booking, archive as Cold/Closed |
 | **Scheduling & shifts** | Resource calendar (6 AM–8 PM), rotating split shifts with 2 staggered off-days, RTO Duty blocks, quota countdown, < 3 h cancellation rule, database-level zero overlap | 15–30 min turnaround buffers, 5-day recurring slots |
-| **Progress & theory** | Mobile post-lesson logging, shared progress for substitutes and parents, road-sign practice tests | Structured scorecard with public vs internal notes, automated WhatsApp/email summaries, simulator & theory gatekeeper |
+| **Progress & theory** | Mobile post-lesson logging, shared progress for substitutes and parents, road-sign practice tests | Structured scorecard with public vs internal notes, automated email summaries, simulator & theory gatekeeper |
 | **RTO & test day** | Status pipeline from documents to pass; exact practice car on test day; fail → extra lessons and rebooking; pass → review + next course | LL validity countdown with 30-day lock, eligibility and expiry alerts |
 | **Fleet** | Vehicle papers, service and insurance reminders, fuel logs, breakdown reassignment, fine attribution, repeat-breakdown tracking | Simulated GPS telemetry, dual-stage impact alert, 6 AM pre-trip check and one-tap SOS |
 | **Billing & analytics** | Payment registry (cash/card/UPI, split payments), GST invoices separating government fees, hour-based payroll, owner KPIs and exports | Razorpay/Cashfree UPI links sent by n8n, reconciled by verified webhooks |
@@ -121,7 +121,7 @@ flowchart LR
     subgraph Auto["🔁 Automation & external"]
         direction TB
         N8N["n8n workflows"]
-        WA["WhatsApp Cloud API"]
+        WA["Telegram Gateway · Email (SMTP)"]
         PAY["Razorpay / Cashfree (sandbox)"]
         GPS["GPS / OBD-II (simulated)"]
     end
@@ -149,7 +149,7 @@ flowchart LR
 | **Automation** | n8n | Time-based and event-driven workflows for messaging, follow-ups and alerts |
 | **Realtime** | WebSockets, GPS / OBD-II (simulated for demo) | Live owner map, distance, speed, fine tracing |
 | **Storage** | S3 / Cloudflare R2 / MinIO | IDs, address proofs, photos and e-signatures |
-| **Messaging & payments** | WhatsApp Cloud API, Razorpay / Cashfree (sandbox) | Reminders, OTPs, progress updates, optional UPI payment links |
+| **Messaging & payments** | Telegram Gateway (login codes), SMTP email, Razorpay / Cashfree (sandbox) | Reminders, OTPs, progress updates, optional UPI payment links |
 
 ---
 
@@ -164,7 +164,7 @@ sequenceDiagram
     participant API as FastAPI
     participant DB as PostgreSQL
     participant N as n8n
-    participant WA as WhatsApp
+    participant WA as Email / Telegram
 
     U->>API: Book lesson
     API->>DB: BEGIN · insert reservation · insert outbox event · COMMIT
@@ -172,7 +172,7 @@ sequenceDiagram
     API->>N: POST webhook (event_id, idempotency key, secret header)
     N->>API: Claim the message (service key)
     API-->>N: Message, or "already claimed, do not send"
-    N->>WA: Send approved template message
+    N->>WA: Send message
     WA-->>N: Delivery status
     N->>API: Report delivery status (service key)
     API->>DB: Mark event delivered
@@ -185,7 +185,7 @@ Import files and setup steps are in [`automation/n8n`](automation/n8n/README.md)
 
 | Workflow | Trigger | Action | Stops when | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| **Enquiry follow-up** | New `ENQUIRY` | WhatsApp at Day 1, Week 1, Week 2 | Trial/enrollment booked, opt-out, or archived Cold/Closed | Ready |
+| **Enquiry follow-up** | New `ENQUIRY` | Email at Day 1, Week 1, Week 2 | Trial/enrollment booked, opt-out, or archived Cold/Closed | Ready |
 | **Lesson reminder** | Hourly, 16:00 to 20:00 | Day-before reminder to the learner | Lesson cancelled | Ready |
 | **Post-lesson summary** | Scorecard saved | Public note to the learner, never the internal one | Sent once per lesson | Ready |
 | **LL eligibility & expiry** | Three scans a day | Alert at issue + 30 days and one month before expiry | Test passed or LL renewed | Ready |
@@ -494,7 +494,7 @@ gitGraph
 | :--- | :--- |
 | Database | Built: 48 tables with migrations |
 | Backend | Built, except the parts listed below |
-| Automation (n8n) | 7 workflows ready to import; not yet tested with a real WhatsApp account |
+| Automation (n8n) | 7 workflows ready to import; not yet tested with real Telegram and mail accounts |
 | Frontend | Public site and all role workspaces, connected to the API. See [`docs/FRONTEND.md`](docs/FRONTEND.md) |
 
 | Phase | Covers | Backend status |

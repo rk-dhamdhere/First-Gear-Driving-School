@@ -50,7 +50,7 @@ function stageOf(learner: Learner): StageId {
 
 const vehicleLabel = (vehicle: VehicleType | null) => vehicle === 'SCOOTER' ? 'Scooter' : vehicle === 'CAR' ? 'Car' : 'Not chosen'
 const licenceLabel = (hasLicence: boolean | null) => hasLicence === null ? 'LL not asked' : hasLicence ? 'Have LL' : 'No LL'
-const emptyEnquiry = { name: '', phone: '', vehicle: 'CAR' as VehicleType, licence: '', location: '', wantsWoman: false }
+const emptyEnquiry = { name: '', phone: '', email: '', vehicle: 'CAR' as VehicleType, licence: '', location: '', wantsWoman: false }
 
 export default function EnquiriesBoardPage() {
   const learnersQuery = useQuery({ queryKey: ['learners'], queryFn: api.getLearners })
@@ -102,6 +102,7 @@ export default function EnquiriesBoardPage() {
     add.mutate({
       full_name: newEnquiry.name.trim(),
       phone: `+91${phone.slice(-10)}`,
+      email: newEnquiry.email.trim() || null,
       vehicle_pref: newEnquiry.vehicle,
       has_learner_licence: newEnquiry.licence === '' ? null : newEnquiry.licence === 'yes',
       pickup_location: newEnquiry.location.trim() || null,
@@ -231,6 +232,7 @@ export default function EnquiriesBoardPage() {
           <form className="enquiry-form" onSubmit={addEnquiry}>
             <label>Name<input autoFocus onChange={(event) => setNewEnquiry({ ...newEnquiry, name: event.target.value })} required value={newEnquiry.name} /></label>
             <label>Phone<input autoComplete="tel" inputMode="tel" onChange={(event) => { setNewEnquiry({ ...newEnquiry, phone: event.target.value }); setFormError('') }} placeholder="10-digit number" required value={newEnquiry.phone} /></label>
+            <label>Email (optional)<input autoComplete="email" maxLength={320} onChange={(event) => setNewEnquiry({ ...newEnquiry, email: event.target.value })} type="email" value={newEnquiry.email} /></label>
             {(formError || add.error) && <p className="enquiry-form-error" role="alert">{formError || add.error?.message}</p>}
             <div className="enquiry-form-row">
               <label>Vehicle<SelectField onValueChange={(vehicle) => setNewEnquiry({ ...newEnquiry, vehicle })} options={[['CAR', 'Car'], ['SCOOTER', 'Scooter']]} value={newEnquiry.vehicle} /></label>

@@ -54,6 +54,8 @@ class Settings(BaseSettings):
     document_storage_local_path: Path | None = None
     # One working shift. Deactivating a user still takes effect on the next request.
     jwt_expires_minutes: int = Field(default=480, gt=0)
+    # Telegram charges per code. Past this many in 24 hours, codes go by email only. 0: never.
+    telegram_codes_per_day: int = Field(default=50, ge=0)
     # Browsers open the signed URLs, so this must be reachable from them. Unset for AWS S3.
     s3_endpoint_url: str | None = None
     s3_region: str = "us-east-1"

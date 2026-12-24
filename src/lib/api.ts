@@ -8,7 +8,7 @@ import type {
 } from '@/types/domain'
 
 interface LearnerOut {
-  id: string; user_id: string | null; full_name: string; phone: string; status: LearnerStatus; vehicle_pref: VehicleType | null
+  id: string; user_id: string | null; full_name: string; phone: string; email: string | null; status: LearnerStatus; vehicle_pref: VehicleType | null
   wants_woman_instructor: boolean; pickup_location: string | null; has_learner_licence: boolean | null; created_at: string
 }
 interface PackageOut {
@@ -36,6 +36,7 @@ interface ReservationOut {
 export interface LearnerInput {
   full_name: string
   phone: string
+  email: string | null
   vehicle_pref: VehicleType | null
   wants_woman_instructor: boolean
   pickup_location: string | null
@@ -43,7 +44,7 @@ export interface LearnerInput {
 }
 
 const toLearner = (row: LearnerOut): Learner => ({
-  id: row.id, name: row.full_name, phone: row.phone, area: row.pickup_location ?? 'Not recorded', status: row.status,
+  id: row.id, name: row.full_name, phone: row.phone, email: row.email, area: row.pickup_location ?? 'Not recorded', status: row.status,
   vehicle: row.vehicle_pref, wantsWomanInstructor: row.wants_woman_instructor, hasLicence: row.has_learner_licence,
   createdAt: schoolDate(row.created_at), hasLogin: row.user_id !== null,
 })

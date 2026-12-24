@@ -71,6 +71,12 @@ def update_learner(
     new_status = changes.pop("status", learner.status)
     if new_status == LearnerStatus.ENROLLED and new_status != learner.status:
         raise AppException(409, "Create an enrollment to enroll a learner.")
+    if "email" in changes and learner.user_id is not None:
+        if changes["email"] is None:
+            raise AppException(
+                409, "Login codes go to this email. Change it instead of removing it."
+            )
+        db.get_one(User, learner.user_id).email = changes["email"]
     for field, value in changes.items():
         setattr(learner, field, value)
     if changes:
@@ -90,9 +96,13 @@ def create_learner_login(
     db.refresh(learner, with_for_update=True)
     if learner.user_id is not None:
         raise AppException(409, "This learner already has a login.")
+    # Not everyone has Telegram, so without an email some could never log in.
+    if learner.email is None:
+        raise AppException(409, "Save the learner's email first. Login codes go there.")
     login = User(
         full_name=learner.full_name,
         phone=body.phone or learner.phone,
+        email=learner.email,
         role=UserRole.LEARNER,
     )
     db.add(login)

@@ -55,6 +55,7 @@ function EnrolPage() {
   const [step, setStep] = useState<EnrolStep>(1)
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
+  const [email, setEmail] = useState('')
   const [licenceStatus, setLicenceStatus] = useState<LicenceStatus>('No LL')
   const [pickupLocation, setPickupLocation] = useState('')
   const [womanInstructor, setWomanInstructor] = useState(false)
@@ -63,6 +64,7 @@ function EnrolPage() {
     mutationFn: () => api.sendEnquiry({
       full_name: name,
       phone: `+91${phone}`,
+      email: email.trim() || null,
       vehicle_pref: vehicle === 'bike' ? 'SCOOTER' : 'CAR',
       wants_woman_instructor: womanInstructor,
       pickup_location: pickupLocation,
@@ -209,6 +211,7 @@ function EnrolPage() {
                     <div className="enrol-selected-course"><span>{vehicle === 'bike' ? <Bike size={17} /> : <CarFront size={17} />}</span><div><small>{site.enrol.selectedCourse}</small><strong>{selectedCourse?.name} ({vehicleLabel})</strong></div></div>
                     <label className="enrol-form-field">{site.enrol.name}<input autoComplete="name" autoFocus maxLength={200} onChange={(event) => setName(event.target.value)} placeholder={site.enrol.fullName} required value={name} /></label>
                     <label className="enrol-form-field">{site.enrol.phone}<div className="enrol-phone-field"><span>+91</span><input autoComplete="tel-national" inputMode="numeric" maxLength={10} onChange={(event) => { setPhone(event.target.value.replace(/\D/g, '').slice(0, 10)); setFormError('') }} placeholder={site.enrol.phonePlaceholder} required value={phone} /></div></label>
+                    <label className="enrol-form-field">{site.enrol.email}<input autoComplete="email" maxLength={320} onChange={(event) => setEmail(event.target.value)} placeholder={site.enrol.emailPlaceholder} type="email" value={email} /></label>
                     <label className="enrol-form-field">{site.enrol.llStatus}<select onChange={(event) => setLicenceStatus(event.target.value as LicenceStatus)} value={licenceStatus}>{site.enrol.licenceOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
                     <label className="enrol-form-field">{site.enrol.pickupLocation}<input autoComplete="address-level2" onChange={(event) => setPickupLocation(event.target.value)} placeholder={site.enrol.pickupPlaceholder} maxLength={500} required value={pickupLocation} /></label>
                     <label className="enrol-preference"><input checked={womanInstructor} onChange={(event) => setWomanInstructor(event.target.checked)} type="checkbox" /><span><UserRound size={16} /><span><strong>{site.enrol.womanPreference}</strong><small>{site.enrol.womanPreferenceNote}</small></span></span></label>
@@ -226,6 +229,7 @@ function EnrolPage() {
                     <dl className="enrol-review-list">
                       <div><dt>{site.enrol.reviewFields.name}</dt><dd>{name}</dd></div>
                       <div><dt>{site.enrol.reviewFields.phone}</dt><dd>+91 {phone}</dd></div>
+                      {email && <div><dt>{site.enrol.reviewFields.email}</dt><dd>{email}</dd></div>}
                       <div><dt>{site.enrol.reviewFields.course}</dt><dd>{selectedCourse?.name} ({vehicleLabel})</dd></div>
                       <div><dt>{site.enrol.reviewFields.llStatus}</dt><dd>{licenceStatus}</dd></div>
                       <div><dt>{site.enrol.reviewFields.pickup}</dt><dd>{pickupLocation}</dd></div>

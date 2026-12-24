@@ -45,11 +45,16 @@ def link_parent(
     try:
         if parent is None:
             parent = User(
-                full_name=body.full_name, phone=body.phone, role=UserRole.PARENT
+                full_name=body.full_name,
+                phone=body.phone,
+                email=body.email,
+                role=UserRole.PARENT,
             )
             db.add(parent)
             db.flush()
             record(db, user, "user.created", parent, {"role": parent.role})
+        elif parent.email is None:
+            parent.email = body.email
         link = ParentLearnerLink(parent_user_id=parent.id, learner_id=learner.id)
         db.add(link)
         db.flush()

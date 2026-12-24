@@ -98,6 +98,7 @@ class Learner(Base):
     full_name: Mapped[str] = mapped_column(String(200))
     # Contact number, not a login: family members may share one.
     phone: Mapped[str] = mapped_column(String(16), index=True)
+    email: Mapped[str | None] = mapped_column(String(320))
     status: Mapped[LearnerStatus] = mapped_column(
         Enum(LearnerStatus, name="learner_status"), server_default="ENQUIRY", index=True
     )

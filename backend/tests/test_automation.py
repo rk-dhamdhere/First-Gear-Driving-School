@@ -38,6 +38,7 @@ from app.models.onboarding import LearnerStatus
 from app.models.reliability import (
     FollowUpStep,
     FollowUpStopReason,
+    NotificationChannel,
     NotificationStatus,
     OutboxStatus,
 )
@@ -50,6 +51,7 @@ from tests.conftest import new_phone
 
 SERVICE = {"X-Service-Key": settings.n8n_service_api_key}
 PHONE = "+919800000123"
+EMAIL = "asha@example.com"
 NOW = datetime.now(UTC)
 
 
@@ -97,7 +99,9 @@ def use_transport(monkeypatch: pytest.MonkeyPatch, handler: Any) -> None:
 
 
 def add_user(db: Session, role: UserRole, phone: str) -> User:
-    user = User(full_name=f"Test {role}", phone=phone, role=role)
+    user = User(
+        full_name=f"Test {role}", phone=phone, email=EMAIL, role=role
+    )
     db.add(user)
     db.flush()
     return user
@@ -115,7 +119,9 @@ def officer(db: Session) -> User:
 
 
 def add_enquiry(db: Session, phone: str = PHONE) -> Learner:
-    return automation.create_enquiry(db, NOW, full_name="Asha", phone=phone)
+    return automation.create_enquiry(
+        db, NOW, full_name="Asha", phone=phone, email=EMAIL
+    )
 
 
 def messages(db: Session, learner: Learner) -> list[Notification]:
@@ -212,8 +218,10 @@ def test_replayed_webhook_sends_one_message(
         n8n(request)
 
     assert len(sent) == 1
-    assert sent[0]["destination"] == PHONE
+    assert sent[0]["destination"] == EMAIL
+    assert sent[0]["channel"] == "EMAIL"
     assert sent[0]["params"] == {"name": "Asha"}
+    assert sent[0]["body"].startswith("Hi Asha, ")
     assert event.status == OutboxStatus.DELIVERED
     assert [m.status for m in messages(db, learner)] == [NotificationStatus.SENT]
     assert outbox.dispatch_due(db, NOW + timedelta(days=1)) == 0
@@ -232,8 +240,68 @@ def test_same_idempotency_key_queues_once(db: Session) -> None:
         for _ in range(2)
     )
     assert first is not None and second is None
-    count = select(func.count()).where(OutboxEvent.idempotency_key == "same-key")
+    count = select(func.count()).where(OutboxEvent.idempotency_key == "same-key:email")
     assert db.scalar(count) == 1
+
+
+def test_telegram_and_email_are_sent_and_retried_apart(db: Session) -> None:
+    learner = add_enquiry(db)
+    for _ in range(2):
+        outbox.notify(db, learner, "login_code", {"code": "******"}, "code")
+
+    telegram, email = messages(db, learner)
+    assert [(m.channel, m.destination) for m in (telegram, email)] == [
+        ("TELEGRAM", PHONE),
+        ("EMAIL", EMAIL),
+    ]
+    for message in (telegram, email):
+        assert outbox.claim(db, event_of(db, message).id).send
+    outbox.report(db, event_of(db, telegram).id, DeliveryOutcome.FAILED, "no Telegram")
+    outbox.report(db, event_of(db, email).id, DeliveryOutcome.SENT)
+    assert event_of(db, telegram).status == OutboxStatus.PENDING
+    assert event_of(db, email).status == OutboxStatus.DELIVERED
+
+
+def test_telegram_codes_stop_at_the_daily_caps_but_emails_go_on(
+    db: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def channels(to: Learner, codes: int) -> list[str]:
+        return [
+            outbox.notify(db, to, "login_code", {"code": "******"}, str(uuid4())).channel
+            for _ in range(codes)
+        ]
+
+    learner, other = add_enquiry(db), add_enquiry(db, new_phone())
+    assert channels(learner, 4) == ["TELEGRAM"] * 3 + ["EMAIL"]
+    assert channels(other, 1) == ["TELEGRAM"]
+
+    monkeypatch.setattr(settings, "telegram_codes_per_day", 4)
+    assert channels(other, 1) == ["EMAIL"]
+    for message in db.scalars(select(Notification)):
+        message.created_at -= timedelta(days=1, minutes=1)
+    db.flush()
+    assert channels(other, 1) == ["TELEGRAM"]
+
+
+def test_follow_up_waits_until_there_is_an_email(db: Session) -> None:
+    learner = add_enquiry(db)
+    learner.email = None
+    db.flush()
+    due = NOW + timedelta(days=1)
+    assert automation.run_enquiry_follow_ups(db, due) == 0
+
+    learner.email = EMAIL
+    db.flush()
+    assert automation.run_enquiry_follow_ups(db, due) == 1
+
+
+def test_an_old_whatsapp_message_is_not_sent(db: Session) -> None:
+    learner, event = queue_day_1(db)
+    messages(db, learner)[0].channel = NotificationChannel.WHATSAPP
+    db.flush()
+
+    assert outbox.claim(db, event.id).send is False
+    assert event.status == OutboxStatus.FAILED
 
 
 def test_failures_back_off_then_stop_until_staff_retry(
@@ -327,6 +395,8 @@ def test_website_enquiry_adds_a_number_once_and_is_capped(
     assert learner.status == LearnerStatus.ENQUIRY
 
     assert client.post(url, json=body | {"phone": "98"}).status_code == 422
+    for email in ("asha", "a@example.com,b@example.com", "a@example.com\nBcc: b@example.com"):
+        assert client.post(url, json=body | {"email": email}).status_code == 422
     monkeypatch.setattr(automation, "PUBLIC_ENQUIRIES_PER_HOUR", 0)
     assert client.post(url, json=body | {"phone": new_phone()}).status_code == 429
 
@@ -335,7 +405,7 @@ def test_three_follow_ups_then_cold_closed(client: TestClient, db: Session, offi
     response = client.post(
         "/api/v1/enquiries",
         headers=token(officer.id),
-        json={"full_name": " Asha ", "phone": PHONE},
+        json={"full_name": " Asha ", "phone": PHONE, "email": EMAIL},
     )
     assert response.status_code == 201
     learner = db.get_one(Learner, UUID(response.json()["id"]))
@@ -421,7 +491,7 @@ def test_after_an_outage_only_the_latest_follow_up_is_sent(db: Session) -> None:
 def add_licence(db: Session, status: RtoStatus = RtoStatus.WAITING) -> RtoCase:
     seed_packages(db)
     package = db.scalars(select(Package).where(Package.code == "CAR_LEARNER")).one()
-    learner = Learner(full_name="Ravi", phone=PHONE, status=LearnerStatus.ENROLLED)
+    learner = Learner(full_name="Ravi", phone=PHONE, email=EMAIL, status=LearnerStatus.ENROLLED)
     db.add(learner)
     db.flush()
     enrollment = new_enrollment(learner.id, package)
@@ -477,7 +547,7 @@ def add_lesson(db: Session, start: datetime, slot: int = 0) -> Lesson:
     seed_sample_fleet(db)
     vehicles = db.scalars(select(Vehicle.id).order_by(Vehicle.name)).all()
     instructors = db.scalars(select(Instructor.id).order_by(Instructor.id)).all()
-    learner = Learner(full_name="Meera", phone=PHONE, status=LearnerStatus.TRIAL)
+    learner = Learner(full_name="Meera", phone=PHONE, email=EMAIL, status=LearnerStatus.TRIAL)
     reservation = Reservation(
         reservation_type=ReservationType.LESSON,
         vehicle_id=vehicles[slot],
@@ -607,7 +677,7 @@ def test_an_event_without_a_message_does_not_stop_the_messages(
     db.add(other)
     db.flush()
     learner = add_enquiry(db)
-    outbox.notify(db, learner, "login_code", {"code": "******"}, "message")
+    outbox.notify(db, learner, "enquiry_day_1", {"name": "Asha"}, "message")
 
     assert outbox.dispatch_due(db) == 1
-    assert json.loads(webhooks[0].content)["idempotency_key"] == "message"
+    assert json.loads(webhooks[0].content)["idempotency_key"] == "message:email"

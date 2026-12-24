@@ -18,6 +18,7 @@ export interface Learner {
   id: string
   name: string
   phone: string
+  email: string | null
   area: string
   status: LearnerStatus
   vehicle: VehicleType | null

@@ -104,6 +104,7 @@ export const site = {
       formNote: 'Leave your number and the team will call you back.',
       name: 'Name',
       phone: 'Phone',
+      email: 'Email (optional)',
       vehicle: 'Vehicle',
       chooseVehicle: 'Choose a vehicle',
       twoWheeler: 'Two-Wheeler',
@@ -298,6 +299,8 @@ export const site = {
     fullName: 'Full name',
     phone: 'Mobile number',
     phonePlaceholder: '98765 43210',
+    email: 'Email (optional)',
+    emailPlaceholder: 'name@example.com',
     llStatus: 'Existing learner licence status',
     licenceOptions: [
       { value: 'No LL', label: 'No LL yet' },
@@ -314,6 +317,7 @@ export const site = {
     reviewFields: {
       name: 'Name',
       phone: 'Phone',
+      email: 'Email',
       course: 'Course',
       llStatus: 'LL status',
       pickup: 'Pick-up',
@@ -347,11 +351,11 @@ export const site = {
       title: 'Privacy policy',
       description: 'What FirstGear collects, why, and who can see it.',
       sections: [
-        { title: 'When you enquire', text: 'We store your name, mobile number and vehicle choice. The enrolment form also asks for your pick-up area, whether you have a learner licence, and whether you prefer a woman instructor. We use these to call you back and plan your lessons.' },
+        { title: 'When you enquire', text: 'We store your name, mobile number, vehicle choice and, if you give it, your email address. The enrolment form also asks for your pick-up area, whether you have a learner licence, and whether you prefer a woman instructor. We use these to call you back and plan your lessons.' },
         { title: 'When you enrol', text: 'We ask for ID proof, address proof, a photo and your signature. Files are kept in private storage and open only through links that expire.' },
         { title: 'During your course', text: 'We record your lessons, attendance, skill scores, payments and licence dates. Instructors’ internal notes are for staff only.' },
         { title: 'Parents and guardians', text: 'A parent or guardian can see your lessons, progress and payments only after you agree in the app. They cannot see your documents.' },
-        { title: 'Messages', text: 'We use your mobile number to send login codes and lesson updates.' },
+        { title: 'Messages', text: 'We send login codes by email and, if you use it, to your mobile number on Telegram. Lesson and payment updates go by email.' },
         { title: 'Questions about your data', text: 'Send us a message from the contact page to ask what we hold or to correct it.' },
       ],
     },

@@ -1,8 +1,4 @@
-"""Message texts by template name.
-
-WhatsApp only lets a business start a chat with a template approved by Meta, so
-create each of these there with the same name, text and named parameters.
-"""
+"""Email texts by template name. On Telegram, login codes use Telegram's own text."""
 
 # Messages a user can switch off, and the preference that does it.
 OPTIONAL = {
@@ -70,8 +66,10 @@ MESSAGES = {
         " {vehicle} at {time}, during the booking of {learner}."
         " Please call the school for details."
     ),
-    # An "authentication" template in Meta, which fixes its text and adds a copy button.
-    "login_code": "{code} is your verification code.",
+    "login_code": (
+        "{code} is your FirstGear login code. It works for 5 minutes."
+        " Do not share it with anyone."
+    ),
     "booking_confirmed": (
         "Hi {name}, your {what} on {start} is confirmed."
         " Contact us if you cannot make it."

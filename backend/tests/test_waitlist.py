@@ -117,7 +117,7 @@ def test_the_longest_waiting_learner_is_asked_first_then_the_next(
     message = db.scalars(
         select(Notification).where(Notification.learner_id == first.learner.id)
     ).one()
-    assert message.idempotency_key == f"waitlist-offer:{offer}"
+    assert message.idempotency_key == f"waitlist-offer:{offer}:email"
 
     expire_offers(db)
     assert first.offers() == []

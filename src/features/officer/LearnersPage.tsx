@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent } from 'react'
+import { useState, type FormEvent, type KeyboardEvent } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import {
   Activity,
@@ -14,6 +14,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
+import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { StatusBadge, type StatusVariant } from '@/components/shared/StatusBadge'
 import { LessonStatusBadge } from '@/components/shared/LessonStatusBadge'
@@ -68,6 +69,7 @@ export default function LearnersPage() {
   const [actionMessage, setActionMessage] = useState('')
   const recordsQuery = useQuery({ queryKey: ['learner-records'], queryFn: api.getLearnerRecords })
   const createLogin = useMutation({ mutationFn: api.createLogin, onSuccess: () => setActionMessage('Login created. The learner signs in with their phone number.') })
+  const [confirmLogin, setConfirmLogin] = useState(false)
   const records = recordsQuery.data ?? []
 
   const term = search.trim().toLowerCase()
@@ -92,6 +94,7 @@ export default function LearnersPage() {
     setSearchParams(params)
     setTabSelection({ learnerId, tab: 'Overview' })
     setActionMessage('')
+    createLogin.reset()
   }
 
   function openAction(mode: Exclude<ActionMode, null>) {
@@ -189,8 +192,17 @@ export default function LearnersPage() {
               <button onClick={() => openAction('book')} type="button"><CalendarDays aria-hidden="true" size={15} />Book lesson</button>
               <button onClick={() => openAction('payment')} type="button"><CreditCard aria-hidden="true" size={15} />Record payment</button>
               {selectedLearner.status !== 'ENROLLED' && <button className="learner-convert-action" onClick={() => { setActionMessage(''); setConversionWizardOpen(true) }} type="button"><Check aria-hidden="true" size={15} />Convert to enrolled</button>}
-              {!selectedLearner.hasLogin && <button disabled={createLogin.isPending} onClick={() => createLogin.mutate(selectedLearner.id)} type="button"><KeyRound aria-hidden="true" size={15} />Create login</button>}
+              {!selectedLearner.hasLogin && <button disabled={createLogin.isPending} onClick={() => selectedLearner.email ? setConfirmLogin(true) : createLogin.mutate(selectedLearner.id)} type="button"><KeyRound aria-hidden="true" size={15} />Create login</button>}
             </div>
+            {/* The email may come from the public form, where anyone can enter someone else's number. */}
+            <ConfirmDialog
+              confirmLabel="Create login"
+              description={`Login codes will go to ${selectedLearner.email}. Check with ${selectedLearner.name} that this email is theirs.`}
+              onConfirm={() => createLogin.mutate(selectedLearner.id)}
+              onOpenChange={setConfirmLogin}
+              open={confirmLogin}
+              title="Is this email right?"
+            />
             {createLogin.error && <p className="learner-action-message" role="alert">{createLogin.error.message}</p>}
             {actionMessage && <p className="learner-action-message" role="status"><Check aria-hidden="true" size={14} />{actionMessage}</p>}
           </header>
@@ -210,7 +222,7 @@ export default function LearnersPage() {
           </nav>
 
           <div aria-labelledby={`learner-tab-${activeTab.toLowerCase().replace(/\s/g, '-')}`} className="learner-detail-content" role="tabpanel">
-            {activeTab === 'Overview' && <OverviewPanel learner={selectedLearner} />}
+            {activeTab === 'Overview' && <OverviewPanel key={selectedLearner.id} learner={selectedLearner} />}
             {activeTab === 'Lessons' && <LessonsPanel learnerId={selectedLearner.id} />}
             {activeTab === 'Progress' && <ProgressPanel learnerId={selectedLearner.id} />}
             {activeTab === 'Documents' && <DocumentVaultPanel key={selectedLearner.id} learner={selectedLearner} />}
@@ -246,6 +258,11 @@ function DetailCard({ icon: Icon, label, value, meta }: { icon: LucideIcon; labe
 }
 
 function OverviewPanel({ learner }: { learner: LearnerRecord }) {
+  const saveEmail = useMutation({ mutationFn: (email: string | null) => api.updateLearner(learner.id, { email }) })
+  function submitEmail(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    saveEmail.mutate(String(new FormData(event.currentTarget).get('email')).trim() || null)
+  }
   return (
     <div className="learner-panel">
       <div className="learner-detail-grid">
@@ -258,6 +275,12 @@ function OverviewPanel({ learner }: { learner: LearnerRecord }) {
       <section className="learner-info-section">
         <h3>Learning details</h3>
         <dl><div><dt>Pick-up area</dt><dd>{learner.area}</dd></div><div><dt>Learner licence</dt><dd>{licenceStatus(learner)}</dd></div><div><dt>Woman instructor</dt><dd>{learner.wantsWomanInstructor ? 'Requested' : 'No preference'}</dd></div></dl>
+        <form className="learner-email-form" onSubmit={submitEmail}>
+          <label>Email<input defaultValue={learner.email ?? ''} maxLength={320} name="email" placeholder="Not recorded" type="email" /></label>
+          <button className="learners-secondary-button" disabled={saveEmail.isPending} type="submit">Save email</button>
+        </form>
+        {saveEmail.error && <p className="learner-action-message" role="alert">{saveEmail.error.message}</p>}
+        {saveEmail.isSuccess && <p className="learner-action-message" role="status"><Check aria-hidden="true" size={14} />Email saved.</p>}
       </section>
       <section className="learner-next-step"><span><CalendarDays aria-hidden="true" size={16} /></span><div><strong>Next step</strong><p>{learner.status === 'ENQUIRY' ? 'Follow up and confirm a trial lesson.' : learner.status === 'TRIAL' ? 'Check in after the trial and discuss enrolment.' : learner.status === 'COLD_CLOSED' ? 'Reconnect when the learner is ready.' : 'Keep lessons and learner licence milestones on schedule.'}</p></div></section>
     </div>
